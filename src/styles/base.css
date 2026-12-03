@@ -49,6 +49,8 @@ body::-webkit-scrollbar {
   --polar-100: #F8FDFB;
 
   /* Semantic Design Tokens */
+  --emerald-dark-accent: #06d6a0;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --brand-ink: var(--brunswick-900);
   --brand-body: #1E4237;
   --brand-muted: #356356;
