@@ -456,7 +456,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       const desc = inputNewDesc?.value.trim() || 'Official university campus product verified by TradeX.';
 
       if (!title) {
-        alert('Please enter a product title.');
+        alert('Enter a product title before publishing.');
         return;
       }
 
@@ -494,7 +494,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       };
       auditLogs.unshift(logEntry);
 
-      alert(`Official product "${newListing.title}" successfully published to the campus marketplace!`);
+      alert(`"${newListing.title}" is now live on the campus marketplace.`);
 
       addProductForm.reset();
       if (addProductPanel) addProductPanel.style.display = 'none';
@@ -520,9 +520,9 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       if (!prodId) return;
 
       if (action === 'delete-product') {
-        if (confirm('Are you sure you want to remove this product from the marketplace?')) {
+        if (confirm('Remove this product from the campus marketplace? Students will no longer see it.')) {
           marketplaceCtrl?.deleteListing(prodId);
-          alert('Product removed from marketplace.');
+          alert('Product removed from the campus marketplace.');
           updateSummaryCounts();
           renderOverview();
           renderProductsTable();
