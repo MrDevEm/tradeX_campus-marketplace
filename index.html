@@ -697,7 +697,7 @@
       <div class="modal-box" style="max-width: 620px;">
         <div class="modal-header">
           <h3 class="modal-title" id="modal-details-title">Item Details</h3>
-          <button class="modal-close-btn" id="btn-close-details">&times;</button>
+          <button type="button" class="modal-close-btn" id="btn-close-details" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal-body">
           <div style="width: 100%; height: 260px; border-radius: 16px; overflow: hidden; background: #e2e8f0; margin-bottom: 20px;">
@@ -738,8 +738,8 @@
     <div class="modal-backdrop" id="modal-create-listing">
       <div class="modal-box">
         <div class="modal-header">
-          <h3 class="modal-title">Create Campus Listing</h3>
-          <button class="modal-close-btn" id="btn-close-create">&times;</button>
+          <h3 class="modal-title">Post a Listing</h3>
+          <button type="button" class="modal-close-btn" id="btn-close-create" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal-body">
           <form id="form-create-listing">
@@ -814,7 +814,7 @@
               <textarea class="form-textarea" id="create-desc" placeholder="Describe the item condition, course relevance, included accessories, or swap preferences..."></textarea>
             </div>
 
-            <button type="submit" class="btn-submit-modal">Post Listing to Campus</button>
+            <button type="submit" class="btn-submit-modal">Publish Listing</button>
           </form>
         </div>
       </div>
