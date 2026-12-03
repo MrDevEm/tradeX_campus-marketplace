@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
 
@@ -182,18 +182,8 @@
 
         <!-- Top Bar: Right Actions -->
         <div class="nav-actions" id="nav-actions">
-          <button class="btn-dashboard-toggle" id="btn-toggle-dash" title="Open student profile">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="8" r="4"></circle>
-              <path d="M5 20a7 7 0 0 1 14 0"></path>
-            </svg>
-            Profile
-          </button>
           <button class="btn-login" id="btn-login">
             Log in
-          </button>
-          <button class="btn-signup" id="btn-signup">
-            Sign up
           </button>
 
           <!-- Authenticated User Dropdown Menu -->
@@ -356,10 +346,9 @@
     <!-- SECTION A: Marketplace Categories -->
     <section class="section-wrap" id="categories">
       <div class="section-header">
-        <span class="section-kicker">Campus departments</span>
         <h2 class="section-title">Explore by category</h2>
         <p class="section-desc">
-          Browse items listed directly by classmates, from course textbooks to desk gear.
+          Browse items listed by classmates, from course textbooks to desk gear.
         </p>
       </div>
 
@@ -371,10 +360,9 @@
     <!-- SECTION B: Latest Marketplace Feed with Search & Filters -->
     <section class="section-wrap" id="marketplace">
       <div class="section-header">
-        <span class="section-kicker">Student listings</span>
         <h2 class="section-title">Latest campus listings</h2>
         <p class="section-desc">
-          Verified student items available for pickup at the library, student union, or dining hall.
+          Verified student items for pickup at the library, student union, or dining hall.
         </p>
       </div>
 
@@ -438,7 +426,6 @@
     <!-- SECTION C: How tradeX Works -->
     <section class="section-wrap how-it-works-section" id="how-it-works">
       <div class="section-header">
-        <span class="section-kicker">Five steps</span>
         <h2 class="section-title">How tradeX works</h2>
         <p class="section-desc">
           Five steps for university students to buy, sell, or swap items safely on campus.
@@ -491,7 +478,6 @@
     <!-- SECTION D: Marketplace Activities -->
     <section class="section-wrap" id="activities">
       <div class="section-header">
-        <span class="section-kicker">Exchange formats</span>
         <h2 class="section-title">Ways to trade on campus</h2>
         <p class="section-desc">
           Choose the exchange format that fits what you need this semester.
@@ -500,7 +486,7 @@
 
       <div class="activities-grid">
         <div class="activity-card">
-          <span class="activity-badge type-sell">Buy &amp; Sell</span>
+          <span class="activity-badge type-sell">Direct sale</span>
           <h3 class="activity-title">Buy &amp; sell</h3>
           <p class="activity-desc">
             Sell past-semester gear directly to classmates. Cash or mobile transfer in person, with 0% commission fees.
@@ -559,7 +545,6 @@
     <section class="section-wrap" id="community">
       <div class="safety-banner-grid">
         <div>
-          <span class="section-kicker">Campus trust</span>
           <h2 class="section-title safety-heading">The student trust circle</h2>
           <p class="section-desc safety-lead">
             tradeX is restricted to university students. No outside vendors, no anonymous strangers, and no shipping links.
@@ -679,7 +664,7 @@
       <div class="modal-box" style="max-width: 620px;">
         <div class="modal-header">
           <h3 class="modal-title" id="modal-details-title">Item Details</h3>
-          <button class="modal-close-btn" id="btn-close-details">&times;</button>
+          <button type="button" class="modal-close-btn" id="btn-close-details" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal-body">
           <div style="width: 100%; height: 260px; border-radius: 16px; overflow: hidden; background: #e2e8f0; margin-bottom: 20px;">
@@ -720,8 +705,8 @@
     <div class="modal-backdrop" id="modal-create-listing">
       <div class="modal-box">
         <div class="modal-header">
-          <h3 class="modal-title">Create Campus Listing</h3>
-          <button class="modal-close-btn" id="btn-close-create">&times;</button>
+          <h3 class="modal-title">Post a Listing</h3>
+          <button type="button" class="modal-close-btn" id="btn-close-create" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal-body">
           <form id="form-create-listing">
@@ -796,7 +781,7 @@
               <textarea class="form-textarea" id="create-desc" placeholder="Describe the item condition, course relevance, included accessories, or swap preferences..."></textarea>
             </div>
 
-            <button type="submit" class="btn-submit-modal">Post Listing to Campus</button>
+            <button type="submit" class="btn-submit-modal">Publish Listing</button>
           </form>
         </div>
       </div>
@@ -842,7 +827,7 @@
             <div class="chat-inbox-search-wrap">
               <div class="chat-inbox-search-box">
                 <svg class="chat-inbox-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" class="chat-inbox-search" id="chat-inbox-search" placeholder="Search seller or item..." />
+                <input type="text" class="chat-inbox-search" id="chat-inbox-search" placeholder="Search chats" />
               </div>
             </div>
             <div class="messaging-sidebar" id="conv-list">
@@ -968,7 +953,7 @@
                 <button type="button" class="chat-plus-btn" id="btn-chat-photo-direct" title="Send Photo" aria-label="Send Photo">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
                 </button>
-                <input type="text" class="chat-msg-input" id="chat-msg-input" placeholder="Type a message..." autocomplete="off" required />
+                <input type="text" class="chat-msg-input" id="chat-msg-input" placeholder="Write a message" autocomplete="off" required />
                 <button type="submit" class="chat-send-btn">
                   <span>Send</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1108,13 +1093,13 @@
       <div class="modal-box" style="max-width: 500px;">
         <div class="modal-header">
           <h3 class="modal-title" id="auth-modal-title">Student Sign In</h3>
-          <button class="modal-close-btn" id="btn-close-auth">&times;</button>
+          <button type="button" class="modal-close-btn" id="btn-close-auth" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="display: flex; gap: 8px; margin-bottom: 24px; background: rgba(9, 34, 27, 0.06); border: 1px solid var(--brand-border); padding: 4px; border-radius: 12px;">
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: linear-gradient(135deg, #06D6A0 0%, #05BA8B 100%); color: var(--brunswick-950); box-shadow: 0 2px 6px rgba(6, 214, 160, 0.25); font-family: var(--font-sans);" id="tab-login">Log In</button>
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-register">Register</button>
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-verify">ID Status</button>
+          <div style="display: flex; gap: 8px; margin-bottom: 24px; background: #efede6; border: 1px solid var(--brand-border); padding: 4px; border-radius: 8px;">
+            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: #059669; color: #ffffff; font-family: var(--font-sans);" id="tab-login">Sign In</button>
+            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-register">Register</button>
+            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-verify">ID Status</button>
           </div>
 
           <!-- Login Form -->
@@ -1125,9 +1110,12 @@
             </div>
             <div class="form-group">
               <label class="form-label">Password</label>
-              <input type="password" class="form-input" placeholder="••••••••" required />
+              <input type="password" class="form-input" placeholder="Enter your password" required />
             </div>
             <button type="submit" class="btn-submit-modal">Sign In to tradeX</button>
+            <p style="margin-top: 16px; text-align: center; font-size: 13.5px; color: var(--brand-muted);">
+              No account? <button type="button" id="link-goto-register" style="border: none; background: none; padding: 0; color: var(--emerald-700); font-weight: 600; font-family: inherit; font-size: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;">Register here</button>
+            </p>
           </form>
 
           <!-- Register Form (hidden by default) -->
@@ -1158,14 +1146,14 @@
               <input type="text" class="form-input" placeholder="e.g. Software Engineering / Pre-Med" required />
             </div>
             <div class="form-group">
-              <label class="form-label">University Email (.edu) *</label>
-              <input type="email" class="form-input" placeholder="sara.b@campus.edu" required />
+              <label class="form-label">University Email *</label>
+              <input type="email" class="form-input" placeholder="sara.b@university.edu" required />
             </div>
             <div class="form-group">
               <label class="form-label">Create Password *</label>
-              <input type="password" class="form-input" placeholder="Minimum 8 characters" required />
+              <input type="password" class="form-input" placeholder="At least 8 characters" required />
             </div>
-            <button type="submit" class="btn-submit-modal">Continue to Email OTP</button>
+            <button type="submit" class="btn-submit-modal">Send Verification Code</button>
           </form>
 
           <!-- Step 2: Email OTP Verification Screen -->
@@ -1197,8 +1185,8 @@
                 <button type="button" class="btn-resend-otp" id="btn-resend-otp" disabled>Resend Code (60s)</button>
               </div>
 
-              <button type="submit" class="btn-submit-modal" id="btn-submit-otp">Verify Email & Continue</button>
-              <button type="button" class="btn-secondary-link" id="btn-back-to-register">← Change Email or Details</button>
+              <button type="submit" class="btn-submit-modal" id="btn-submit-otp">Verify Email</button>
+              <button type="button" class="btn-secondary-link" id="btn-back-to-register">Back to registration details</button>
             </form>
           </div>
 
@@ -1242,11 +1230,11 @@
 
               <div style="background: rgba(6, 214, 160, 0.08); border: 1px solid rgba(6, 214, 160, 0.25); border-radius: 12px; padding: 12px 14px; margin-bottom: 20px; font-size: 12.5px; color: var(--brunswick-950); display: flex; gap: 10px; align-items: flex-start;">
                 <svg style="flex-shrink: 0; margin-top: 2px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#05BA8B" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                <span><strong>Strictly Confidential</strong>: Your student ID scan is stored in encrypted private storage and is only accessible by verified reviewers. It is never shown to other students.</span>
+                <span><strong>Private &amp; Encrypted</strong>: Your student ID photo is stored in encrypted private storage for reviewer verification only. Other students never see it.</span>
               </div>
 
               <button type="submit" class="btn-submit-modal" id="btn-submit-id-upload" disabled>Submit Student ID for Review</button>
-              <button type="button" class="btn-secondary-link" id="btn-skip-id-upload">I'll do this later (Go to Marketplace)</button>
+              <button type="button" class="btn-secondary-link" id="btn-skip-id-upload">Skip for now — browse marketplace</button>
             </form>
           </div>
 
@@ -1303,34 +1291,34 @@
       </div>
 
       <aside class="dash-sidebar">
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <a href="#stage" id="dash-logo-home" style="display: flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;" aria-label="tradeX Home">
           <div style="width: 42px; height: 36px; padding: 4px; border-radius: 10px; background: var(--gradient-dark-monestra); border: 1px solid rgba(6, 214, 160, 0.5); display: flex; align-items: center; justify-content: center; overflow: hidden;">
             <svg style="width: 100%; height: 100%; display: block;" viewBox="97 20 294 256" aria-hidden="true">
               <image href="/images/brand/tradex-mark.png" x="0" y="0" width="478" height="276" filter="url(#tx-emerald-recolor)" />
             </svg>
           </div>
-          <span style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--brunswick-900);">trade<span style="color: var(--emerald-700);">X</span></span>
-        </div>
+          <span style="font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--brand-ink);">trade<span style="color: var(--emerald-700);">X</span></span>
+        </a>
 
         <nav class="dash-sidebar-nav">
-          <a href="#" class="dash-nav-item is-active">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <a href="#" class="dash-nav-item is-active" id="dash-nav-profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             Student Profile
           </a>
           <a href="#" class="dash-nav-item" id="dash-open-messages">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            Messages (2)
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span id="dash-nav-messages-label">Messages</span>
           </a>
-          <a href="#" class="dash-nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            My Listings (3)
+          <a href="#" class="dash-nav-item" id="dash-nav-listings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span id="dash-nav-listings-label">My Listings (0)</span>
           </a>
-          <a href="#" class="dash-nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-            Saved Items (4)
+          <a href="#" class="dash-nav-item" id="dash-nav-saved">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+            <span id="dash-nav-saved-label">Saved Items (0)</span>
           </a>
-          <a href="#" class="dash-nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg>
+          <a href="#" class="dash-nav-item" id="dash-nav-feed">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg>
             Marketplace Feed
           </a>
         </nav>
@@ -1356,71 +1344,78 @@
         </div>
         <div class="dash-main-header">
           <div>
-            <h2 style="font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--brunswick-900);">Student Profile</h2>
-            <p style="font-size: 14.5px; color: var(--brand-muted);">Welcome back, Dawit. Manage your profile and campus marketplace activity.</p>
+            <h2 style="font-family: var(--font-display); font-size: 26px; font-weight: 500; color: var(--brand-ink);">Student Profile</h2>
+            <p id="dash-welcome-subtitle" style="font-size: 14.5px; color: var(--brand-muted);">Manage your profile and campus marketplace activity</p>
           </div>
           <button class="btn-post-listing-top" id="dash-btn-post">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             Post New Listing
           </button>
         </div>
 
-        <div class="dash-stats-grid">
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Active Listings</div>
-            <div class="dash-stat-num">3</div>
+        <div class="dash-mobile-tabs" id="dash-mobile-tabs">
+          <button type="button" class="dash-mobile-tab is-active" data-dash-tab="profile">Profile</button>
+          <button type="button" class="dash-mobile-tab" data-dash-tab="listings">My Listings</button>
+          <button type="button" class="dash-mobile-tab" data-dash-tab="saved">Saved</button>
+          <button type="button" class="dash-mobile-tab" data-dash-tab="messages">Messages</button>
+        </div>
+
+        <div id="dash-profile-wrap">
+          <div class="dash-account-card" id="dash-account-card">
+            <div class="dash-account-identity">
+              <div class="dash-account-avatar" id="dash-account-avatar">D</div>
+              <div class="dash-account-meta">
+                <div class="dash-account-name-row">
+                  <span class="dash-account-name" id="dash-account-name">Dawit M.</span>
+                  <span class="dash-verified-badge" id="dash-verified-badge">Verified Student ID</span>
+                </div>
+                <div class="dash-account-sub" id="dash-account-email">dawit.m@university.edu · Computer Science &amp; Engineering</div>
+              </div>
+            </div>
+            <div class="dash-account-actions">
+              <button type="button" class="btn-view-listing" id="dash-goto-listings">Manage listings</button>
+              <button type="button" class="btn-view-listing" id="dash-goto-messages">Open inbox</button>
+            </div>
           </div>
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Saved Items</div>
-            <div class="dash-stat-num">4</div>
-          </div>
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Unread Chats</div>
-            <div class="dash-stat-num" style="color: var(--emerald-700);">2</div>
-          </div>
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Peer Trust Score</div>
-            <div class="dash-stat-num" style="color: var(--emerald-700);">100%</div>
+
+          <div class="dash-stats-grid">
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Active Listings</div>
+              <div class="dash-stat-num">0</div>
+            </div>
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Saved Items</div>
+              <div class="dash-stat-num">0</div>
+            </div>
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Unread Chats</div>
+              <div class="dash-stat-num" style="color: var(--emerald-700);">0</div>
+            </div>
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Peer Trust Score</div>
+              <div class="dash-stat-num" style="color: var(--emerald-700);">--</div>
+            </div>
           </div>
         </div>
 
-        <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--brunswick-900); margin-bottom: 16px;">My Active Campus Listings</h3>
-        <div class="dash-table-wrap">
+        <h3 id="dash-section-heading" style="display: none; font-family: var(--font-display); font-size: 18px; font-weight: 500; color: var(--brand-ink); margin-bottom: 16px;">My Active Campus Listings</h3>
+        <div class="dash-table-wrap" id="dash-listings-wrap" style="display: none;">
           <table style="width: 100%; min-width: 540px; border-collapse: collapse; text-align: left; font-size: 14px;">
             <thead>
-              <tr style="background: var(--polar-100); border-bottom: 1px solid var(--brand-border); color: var(--brand-body); font-size: 12px; text-transform: uppercase; font-family: var(--font-sans); font-weight: 600; letter-spacing: 0.04em;">
-                <th style="padding: 14px 20px;">Item Title</th>
-                <th style="padding: 14px 20px;">Category</th>
-                <th style="padding: 14px 20px;">Price</th>
-                <th style="padding: 14px 20px;">Status</th>
-                <th style="padding: 14px 20px;">Actions</th>
+              <tr style="background: #faf9f6; border-bottom: 1px solid var(--brand-border); color: var(--brand-body); font-size: 12px; font-family: var(--font-sans); font-weight: 500;">
+                <th style="padding: 12px 20px;">Item title</th>
+                <th style="padding: 12px 20px;">Category</th>
+                <th style="padding: 12px 20px;">Price</th>
+                <th style="padding: 12px 20px;">Status</th>
+                <th style="padding: 12px 20px;">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              <tr style="border-bottom: 1px solid var(--brand-border);">
-                <td style="padding: 16px 20px; font-weight: 600; color: var(--brunswick-900);">MacBook Pro 14 M2 (16GB, 512GB)</td>
-                <td style="padding: 16px 20px; color: var(--brand-muted);">Electronics</td>
-                <td style="padding: 16px 20px; font-weight: 700; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brunswick-900);">88,000 ETB</td>
-                <td style="padding: 16px 20px;"><span style="background: var(--polar-500); color: var(--emerald-700); padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600;">Available</span></td>
-                <td style="padding: 16px 20px;"><button style="border: none; background: none; color: var(--emerald-700); font-weight: 600; cursor: pointer;">Edit</button></td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--brand-border);">
-                <td style="padding: 16px 20px; font-weight: 600; color: var(--brunswick-900);">Calculus: Early Transcendentals (9th Edition)</td>
-                <td style="padding: 16px 20px; color: var(--brand-muted);">Books</td>
-                <td style="padding: 16px 20px; font-weight: 700; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--emerald-700);">Swap / 650 ETB</td>
-                <td style="padding: 16px 20px;"><span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600;">Pending Swap</span></td>
-                <td style="padding: 16px 20px;"><button style="border: none; background: none; color: var(--emerald-700); font-weight: 600; cursor: pointer;">Edit</button></td>
-              </tr>
-              <tr>
-                <td style="padding: 16px 20px; font-weight: 600; color: var(--brunswick-900);">TI-84 Plus CE Graphing Calculator</td>
-                <td style="padding: 16px 20px; color: var(--brand-muted);">Electronics</td>
-                <td style="padding: 16px 20px; font-weight: 700; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brunswick-800);">4,200 ETB</td>
-                <td style="padding: 16px 20px;"><span style="background: var(--polar-500); color: var(--emerald-700); padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600;">Available</span></td>
-                <td style="padding: 16px 20px;"><button style="border: none; background: none; color: var(--emerald-700); font-weight: 600; cursor: pointer;">Edit</button></td>
-              </tr>
+            <tbody id="dash-listings-tbody">
+              <!-- Populated dynamically via dashboard.ts -->
             </tbody>
           </table>
         </div>
+        <div id="dash-saved-wrap" style="display: none;"></div>
       </main>
     </div>
 
@@ -1875,8 +1870,8 @@
                   <span class="badge-text" id="admin-preview-badge-text">Built for the University Student Community.</span>
                 </div>
                 <div class="headline-container" style="margin-top: 10px; margin-bottom: 10px; text-align: center;">
-                  <div class="headline-line" id="admin-preview-line1" style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #F2FDF9; letter-spacing: -0.03em;">Buy. Sell. Swap.</div>
-                  <div class="headline-line" id="admin-preview-line2" style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: #06D6A0; letter-spacing: -0.03em;">TradeX Makes It Better.</div>
+                  <div class="headline-line" id="admin-preview-line1" style="font-family: var(--font-display); font-size: 28px; font-weight: 700; color: #F2FDF9; letter-spacing: -0.03em;">Buy. Sell. Swap.</div>
+                  <div class="headline-line" id="admin-preview-line2" style="font-family: var(--font-display); font-size: 28px; font-weight: 700; color: #06D6A0; letter-spacing: -0.03em;">TradeX Makes It Better.</div>
                 </div>
                 <p class="subline" id="admin-preview-subline" style="font-size: 13.5px; max-width: 540px; margin: 0 auto; color: #9EC7BA; text-align: center;">
                   Find what you need. Sell what you don't. Trade with your campus community.
@@ -1952,9 +1947,7 @@
                     <button type="button" class="admin-tool-btn" id="btn-doc-rotate" title="Rotate Document">↻ Rotate</button>
                   </div>
                 </div>
-                <div class="admin-doc-canvas" id="admin-doc-canvas">
-                  <img id="admin-doc-image" class="admin-doc-image" src="" alt="Student ID Scan Preview" />
-                </div>
+                <div class="admin-doc-canvas" id="admin-doc-canvas"></div>
                 <div class="admin-doc-meta-strip">
                   <span id="admin-doc-meta-file">Scan: PNG • High-Res Scan</span>
                   <span id="admin-doc-meta-time">Uploaded 2 hours ago</span>

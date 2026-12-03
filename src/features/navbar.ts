@@ -222,7 +222,7 @@ export function initNavbar(): void {
 
   userMenuProfile?.addEventListener('click', () => {
     userDropdownCard?.classList.remove('is-open');
-    btnToggleDash?.click();
+    btnUserSession?.setAttribute('aria-expanded', 'false');
   });
 
   userMenuStatus?.addEventListener('click', () => {

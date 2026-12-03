@@ -198,11 +198,16 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
 
     if (filtered.length === 0) {
       listingsGrid.innerHTML = `
-        <div style="grid-column: 1 / -1; text-align: center; padding: 60px 20px; background: var(--polar-100); border-radius: 20px; border: 1px dashed var(--brand-border-emerald);">
-          <div style="font-size: 36px; margin-bottom: 12px;">🔍</div>
-          <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--brunswick-900); margin-bottom: 6px;">No campus listings matched your filter</h3>
-          <p style="font-size: 14px; color: var(--brand-muted); margin-bottom: 20px;">Try adjusting your keyword or reset filters to see all available student items.</p>
-          <button class="btn-primary-cta" style="height: 42px; font-size: 14px; margin: 0 auto;" id="btn-reset-filters">Reset All Filters</button>
+        <div style="grid-column: 1 / -1; text-align: center; padding: 48px 24px; background: #ffffff; border-radius: 12px; border: 1px dashed var(--brand-border);">
+          <div style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 8px; background: #efede6; color: var(--brand-muted); margin-bottom: 12px;">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+            </svg>
+          </div>
+          <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 500; color: var(--brand-ink); margin-bottom: 8px;">No listings match your search</h3>
+          <p style="font-size: 14px; color: var(--brand-muted); margin: 0 auto 20px; max-width: 42ch;">Clear your search or filters to see all campus items.</p>
+          <button class="btn-primary-cta" style="height: 40px; font-size: 14px; margin: 0 auto;" id="btn-reset-filters">Clear filters</button>
         </div>
       `;
       const resetBtn = document.getElementById('btn-reset-filters');

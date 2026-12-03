@@ -125,7 +125,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const btnQueueNext = document.getElementById('btn-queue-next');
 
   // Document Inspector Elements
-  const docImage = document.getElementById('admin-doc-image') as HTMLImageElement | null;
+  const docCanvas = document.getElementById('admin-doc-canvas');
+  const docImage = new Image();
+  docImage.className = 'admin-doc-image';
+  docImage.alt = 'Student ID scan';
+  docImage.addEventListener('error', () => {
+    if (docCanvas?.contains(docImage)) docCanvas.textContent = 'Student ID scan could not be loaded.';
+  });
   const docMetaFile = document.getElementById('admin-doc-meta-file');
   const docMetaTime = document.getElementById('admin-doc-meta-time');
   const btnDocZoomIn = document.getElementById('btn-doc-zoom-in');
@@ -181,7 +187,6 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   let selectedPresetReason = '';
 
   function updateDocTransform(): void {
-    if (!docImage) return;
     docImage.style.transform = `scale(${docZoomLevel}) rotate(${docRotationAngle}deg)`;
     if (btnDocReset) {
       btnDocReset.textContent = `${Math.round(docZoomLevel * 100)}%`;
@@ -604,7 +609,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       const desc = inputNewDesc?.value.trim() || 'Official university campus product verified by TradeX.';
 
       if (!title) {
-        alert('Please enter a product title.');
+        alert('Enter a product title before publishing.');
         return;
       }
 
@@ -642,7 +647,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       };
       auditLogs.unshift(logEntry);
 
-      alert(`Official product "${newListing.title}" successfully published to the campus marketplace!`);
+      alert(`"${newListing.title}" is now live on the campus marketplace.`);
 
       addProductForm.reset();
       if (addProductPanel) addProductPanel.style.display = 'none';
@@ -668,9 +673,9 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       if (!prodId) return;
 
       if (action === 'delete-product') {
-        if (confirm('Are you sure you want to remove this product from the marketplace?')) {
+        if (confirm('Remove this product from the campus marketplace? Students will no longer see it.')) {
           marketplaceCtrl?.deleteListing(prodId);
-          alert('Product removed from marketplace.');
+          alert('Product removed from the campus marketplace.');
           updateSummaryCounts();
           renderOverview();
           renderProductsTable();
@@ -766,16 +771,16 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       saveBannerConfig(config);
       applyBannerToHomepage(config);
 
-      alert('Hero banner & campus announcements updated and published live across TradeX!');
+      alert('Hero banner and campus announcements are now live on tradeX.');
       renderOverview();
     });
 
     btnResetBanner?.addEventListener('click', () => {
-      if (confirm('Reset hero headlines and badges to initial factory defaults?')) {
+      if (confirm('Reset the hero banner headlines and badge to their default text? This overwrites your current edits.')) {
         saveBannerConfig(DEFAULT_BANNER);
         applyBannerToHomepage(DEFAULT_BANNER);
         renderBannerManager();
-        alert('Banner reset to defaults.');
+        alert('Hero banner reset to default text.');
         renderOverview();
       }
     });
@@ -807,12 +812,15 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     }
 
     // Update Doc Inspector
-    if (docImage) {
-      docImage.src = item.idDocumentUrl || '/images/brand/sample-student-id.png';
+    if (docCanvas && item.idDocumentUrl) {
+      docImage.src = item.idDocumentUrl;
+      docCanvas.replaceChildren(docImage);
       resetDocTransform();
+    } else if (docCanvas) {
+      docCanvas.textContent = 'No student ID scan was submitted.';
     }
     if (docMetaFile) {
-      docMetaFile.textContent = `Scan: ${item.idDocumentUrl ? item.idDocumentUrl.split('.').pop()?.toUpperCase() : 'PNG'} • AAU Student Card`;
+      docMetaFile.textContent = item.idDocumentUrl ? 'Student ID scan' : 'No scan available';
     }
     if (docMetaTime) {
       docMetaTime.textContent = `Submitted: ${item.submittedAt}`;
@@ -863,10 +871,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Approved student credential for ${item.studentName}!`);
+      window.alert(`Approved student ID for ${item.studentName}. They now have full marketplace access.`);
     } catch (err) {
       console.error('[Admin] Failed to approve verification:', err);
-      window.alert('Error approving verification.');
+      window.alert('Could not approve this verification. Check your connection and try again.');
     }
   }
 
@@ -883,10 +891,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Verification rejected. Student ${item.studentName} notified.`);
+      window.alert(`Rejected student ID for ${item.studentName}. They have been notified to upload a new photo.`);
     } catch (err) {
       console.error('[Admin] Failed to reject verification:', err);
-      window.alert('Error rejecting verification.');
+      window.alert('Could not reject this verification. Check your connection and try again.');
     }
   }
 
@@ -994,22 +1002,24 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   async function handleStudentAction(action: 'suspend' | 'reactivate', studentId: string): Promise<void> {
     try {
       if (action === 'suspend') {
-        const reason = window.prompt('Provide a reason for student suspension:') || 'Terms of service violation';
+        const promptInput = window.prompt('Enter a reason for suspending this student account (shared in their account notice):');
+        if (promptInput === null) return;
+        const reason = promptInput.trim() || 'Policy violation';
         await adminService.updateStudentStatus(studentId, 'SUSPENDED', reason);
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'SUSPENDED';
-        window.alert('Student account suspended.');
+        window.alert('Student account suspended. They can no longer post listings or send messages.');
       } else {
         await adminService.updateStudentStatus(studentId, 'APPROVED', 'Reactivated by staff');
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'APPROVED';
-        window.alert('Student account reactivated.');
+        window.alert('Student account reactivated. Their marketplace access is restored.');
       }
       renderStudentsDirectory();
       updateSummaryCounts();
     } catch (err) {
       console.error('[Admin] Error performing student action:', err);
-      window.alert('Failed to update student status.');
+      window.alert('Could not update the student account status. Check your connection and try again.');
     }
   }
 
@@ -1072,16 +1082,21 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   }
 
   async function handleReportAction(reportId: string, action: 'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS'): Promise<void> {
+    const actionMessages: Record<'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS', string> = {
+      REMOVE_LISTING: 'Report resolved: flagged listing removed from the marketplace.',
+      SUSPEND_USER: 'Report resolved: seller account suspended.',
+      DISMISS: 'Report dismissed: no policy violation recorded.',
+    };
     try {
       await adminService.resolveReport(reportId, action, `Staff resolved report with ${action}`);
       reportsList = reportsList.filter((r) => r.id !== reportId);
       updateSummaryCounts();
       renderReportsQueue();
       renderOverview();
-      window.alert(`Report resolved with action: ${action}`);
+      window.alert(actionMessages[action]);
     } catch (err) {
       console.error('[Admin] Error resolving report:', err);
-      window.alert('Failed to resolve report.');
+      window.alert('Could not resolve this report. Check your connection and try again.');
     }
   }
 
@@ -1454,7 +1469,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     const customReason = customReasonInput?.value.trim() || '';
     const finalReason = customReason || selectedPresetReason;
     if (!finalReason) {
-      window.alert('Please select or provide a rejection reason for the student.');
+      window.alert('Select a preset reason or enter a custom note so the student knows what to fix.');
       return;
     }
     handleReject(finalReason);

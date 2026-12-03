@@ -60,9 +60,9 @@ export function initAuth(): void {
     if (!formLogin || !formRegister || !verifyOtpScreen || !uploadIdScreen || !verifyScreen || !authTitle || !tabLogin || !tabRegister || !tabVerify) {
       return;
     }
-    const activeBg = 'linear-gradient(135deg, #06D6A0 0%, #05BA8B 100%)';
-    const activeColor = '#061712';
-    const inactiveColor = '#356356';
+    const activeBg = '#059669';
+    const activeColor = '#ffffff';
+    const inactiveColor = '#5d756c';
 
     const hideAll = () => {
       formLogin.style.display = 'none';
@@ -196,7 +196,7 @@ export function initAuth(): void {
         }
         verifyStatusHeading.textContent = 'Verification In Review';
         verifyStatusDesc.textContent =
-          'Your student ID has been received and is currently in the administrative review queue. Full marketplace publishing and messaging unlock as soon as campus administration approves your card.';
+          'We received your student ID and placed it in the review queue. You can browse listings now; posting and messaging unlock once campus staff approve your ID.';
         verifyInfoBadge.textContent = 'Pending Review';
         verifyInfoBadge.style.color = '#B45309';
         verifyInfoOtp.textContent = 'Confirmed';
@@ -212,9 +212,9 @@ export function initAuth(): void {
           verifyStatusIconWrap.innerHTML =
             '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
         }
-        verifyStatusHeading.textContent = 'Resubmission Requested';
+        verifyStatusHeading.textContent = 'New ID Photo Needed';
         verifyStatusDesc.textContent =
-          'Your student ID card scan could not be verified by campus administration. Please review the reason below and submit a clear, well-lit photo of your valid ID.';
+          'Campus staff could not verify your student ID photo. Check the reason below and upload a clear, well-lit photo.';
         verifyInfoBadge.textContent = 'Action Required';
         verifyInfoBadge.style.color = '#DC2626';
         verifyInfoOtp.textContent = 'Confirmed';
@@ -224,7 +224,9 @@ export function initAuth(): void {
         if (verifyRejectionRow) {
           verifyRejectionRow.style.display = 'flex';
           if (verifyInfoRejection) {
-            verifyInfoRejection.textContent = user?.rejectionReason || 'Please upload a readable ID card photo';
+            verifyInfoRejection.textContent =
+              user?.rejectionReason ||
+              'The previous photo was unclear. Upload a well-lit photo where your name and student ID number are readable.';
           }
         }
         if (btnReuploadId) {
@@ -303,11 +305,11 @@ export function initAuth(): void {
 
   function handleIdFile(file: File | undefined | null): void {
     if (!file || !file.type.startsWith('image/')) {
-      window.alert('Please select a valid image file (PNG, JPG, or WEBP).');
+      window.alert('Unsupported file type. Choose a PNG, JPG, or WEBP photo of your student ID.');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      window.alert('File size exceeds 5MB limit. Please choose a smaller photo.');
+      window.alert('This image is larger than 5 MB. Choose a smaller photo or crop it before uploading.');
       return;
     }
 
@@ -369,6 +371,7 @@ export function initAuth(): void {
   tabLogin?.addEventListener('click', () => setAuthTab('login'));
   tabRegister?.addEventListener('click', () => setAuthTab('register'));
   tabVerify?.addEventListener('click', () => setAuthTab('verify'));
+  document.getElementById('link-goto-register')?.addEventListener('click', () => setAuthTab('register'));
 
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -386,7 +389,10 @@ export function initAuth(): void {
       const name = session?.user?.fullName || 'Student';
       window.alert(`Welcome back, ${name}! You are signed in.`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to sign in right now.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Could not sign in. Check your university email and password, or try again in a moment.';
       window.alert(message);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
@@ -408,7 +414,7 @@ export function initAuth(): void {
 
     // University email validation
     if (!email.toLowerCase().includes('.edu') && !email.toLowerCase().includes('@mu.edu.et')) {
-      window.alert('Please enter an official university email address ending in .edu or campus domain.');
+      window.alert('Use your official university email address (for example, name@university.edu or @mu.edu.et).');
       return;
     }
 
@@ -427,7 +433,8 @@ export function initAuth(): void {
       });
       setAuthTab('otp');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to register right now.';
+      const message =
+        err instanceof Error ? err.message : 'Could not create your account. Check your connection and try again.';
       window.alert(message);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
@@ -438,7 +445,7 @@ export function initAuth(): void {
     e.preventDefault();
     const otpCode = otpInputs.map((i) => i.value).join('');
     if (otpCode.length < 6) {
-      window.alert('Please enter all 6 digits of your verification code.');
+      window.alert('Enter all 6 digits from your campus email to verify.');
       return;
     }
 
@@ -452,7 +459,10 @@ export function initAuth(): void {
       });
       setAuthTab('upload-id');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Verification code incorrect or expired.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'That verification code is incorrect or expired. Check your email or request a new code.';
       window.alert(message);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
@@ -466,7 +476,7 @@ export function initAuth(): void {
       startOtpTimers();
       window.alert(res.message);
     } catch {
-      window.alert('Unable to resend OTP code right now. Please try again shortly.');
+      window.alert('Could not resend the verification code. Wait a moment and try again.');
     }
   });
 
@@ -477,7 +487,7 @@ export function initAuth(): void {
   formUploadId?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!uploadedIdImageDataUrl) {
-      window.alert('Please select a student ID photo before submitting.');
+      window.alert('Choose a photo of your student ID card before submitting.');
       return;
     }
 
@@ -488,7 +498,8 @@ export function initAuth(): void {
       });
       setAuthTab('verify');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to upload student ID right now.';
+      const message =
+        err instanceof Error ? err.message : 'Could not upload your student ID photo. Check your connection and try again.';
       window.alert(message);
     } finally {
       if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = false;

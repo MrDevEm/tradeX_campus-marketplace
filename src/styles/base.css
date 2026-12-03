@@ -99,6 +99,21 @@ body {
 body {
   user-select: auto;
   -webkit-user-select: auto;
+  caret-color: var(--emerald-500);
+}
+
+::selection {
+  background: rgba(5, 150, 105, 0.18);
+  color: var(--brand-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--emerald-500);
+  outline-offset: 2px;
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 /* Desktop Full-width Unit Stage for Preserved Hero */
@@ -208,9 +223,10 @@ body {
 
 /* Top Bar: Nav with Continuous Curved Wave Arch & Bespoke Icons */
 .nav-links {
-  position: relative;
-  margin-left: auto;
-  margin-right: 8px;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
   padding: 0 8px;
   height: 40px;
   display: flex;
@@ -364,14 +380,14 @@ body {
 }
 
 .btn-login {
-  padding: 0 12px;
+  padding: 0 16px;
   height: 36px;
-  background: transparent;
-  color: rgba(247, 246, 242, 0.85);
-  border: none;
+  background: #f7f6f2;
+  color: #0b1f19;
+  border: 1px solid #f7f6f2;
   border-radius: 8px;
   font-family: var(--font-sans);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 13.5px;
   line-height: 1;
   display: inline-flex;
@@ -380,12 +396,15 @@ body {
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
 
 .btn-login:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #f7f6f2;
+  background: #ffffff;
+}
+
+.btn-login:active {
+  transform: scale(0.98);
 }
 
 .btn-signup {
@@ -598,6 +617,7 @@ body {
   color: var(--brand-ink);
   display: block;
   letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 .headline-line-2 {
@@ -846,6 +866,7 @@ body {
   color: var(--brand-ink);
   line-height: 1.15;
   margin-bottom: 12px;
+  text-wrap: balance;
 }
 
 .section-desc {
@@ -853,6 +874,10 @@ body {
   font-size: 16px;
   line-height: 24px;
   color: var(--brand-muted);
+  max-width: 60ch;
+  margin-left: auto;
+  margin-right: auto;
+  text-wrap: pretty;
 }
 
 /* Section A: Categories */
@@ -1482,8 +1507,10 @@ body {
 
 .step-desc {
   font-size: 14px;
-  line-height: 20px;
-  color: rgba(247, 246, 242, 0.72);
+  line-height: 22px;
+  letter-spacing: 0.005em;
+  color: rgba(247, 246, 242, 0.80);
+  text-wrap: pretty;
 }
 
 /* Section D: Activities */
@@ -1662,8 +1689,10 @@ body {
 
 .safety-desc {
   font-size: 13.5px;
-  color: rgba(247, 246, 242, 0.70);
-  line-height: 20px;
+  color: rgba(247, 246, 242, 0.80);
+  line-height: 21px;
+  letter-spacing: 0.005em;
+  text-wrap: pretty;
 }
 
 /* Section G: Footer */

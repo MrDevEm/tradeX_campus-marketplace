@@ -33,6 +33,8 @@ function bootstrapTradeX(): void {
   initDashboard({
     openCreateListingModal: marketplaceCtrl.openCreateListingModal,
     openInboxModal: messagingCtrl.openInboxModal,
+    getListings: marketplaceCtrl.getListings,
+    openItemDetails: marketplaceCtrl.openItemDetails,
   });
 
   const modalDetails = document.getElementById('modal-details');
@@ -51,9 +53,16 @@ function bootstrapTradeX(): void {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modalMsg && modalMsg.classList.contains('is-open')) {
+    if (e.key !== 'Escape') return;
+    if (modalMsg && modalMsg.classList.contains('is-open')) {
       messagingCtrl?.closeChatModal();
+      return;
     }
+    [modalDetails, modalCreate, modalAuth].forEach((m) => {
+      if (m && m.classList.contains('is-open')) {
+        m.classList.remove('is-open');
+      }
+    });
   });
 }
 

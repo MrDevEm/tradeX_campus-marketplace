@@ -26,6 +26,9 @@
 /* Tablet & Small Desktop Navbar Breakpoint (<= 980px) */
 @media (max-width: 980px) {
   .top-navbar {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: #0b1f19;
     height: 54px;
     padding: 0 10px 0 14px;
     gap: 10px;
@@ -53,6 +56,7 @@
     right: 0;
     bottom: 0;
     top: auto;
+    transform: none;
     margin: 0;
     width: 100%;
     height: calc(60px + env(safe-area-inset-bottom, 0px));
@@ -64,6 +68,16 @@
     align-items: center;
     gap: 4px;
     z-index: 65;
+  }
+
+  .nav-wave-svg {
+    display: none;
+  }
+
+  .dashboard-view-container {
+    z-index: 50;
+    padding-top: 72px;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
   }
 
   .nav-item {
@@ -96,19 +110,11 @@
 
   .nav-item[href="#how-it-works"],
   .nav-item[href="#community"],
-  .btn-dashboard-toggle {
-    display: none;
-  }
-
+  .btn-dashboard-toggle,
+  .btn-mobile-menu,
+  .mobile-nav-drawer,
   .btn-signup {
     display: none !important;
-  }
-
-  .nav-links .nav-item-profile {
-    display: inline-flex;
-    background: transparent;
-    border: none;
-    cursor: pointer;
   }
 
   .nav-item-post {
@@ -130,9 +136,11 @@
     transform: scale(0.96);
   }
 
-  .btn-mobile-menu,
-  .mobile-nav-drawer {
-    display: none !important;
+  .nav-links .nav-item-profile {
+    display: inline-flex;
+    background: transparent;
+    border: none;
+    cursor: pointer;
   }
 
   .btn-login {
@@ -412,6 +420,10 @@
   .dash-main {
     padding: 16px 16px 32px;
     overflow-x: hidden;
+  }
+
+  .dash-mobile-tabs {
+    display: flex;
   }
 
   .dash-table-card,
