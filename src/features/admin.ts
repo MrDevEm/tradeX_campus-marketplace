@@ -832,22 +832,24 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   async function handleStudentAction(action: 'suspend' | 'reactivate', studentId: string): Promise<void> {
     try {
       if (action === 'suspend') {
-        const reason = window.prompt('Provide a reason for student suspension:') || 'Terms of service violation';
+        const promptInput = window.prompt('Enter a reason for suspending this student account (shared in their account notice):');
+        if (promptInput === null) return;
+        const reason = promptInput.trim() || 'Policy violation';
         await adminService.updateStudentStatus(studentId, 'SUSPENDED', reason);
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'SUSPENDED';
-        window.alert('Student account suspended.');
+        window.alert('Student account suspended. They can no longer post listings or send messages.');
       } else {
         await adminService.updateStudentStatus(studentId, 'APPROVED', 'Reactivated by staff');
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'APPROVED';
-        window.alert('Student account reactivated.');
+        window.alert('Student account reactivated. Their marketplace access is restored.');
       }
       renderStudentsDirectory();
       updateSummaryCounts();
     } catch (err) {
       console.error('[Admin] Error performing student action:', err);
-      window.alert('Failed to update student status.');
+      window.alert('Could not update the student account status. Check your connection and try again.');
     }
   }
 
