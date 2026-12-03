@@ -101,6 +101,21 @@ body {
 body {
   user-select: auto;
   -webkit-user-select: auto;
+  caret-color: var(--emerald-500);
+}
+
+::selection {
+  background: rgba(5, 150, 105, 0.18);
+  color: var(--brand-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--emerald-500);
+  outline-offset: 2px;
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 /* Desktop Full-width Unit Stage for Preserved Hero */
