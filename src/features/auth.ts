@@ -196,7 +196,7 @@ export function initAuth(): void {
         }
         verifyStatusHeading.textContent = 'Verification In Review';
         verifyStatusDesc.textContent =
-          'Your student ID has been received and is currently in the administrative review queue. Full marketplace publishing and messaging unlock as soon as campus administration approves your card.';
+          'We received your student ID and placed it in the review queue. You can browse listings now; posting and messaging unlock once campus staff approve your ID.';
         verifyInfoBadge.textContent = 'Pending Review';
         verifyInfoBadge.style.color = '#B45309';
         verifyInfoOtp.textContent = 'Confirmed';
@@ -212,9 +212,9 @@ export function initAuth(): void {
           verifyStatusIconWrap.innerHTML =
             '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
         }
-        verifyStatusHeading.textContent = 'Resubmission Requested';
+        verifyStatusHeading.textContent = 'New ID Photo Needed';
         verifyStatusDesc.textContent =
-          'Your student ID card scan could not be verified by campus administration. Please review the reason below and submit a clear, well-lit photo of your valid ID.';
+          'Campus staff could not verify your student ID photo. Check the reason below and upload a clear, well-lit photo.';
         verifyInfoBadge.textContent = 'Action Required';
         verifyInfoBadge.style.color = '#DC2626';
         verifyInfoOtp.textContent = 'Confirmed';
@@ -224,7 +224,9 @@ export function initAuth(): void {
         if (verifyRejectionRow) {
           verifyRejectionRow.style.display = 'flex';
           if (verifyInfoRejection) {
-            verifyInfoRejection.textContent = user?.rejectionReason || 'Please upload a readable ID card photo';
+            verifyInfoRejection.textContent =
+              user?.rejectionReason ||
+              'The previous photo was unclear. Upload a well-lit photo where your name and student ID number are readable.';
           }
         }
         if (btnReuploadId) {
@@ -303,11 +305,11 @@ export function initAuth(): void {
 
   function handleIdFile(file: File | undefined | null): void {
     if (!file || !file.type.startsWith('image/')) {
-      window.alert('Please select a valid image file (PNG, JPG, or WEBP).');
+      window.alert('Unsupported file type. Choose a PNG, JPG, or WEBP photo of your student ID.');
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      window.alert('File size exceeds 5MB limit. Please choose a smaller photo.');
+      window.alert('This image is larger than 5 MB. Choose a smaller photo or crop it before uploading.');
       return;
     }
 
@@ -485,7 +487,7 @@ export function initAuth(): void {
   formUploadId?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!uploadedIdImageDataUrl) {
-      window.alert('Please select a student ID photo before submitting.');
+      window.alert('Choose a photo of your student ID card before submitting.');
       return;
     }
 
@@ -496,7 +498,8 @@ export function initAuth(): void {
       });
       setAuthTab('verify');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to upload student ID right now.';
+      const message =
+        err instanceof Error ? err.message : 'Could not upload your student ID photo. Check your connection and try again.';
       window.alert(message);
     } finally {
       if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = false;
