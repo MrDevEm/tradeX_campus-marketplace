@@ -2031,9 +2031,11 @@ a {
 }
 
 .step-desc {
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--brunswick-200);
+  font-size: 14px;
+  line-height: 22px;
+  letter-spacing: 0.005em;
+  color: rgba(247, 246, 242, 0.80);
+  text-wrap: pretty;
 }
 
 /* Section D: Activities */
@@ -2159,8 +2161,10 @@ a {
 
 .safety-desc {
   font-size: 13.5px;
-  color: var(--brunswick-200);
-  line-height: 1.5;
+  color: rgba(247, 246, 242, 0.80);
+  line-height: 21px;
+  letter-spacing: 0.005em;
+  text-wrap: pretty;
 }
 
 /* Section G: Footer */
