@@ -382,6 +382,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
 
   btnOpenCreateHero?.addEventListener('click', openCreateListingModal);
   btnOpenCreateFeed?.addEventListener('click', openCreateListingModal);
+  document.getElementById('btn-post-listing-nav')?.addEventListener('click', openCreateListingModal);
   footerPostLink?.addEventListener('click', (e) => {
     e.preventDefault();
     openCreateListingModal();

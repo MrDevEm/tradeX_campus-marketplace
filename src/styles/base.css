@@ -261,16 +261,22 @@ a {
 
 /* Top Bar: Nav with Continuous Curved Wave Arch & Bespoke Icons */
 .nav-links {
-  position: relative;
-  margin-left: auto;
-  margin-right: calc(8 * var(--u));
-  padding: 0 calc(14 * var(--u));
-  height: max(46px, calc(50 * var(--u)));
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0 8px;
+  height: 40px;
   display: flex;
   align-items: center;
   gap: calc(6 * var(--u));
   z-index: 2;
   flex-shrink: 0;
+}
+
+.nav-item-post,
+.nav-links .nav-item-profile {
+  display: none;
 }
 
 .nav-wave-svg {
