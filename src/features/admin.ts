@@ -901,15 +901,21 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   }
 
   async function handleReportAction(reportId: string, action: 'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS'): Promise<void> {
+    const actionMessages: Record<'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS', string> = {
+      REMOVE_LISTING: 'Report resolved: flagged listing removed from the marketplace.',
+      SUSPEND_USER: 'Report resolved: seller account suspended.',
+      DISMISS: 'Report dismissed: no policy violation recorded.',
+    };
     try {
       await adminService.resolveReport(reportId, action, `Staff resolved report with ${action}`);
       reportsList = reportsList.filter((r) => r.id !== reportId);
       updateSummaryCounts();
       renderReportsQueue();
-      window.alert(`Report resolved with action: ${action}`);
+      renderOverview();
+      window.alert(actionMessages[action]);
     } catch (err) {
       console.error('[Admin] Error resolving report:', err);
-      window.alert('Failed to resolve report.');
+      window.alert('Could not resolve this report. Check your connection and try again.');
     }
   }
 
