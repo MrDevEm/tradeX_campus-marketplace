@@ -77,7 +77,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         </div>
         <span class="category-explore" aria-hidden="true">
           Browse
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12h14"></path>
             <path d="M13 6l6 6-6 6"></path>
           </svg>
@@ -237,7 +237,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
             item.spot
               ? `
           <div class="listing-meeting-spot">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
             <span>${escapeHtml(item.spot)}</span>
           </div>`
               : ''
@@ -251,7 +251,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
             </div>
             <div class="listing-actions">
               <button class="btn-chat-listing btn-chat-post" data-id="${escapeHtml(item.id)}" aria-label="Chat with ${escapeHtml(item.seller)}">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
                 Chat
@@ -377,6 +377,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
 
   btnOpenCreateHero?.addEventListener('click', openCreateListingModal);
   btnOpenCreateFeed?.addEventListener('click', openCreateListingModal);
+  document.getElementById('btn-post-listing-nav')?.addEventListener('click', openCreateListingModal);
   footerPostLink?.addEventListener('click', (e) => {
     e.preventDefault();
     openCreateListingModal();

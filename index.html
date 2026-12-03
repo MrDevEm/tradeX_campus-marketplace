@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Josefin+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
 
@@ -118,6 +118,13 @@
             <span class="nav-item-label">Categories</span>
           </a>
 
+          <button type="button" class="nav-item-post" id="btn-post-listing-nav" aria-label="Post a listing">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+
           <a href="#marketplace" class="nav-item">
             <span class="nav-item-icon" aria-hidden="true">
               <svg class="nav-icon-svg" viewBox="0 0 24 24">
@@ -161,33 +168,32 @@
             </span>
             <span class="nav-item-label">About</span>
           </a>
+
+          <button type="button" class="nav-item nav-item-profile" id="btn-profile-nav" aria-label="Open Student Profile">
+            <span class="nav-item-icon" aria-hidden="true">
+              <svg class="nav-icon-svg" viewBox="0 0 24 24">
+                <circle class="nav-icon-outline" cx="12" cy="8" r="4" />
+                <path class="nav-icon-outline" d="M5 20a7 7 0 0 1 14 0" />
+              </svg>
+            </span>
+            <span class="nav-item-label">Profile</span>
+          </button>
         </nav>
 
         <!-- Top Bar: Right Actions -->
         <div class="nav-actions" id="nav-actions">
-          <button class="btn-dashboard-toggle" id="btn-toggle-dash" title="Open Student Profile">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9.2" stroke-opacity="0.45"></circle>
-              <circle cx="12" cy="9.2" r="2.8" fill="currentColor" fill-opacity="0.22"></circle>
-              <path d="M6.8 18.4a5.6 5.6 0 0 1 10.4 0"></path>
+          <button class="btn-dashboard-toggle" id="btn-toggle-dash" title="Open student profile">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4"></circle>
+              <path d="M5 20a7 7 0 0 1 14 0"></path>
             </svg>
             Profile
           </button>
           <button class="btn-login" id="btn-login">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M14 4.5h3.5a2.5 2.5 0 0 1 2.5 2.5v10a2.5 2.5 0 0 1-2.5 2.5H14"></path>
-              <path d="M4 12h11"></path>
-              <path d="M11.2 8.2L15 12l-3.8 3.8"></path>
-            </svg>
-            Log In
+            Log in
           </button>
           <button class="btn-signup" id="btn-signup">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="9.5" cy="8.2" r="3.2" fill="currentColor" fill-opacity="0.16"></circle>
-              <path d="M3.8 19.2a5.8 5.8 0 0 1 11.4 0"></path>
-              <path d="M19 8v6M16 11h6"></path>
-            </svg>
-            Sign Up
+            Sign up
           </button>
 
           <!-- Authenticated User Dropdown Menu -->
@@ -213,7 +219,7 @@
                   <!-- Injected via notificationService -->
                 </div>
                 <div class="notif-drawer-footer">
-                  <span class="notif-footer-note">⚡ Real-time campus updates &amp; trade alerts</span>
+                  <span class="notif-footer-note">Campus updates &amp; trade alerts</span>
                 </div>
               </div>
             </div>
@@ -309,25 +315,18 @@
 
       <!-- Campus Badge -->
       <div class="badge" id="badge">
-        <span class="badge-live-group">
-          <span class="badge-dot" aria-hidden="true"></span>
-          <span class="badge-live-tag">Live</span>
-        </span>
-        <span class="badge-text">Built for the University Student Community.</span>
-        <svg class="badge-sparkle" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <path d="M12 2.5L14.4 9.6L21.5 12L14.4 14.4L12 21.5L9.6 14.4L2.5 12L9.6 9.6L12 2.5Z" />
-        </svg>
+        <span class="badge-text">University campus marketplace</span>
       </div>
 
       <!-- Main Headline -->
       <header class="headline-container" id="headline-container">
-        <h1 class="headline-line headline-line-1" id="headline-line-1">Buy. Sell. Swap.</h1>
-        <span class="headline-line headline-line-2" id="headline-line-2">TradeX Makes It Better.</span>
+        <h1 class="headline-line headline-line-1" id="headline-line-1">Buy, sell, and swap</h1>
+        <span class="headline-line headline-line-2" id="headline-line-2">across your campus</span>
       </header>
 
       <!-- Subline -->
       <p class="subline" id="subline">
-        Find what you need. Sell what you don't. Trade with your campus community.
+        Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup
       </p>
 
       <!-- Curved Product Image Carousel Row (Preserved Animation Math & Architecture) -->
@@ -338,18 +337,18 @@
       <!-- Bottom CTAs: Explore Marketplace & Create a Listing -->
       <div class="hero-action-buttons" id="hero-action-buttons">
         <a href="#marketplace" class="btn-primary-cta" id="btn-explore-mkt">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <path d="M21 21l-4.35-4.35"></path>
           </svg>
-          Explore Marketplace
+          Explore marketplace
         </a>
         <button class="btn-secondary-cta" id="btn-create-listing-hero">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
-          Create a Listing
+          Create a listing
         </button>
       </div>
     </main>
@@ -357,10 +356,10 @@
     <!-- SECTION A: Marketplace Categories -->
     <section class="section-wrap" id="categories">
       <div class="section-header">
-        <span class="section-kicker">Campus Departments & Essentials</span>
-        <h2 class="section-title">Explore by Category</h2>
+        <span class="section-kicker">Campus departments</span>
+        <h2 class="section-title">Explore by category</h2>
         <p class="section-desc">
-          Browse university items listed directly by your classmates. From expensive course textbooks to dorm upgrades, find what you need in seconds.
+          Browse items listed directly by classmates, from course textbooks to desk gear.
         </p>
       </div>
 
@@ -370,12 +369,12 @@
     </section>
 
     <!-- SECTION B: Latest Marketplace Feed with Search & Filters -->
-    <section class="section-wrap" id="marketplace" style="padding-top: 20px;">
+    <section class="section-wrap" id="marketplace">
       <div class="section-header">
-        <span class="section-kicker">Real Campus Deals</span>
-        <h2 class="section-title">Latest Student Listings</h2>
+        <span class="section-kicker">Student listings</span>
+        <h2 class="section-title">Latest campus listings</h2>
         <p class="section-desc">
-          Verified student items available for pickup on campus. Handover safely at the library, student union, or dining hall.
+          Verified student items available for pickup at the library, student union, or dining hall.
         </p>
       </div>
 
@@ -383,7 +382,7 @@
       <div class="marketplace-controls">
         <div class="search-bar-row">
           <div class="search-input-wrap">
-            <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="11" cy="11" r="8"></circle>
               <path d="M21 21l-4.35-4.35"></path>
             </svg>
@@ -391,15 +390,15 @@
               type="text"
               class="search-input"
               id="search-input"
-              placeholder="Search items, textbooks, electronics, meeting spots..."
+              placeholder="Search campus listings"
             />
           </div>
           <button class="btn-post-listing-top" id="btn-post-listing-feed">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
               <line x1="12" y1="5" x2="12" y2="19"></line>
               <line x1="5" y1="12" x2="19" y2="12"></line>
             </svg>
-            Post a Listing
+            Post a listing
           </button>
         </div>
 
@@ -439,51 +438,51 @@
     <!-- SECTION C: How tradeX Works -->
     <section class="section-wrap how-it-works-section" id="how-it-works">
       <div class="section-header">
-        <span class="section-kicker">Simple & Transparent</span>
-        <h2 class="section-title">How tradeX Works</h2>
+        <span class="section-kicker">Five steps</span>
+        <h2 class="section-title">How tradeX works</h2>
         <p class="section-desc">
-          Five straightforward steps designed exclusively for university students to exchange goods safely on campus.
+          Five steps for university students to buy, sell, or swap items safely on campus.
         </p>
       </div>
 
       <div class="how-it-works-grid">
         <div class="step-card">
           <div class="step-number">01</div>
-          <h3 class="step-title">Create Account</h3>
+          <h3 class="step-title">Create account</h3>
           <p class="step-desc">
-            Sign up in under 60 seconds with your student name, official university email, and academic department.
+            Sign up with your name, university email, and academic department.
           </p>
         </div>
 
         <div class="step-card">
           <div class="step-number">02</div>
-          <h3 class="step-title">Verify Student ID</h3>
+          <h3 class="step-title">Verify student ID</h3>
           <p class="step-desc">
-            Confirm your campus email with a quick OTP and upload your student ID to earn the verified peer badge.
+            Confirm your campus email and upload your student ID for verification.
           </p>
         </div>
 
         <div class="step-card">
           <div class="step-number">03</div>
-          <h3 class="step-title">Discover or Post</h3>
+          <h3 class="step-title">Discover or post</h3>
           <p class="step-desc">
-            Browse campus deals or post your textbook or gear with photos, price in ETB, and preferred meeting spot.
+            Browse campus deals or list your textbook or gear with photos, ETB price, and pickup spot.
           </p>
         </div>
 
         <div class="step-card">
           <div class="step-number">04</div>
-          <h3 class="step-title">Chat In-App</h3>
+          <h3 class="step-title">Chat in-app</h3>
           <p class="step-desc">
-            Directly message sellers inside tradeX. Negotiate price, agree on swap items, or confirm availability.
+            Message sellers inside tradeX to agree on price, swap items, or pickup time.
           </p>
         </div>
 
         <div class="step-card">
           <div class="step-number">05</div>
-          <h3 class="step-title">Campus Handover</h3>
+          <h3 class="step-title">Campus handover</h3>
           <p class="step-desc">
-            Meet in high-visibility campus spots (library, student center, or café) to inspect the item and finalize.
+            Meet at the library, student center, or dining hall to inspect the item and finalize.
           </p>
         </div>
       </div>
@@ -492,64 +491,64 @@
     <!-- SECTION D: Marketplace Activities -->
     <section class="section-wrap" id="activities">
       <div class="section-header">
-        <span class="section-kicker">Multi-Format Exchange</span>
-        <h2 class="section-title">Marketplace Activities</h2>
+        <span class="section-kicker">Exchange formats</span>
+        <h2 class="section-title">Ways to trade on campus</h2>
         <p class="section-desc">
-          tradeX goes far beyond traditional selling. Choose the exchange format that fits your semester needs.
+          Choose the exchange format that fits what you need this semester.
         </p>
       </div>
 
       <div class="activities-grid">
         <div class="activity-card">
-          <span class="activity-badge type-sell">Buy & Sell</span>
-          <h3 class="activity-title">Buy & Sell</h3>
+          <span class="activity-badge type-sell">Buy &amp; Sell</span>
+          <h3 class="activity-title">Buy &amp; sell</h3>
           <p class="activity-desc">
-            Sell past-semester gear directly to juniors. Fair prices, cash or mobile transfer in person, and 0% commission fees.
+            Sell past-semester gear directly to classmates. Cash or mobile transfer in person, with 0% commission fees.
           </p>
           <ul class="activity-perks">
             <li class="activity-perk-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              No packaging or postage needed
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              No packaging or shipping needed
             </li>
             <li class="activity-perk-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Keep 100% of your earnings
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Keep 100% of your sale price
             </li>
           </ul>
         </div>
 
         <div class="activity-card">
           <span class="activity-badge type-swap">Barter</span>
-          <h3 class="activity-title">Swap Items</h3>
+          <h3 class="activity-title">Swap items</h3>
           <p class="activity-desc">
-            Trade items 1-for-1. Swap Calculus textbooks for Physics, or trade video games and accessories with classmates.
+            Trade items one-for-one. Swap Calculus textbooks for Physics, or trade gear and accessories with classmates.
           </p>
           <ul class="activity-perks">
             <li class="activity-perk-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Cashless direct item barter
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Direct item-for-item barter
             </li>
             <li class="activity-perk-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Specify exact swap preferences
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              List the swap items you are looking for
             </li>
           </ul>
         </div>
 
         <div class="activity-card">
-          <span class="activity-badge type-free">Free Corner</span>
-          <h3 class="activity-title">Give Away Items</h3>
+          <span class="activity-badge type-free">Free corner</span>
+          <h3 class="activity-title">Give away items</h3>
           <p class="activity-desc">
-            Moving out or finished a course? Pay it forward by gifting study notes, desk organizers, or course materials.
+            Moving out or finished a course? Pass along study notes, desk organizers, or course materials to another student.
           </p>
           <ul class="activity-perks">
             <li class="activity-perk-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Zero cost, pure student community
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Zero cost for students
             </li>
             <li class="activity-perk-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              Keep reusable goods out of landfills
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              Keep usable supplies on campus
             </li>
           </ul>
         </div>
@@ -560,59 +559,59 @@
     <section class="section-wrap" id="community">
       <div class="safety-banner-grid">
         <div>
-          <span class="section-kicker" style="color: var(--emerald-500);">Exclusively for Campus</span>
-          <h2 class="section-title" style="text-align: left; font-size: 32px; color: #ffffff;">The Student Trust Circle</h2>
-          <p class="section-desc" style="text-align: left; margin-bottom: 24px; color: var(--brunswick-200);">
-            tradeX is strictly restricted to students of the university. No outside vendors, no anonymous strangers, and no scam shipping links.
+          <span class="section-kicker">Campus trust</span>
+          <h2 class="section-title safety-heading">The student trust circle</h2>
+          <p class="section-desc safety-lead">
+            tradeX is restricted to university students. No outside vendors, no anonymous strangers, and no shipping links.
           </p>
           <div class="safety-stats-row">
             <div>
-              <div style="font-size: 28px; font-weight: 700; color: var(--emerald-500); font-family: var(--font-display);">100%</div>
-              <div style="font-size: 13px; color: var(--polar-500);">Verified Students</div>
+              <div class="safety-stat-value">Campus ID</div>
+              <div class="safety-stat-label">Verified accounts</div>
             </div>
-            <div class="safety-stats-divider" style="width: 1px; height: 42px; background: rgba(6, 214, 160, 0.25);"></div>
+            <div class="safety-stats-divider"></div>
             <div>
-              <div style="font-size: 28px; font-weight: 700; color: var(--emerald-500); font-family: var(--font-display);">0 ETB</div>
-              <div style="font-size: 13px; color: var(--polar-500);">Listing Fees</div>
+              <div class="safety-stat-value">0 ETB</div>
+              <div class="safety-stat-label">Listing fee</div>
             </div>
-            <div class="safety-stats-divider" style="width: 1px; height: 42px; background: rgba(6, 214, 160, 0.25);"></div>
+            <div class="safety-stats-divider"></div>
             <div>
-              <div style="font-size: 28px; font-weight: 700; color: var(--emerald-500); font-family: var(--font-display);">5 min</div>
-              <div style="font-size: 13px; color: var(--polar-500);">Campus Handover</div>
+              <div class="safety-stat-value">In-person</div>
+              <div class="safety-stat-label">On-campus pickup</div>
             </div>
           </div>
         </div>
 
         <div id="safety">
-          <h3 style="font-size: 20px; font-weight: 700; margin-bottom: 18px; color: #ffffff; font-family: var(--font-display);">Campus Safety & Trust Standards</h3>
+          <h3 class="safety-standards-heading">Campus safety &amp; trust standards</h3>
           <div class="safety-list">
             <div class="safety-item">
               <div class="safety-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
               </div>
               <div>
-                <h4 class="safety-title">Verified University Email & ID</h4>
+                <h4 class="safety-title">Verified university email &amp; ID</h4>
                 <p class="safety-desc">Every student completes university email verification and student ID validation before posting or messaging.</p>
               </div>
             </div>
 
             <div class="safety-item">
               <div class="safety-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
               </div>
               <div>
-                <h4 class="safety-title">Designated Public Meeting Spots</h4>
-                <p class="safety-desc">We strongly recommend meeting during daylight hours at the campus library lobby, student union, or dining hall.</p>
+                <h4 class="safety-title">Designated public meeting spots</h4>
+                <p class="safety-desc">Meet during daylight hours at the campus library lobby, student union, or dining hall.</p>
               </div>
             </div>
 
             <div class="safety-item">
               <div class="safety-icon">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
               </div>
               <div>
-                <h4 class="safety-title">Private In-Platform Messaging</h4>
-                <p class="safety-desc">Negotiate and arrange exchanges without revealing your phone number, social media, or personal address.</p>
+                <h4 class="safety-title">Private in-platform messaging</h4>
+                <p class="safety-desc">Negotiate and arrange exchanges without sharing your phone number or personal address.</p>
               </div>
             </div>
           </div>
@@ -627,10 +626,10 @@
           <div class="footer-brand">
             <span class="footer-logo">trade<span>X</span></span>
             <p class="footer-tagline">
-              Your Campus Marketplace, All in One Place. Built exclusively for university students to buy, sell, swap, and connect sustainably.
+              Your campus marketplace in one place. Built for university students to buy, sell, and swap on campus.
             </p>
-            <div style="font-size: 13px; color: var(--emerald-500); font-weight: 600;">
-              Exclusively for Verified University Students
+            <div class="footer-verified-note">
+              For verified university students
             </div>
           </div>
 
