@@ -417,8 +417,18 @@ body.chat-modal-open {
 }
 
 .conv-row-wrap.is-active {
-  background: linear-gradient(135deg, rgba(6, 214, 160, 0.16) 0%, rgba(19, 55, 45, 0.9) 100%);
-  border-color: rgba(6, 214, 160, 0.28);
+  background: #17382e;
+  border-color: rgba(6, 214, 160, 0.35);
+}
+
+.chat-inbox-header #btn-close-msg-inbox {
+  display: none;
+}
+
+@media (max-width: 980px) {
+  .chat-inbox-header #btn-close-msg-inbox {
+    display: inline-flex;
+  }
 }
 
 .conv-item {
@@ -1035,11 +1045,10 @@ body.chat-modal-open {
 }
 
 .msg-out {
-  background: linear-gradient(135deg, #069A73 0%, #057B5B 100%);
-  color: #FFFFFF;
-  border: 1px solid rgba(6, 214, 160, 0.35);
+  background: #047857;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-bottom-right-radius: 4px;
-  box-shadow: 0 6px 16px rgba(5, 123, 91, 0.25);
 }
 
 .msg-photo-bubble {
@@ -1276,30 +1285,27 @@ body.chat-modal-open {
 .chat-send-btn {
   height: 38px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   border: none;
-  background: linear-gradient(135deg, #06D6A0 0%, #3CF2BF 100%);
-  color: #051611;
+  background: #059669;
+  color: #ffffff;
   font-family: var(--font-sans);
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 500;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   flex-shrink: 0;
-  box-shadow: 0 4px 14px rgba(6, 214, 160, 0.28);
-  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  transition: background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
 }
 
 .chat-send-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.05);
-  box-shadow: 0 6px 18px rgba(6, 214, 160, 0.38);
+  background: #047857;
 }
 
 .chat-send-btn:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
 }
 
 /* Right Column: Seller Profile & Shared Media / Shared Post Card */
@@ -1558,20 +1564,19 @@ body.chat-modal-open {
   margin-top: 10px;
   width: 100%;
   height: 36px;
-  border-radius: 9999px;
+  border-radius: 8px;
   border: none;
-  background: linear-gradient(135deg, #06D6A0 0%, #3CF2BF 100%);
-  color: #051611;
+  background: #059669;
+  color: #ffffff;
   font-family: var(--font-sans);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 500;
   cursor: pointer;
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: background-color 150ms var(--ease-out);
 }
 
 .chat-view-all-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.05);
+  background: #047857;
 }
 
 /* Inline Toast with Undo & Lightbox inside Chat Modal */
