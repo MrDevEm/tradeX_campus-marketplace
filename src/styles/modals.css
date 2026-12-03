@@ -5,8 +5,6 @@
   position: fixed;
   inset: 0;
   background: rgba(6, 23, 18, 0.72);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -24,7 +22,7 @@
 
 .modal-box {
   background: var(--gradient-polar-surface);
-  border-radius: 24px;
+  border-radius: 16px;
   width: 100%;
   max-width: 680px;
   max-height: 90vh;
@@ -51,7 +49,7 @@
 .modal-title {
   font-family: var(--font-display);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brunswick-900);
   text-wrap: balance;
 }
@@ -59,15 +57,15 @@
 .modal-close-btn {
   width: 36px;
   height: 36px;
-  border-radius: 9999px;
+  border-radius: 6px;
   border: 1px solid rgba(6, 214, 160, 0.3);
-  background: linear-gradient(135deg, #E6FBF6 0%, #CCF3E8 100%);
+  background: #ffffff;
   color: var(--brunswick-700);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .modal-close-btn:hover {
@@ -107,7 +105,7 @@
   font-family: inherit;
   color: var(--brunswick-900);
   outline: none;
-  background: linear-gradient(135deg, rgba(242, 253, 250, 0.92) 0%, rgba(224, 249, 242, 0.92) 100%);
+  background: #ffffff;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
 
@@ -115,7 +113,7 @@
 .form-textarea:focus,
 .form-select-field:focus {
   border-color: var(--emerald-500);
-  box-shadow: 0 0 0 3px rgba(6, 214, 160, 0.22);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
   background: #F4FDFA;
 }
 
@@ -147,7 +145,7 @@
   padding: 20px 16px;
   border-radius: 14px;
   border: 1.5px dashed rgba(6, 214, 160, 0.55);
-  background: linear-gradient(135deg, rgba(242, 253, 250, 0.94) 0%, rgba(220, 248, 240, 0.92) 100%);
+  background: #ffffff;
   color: var(--brunswick-900);
   text-align: center;
   cursor: pointer;
@@ -157,8 +155,8 @@
 .image-upload-dropzone:hover,
 .image-upload-dropzone.is-dragover {
   border-color: var(--emerald-600);
-  background: linear-gradient(135deg, #E6FBF6 0%, #CAF4E8 100%);
-  box-shadow: 0 6px 16px -4px rgba(6, 214, 160, 0.22);
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
 }
 
 .image-upload-icon {
@@ -210,7 +208,7 @@
   top: 10px;
   right: 10px;
   padding: 5px 11px;
-  border-radius: 9999px;
+  border-radius: 6px;
   border: 1px solid rgba(255, 255, 255, 0.24);
   background: rgba(9, 34, 27, 0.85);
   color: var(--polar-500);
@@ -218,7 +216,6 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   transition: background 0.15s ease, color 0.15s ease;
 }
 
@@ -230,7 +227,7 @@
 .btn-submit-modal {
   width: 100%;
   height: 48px;
-  background: linear-gradient(135deg, #09221B 0%, #103A2E 60%, #0D5744 100%);
+  background: #0b1f19;
   color: var(--polar-500);
   border: 1px solid rgba(6, 214, 160, 0.42);
   border-radius: 12px;
@@ -238,7 +235,7 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.18s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-submit-modal:hover:not(:disabled) {
@@ -270,8 +267,7 @@ body.chat-modal-open {
 .chat-modal-shell {
   width: min(1080px, 100%);
   height: min(86vh, 690px);
-  background: radial-gradient(circle at 18% 12%, rgba(6, 214, 160, 0.12) 0%, transparent 48%),
-              linear-gradient(165deg, #071612 0%, #05110E 100%);
+  background: #0b1f19;
   border: 1px solid rgba(6, 214, 160, 0.22);
   border-radius: 26px;
   padding: 12px;
@@ -296,7 +292,7 @@ body.chat-modal-open {
 .chat-inbox-card,
 .chat-main-card,
 .chat-info-card {
-  background: linear-gradient(180deg, #0D221B 0%, #0A1B16 100%);
+  background: #112b23;
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 20px;
   display: flex;
@@ -328,7 +324,7 @@ body.chat-modal-open {
 .chat-inbox-title {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: #ECFDF8;
   letter-spacing: -0.01em;
 }
@@ -480,11 +476,11 @@ body.chat-modal-open {
   width: 38px;
   height: 38px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #164437 0%, #0E2F26 100%);
+  background: #112b23;
   border: 1px solid rgba(6, 214, 160, 0.35);
   color: #E6FBF6;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -557,7 +553,7 @@ body.chat-modal-open {
 
 .chat-main-header {
   padding: 12px 16px;
-  background: linear-gradient(180deg, #132E25 0%, #0F261F 100%);
+  background: #112b23;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   align-items: center;
@@ -661,7 +657,7 @@ body.chat-modal-open {
 
 .chat-listing-strip-price {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--emerald-500);
 }
 
@@ -716,12 +712,12 @@ body.chat-modal-open {
   width: 40px;
   height: 40px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #1A5243 0%, #0E342A 100%);
+  background: #112b23;
   border: 1.5px solid rgba(6, 214, 160, 0.45);
   color: #E6FBF6;
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -746,7 +742,7 @@ body.chat-modal-open {
 .chat-peer-name {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
   line-height: 1.25;
   white-space: nowrap;
@@ -979,7 +975,7 @@ body.chat-modal-open {
   height: 156px;
   border-radius: 12px;
   overflow: hidden;
-  background: linear-gradient(135deg, #143B30 0%, #0A201A 100%);
+  background: #112b23;
   margin-bottom: 10px;
 }
 
@@ -998,7 +994,6 @@ body.chat-modal-open {
   height: 26px;
   border-radius: 8px;
   background: rgba(6, 23, 18, 0.72);
-  backdrop-filter: blur(6px);
   color: #E6FBF6;
   display: flex;
   align-items: center;
@@ -1014,7 +1009,7 @@ body.chat-modal-open {
 
 .chat-listing-caption strong {
   color: #FFFFFF;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .chat-listing-submeta {
@@ -1130,7 +1125,7 @@ body.chat-modal-open {
 .chat-empty-title {
   font-family: var(--font-display);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   color: #ECFDF8;
 }
 
@@ -1144,13 +1139,13 @@ body.chat-modal-open {
   margin-top: 4px;
   height: 36px;
   padding: 0 16px;
-  border-radius: 9999px;
+  border-radius: 6px;
   border: none;
-  background: linear-gradient(135deg, #06D6A0 0%, #3CF2BF 100%);
+  background: #059669;
   color: #051611;
   font-family: var(--font-sans);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1229,7 +1224,7 @@ body.chat-modal-open {
 
 .messaging-input-row:focus-within {
   border-color: rgba(6, 214, 160, 0.65);
-  box-shadow: 0 0 0 3px rgba(6, 214, 160, 0.16);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
 }
 
 .chat-plus-btn {
@@ -1354,12 +1349,12 @@ body.chat-modal-open {
   width: 74px;
   height: 74px;
   border-radius: 9999px;
-  background: linear-gradient(135deg, #1B5445 0%, #0E342A 100%);
+  background: #112b23;
   border: 2px solid rgba(6, 214, 160, 0.45);
   color: #E6FBF6;
   font-family: var(--font-display);
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1370,7 +1365,7 @@ body.chat-modal-open {
 .chat-profile-name {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
   margin-bottom: 2px;
 }
@@ -1589,7 +1584,7 @@ body.chat-modal-open {
   color: #E6FBF6;
   border: 1px solid rgba(6, 214, 160, 0.45);
   padding: 8px 14px;
-  border-radius: 9999px;
+  border-radius: 6px;
   font-size: 12.5px;
   font-weight: 600;
   box-shadow: 0 12px 28px rgba(2, 12, 9, 0.55);
@@ -1614,11 +1609,11 @@ body.chat-modal-open {
   background: rgba(6, 214, 160, 0.18);
   color: var(--emerald-500);
   border: 1px solid rgba(6, 214, 160, 0.35);
-  border-radius: 9999px;
+  border-radius: 6px;
   padding: 3px 10px;
   font-family: var(--font-sans);
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1631,7 +1626,6 @@ body.chat-modal-open {
   position: absolute;
   inset: 0;
   background: rgba(4, 15, 11, 0.90);
-  backdrop-filter: blur(8px);
   z-index: 50;
   display: none;
   flex-direction: column;
@@ -1657,7 +1651,7 @@ body.chat-modal-open {
   margin-top: 14px;
   height: 38px;
   padding: 0 18px;
-  border-radius: 9999px;
+  border-radius: 6px;
   border: 1px solid rgba(6, 214, 160, 0.35);
   background: #133128;
   color: #E6FBF6;
@@ -1687,7 +1681,7 @@ body.chat-modal-open {
 }
 
 .dash-sidebar {
-  background: linear-gradient(180deg, #ECFDF8 0%, #D4F5EB 100%);
+  background: #faf9f6;
   border-right: 1px solid rgba(6, 214, 160, 0.25);
   padding: 28px 20px;
   display: flex;
@@ -1712,7 +1706,7 @@ body.chat-modal-open {
   display: flex;
   align-items: center;
   gap: 10px;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dash-nav-item:hover,
@@ -1847,7 +1841,7 @@ body.chat-modal-open {
 .dash-stat-num {
   font-family: var(--font-display);
   font-size: 32px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--brunswick-900);
   font-variant-numeric: tabular-nums;
   margin-top: 6px;
@@ -1859,7 +1853,7 @@ body.chat-modal-open {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: linear-gradient(135deg, #E6FBF6 0%, #D3F5EB 100%);
+  background: #ffffff;
   border-bottom: 1px solid rgba(6, 214, 160, 0.25);
 }
 
@@ -1873,8 +1867,6 @@ body.chat-modal-open {
   border-radius: 13px;
   border: 1px solid rgba(9, 34, 27, 0.11);
   background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   color: var(--brunswick-900);
   font-family: var(--font-sans);
   font-size: 13.5px;
@@ -1888,7 +1880,7 @@ body.chat-modal-open {
 .dash-back-btn:hover {
   background: #FFFFFF;
   border-color: rgba(6, 214, 160, 0.55);
-  box-shadow: 0 6px 18px rgba(6, 214, 160, 0.18), 0 2px 6px rgba(9, 34, 27, 0.06);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
   transform: translateY(-1px);
 }
 
@@ -1900,7 +1892,7 @@ body.chat-modal-open {
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: linear-gradient(135deg, rgba(6, 214, 160, 0.18) 0%, rgba(5, 186, 139, 0.12) 100%);
+  background: #059669;
   border: 1px solid rgba(6, 214, 160, 0.30);
   color: var(--emerald-700);
   display: inline-flex;
@@ -1915,7 +1907,7 @@ body.chat-modal-open {
 }
 
 .dash-back-btn:hover .dash-back-icon {
-  background: linear-gradient(135deg, #06D6A0 0%, #05BA8B 100%);
+  background: #059669;
   border-color: #05BA8B;
   color: #051611;
 }
@@ -1988,19 +1980,19 @@ body.chat-modal-open {
   height: 54px;
   text-align: center;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   font-family: var(--font-sans);
   color: var(--brunswick-950);
   border-radius: 12px;
   border: 1.5px solid rgba(6, 214, 160, 0.35);
   background: #ffffff;
-  transition: all 0.18s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
   outline: none;
 }
 
 .otp-digit-input:focus {
   border-color: var(--emerald-500);
-  box-shadow: 0 0 0 3px rgba(6, 214, 160, 0.25);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
   background: #F4FDFB;
 }
 
@@ -2043,7 +2035,7 @@ body.chat-modal-open {
   text-align: center;
   padding: 8px;
   border-radius: 8px;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-secondary-link:hover {
@@ -2132,7 +2124,7 @@ body.chat-modal-open {
 
 .user-dropdown-name {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14.5px;
   color: #F2FDF9;
 }
@@ -2149,9 +2141,9 @@ body.chat-modal-open {
   display: inline-block;
   margin-top: 6px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 2px 8px;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: rgba(6, 214, 160, 0.15);
   color: #06D6A0;
   border: 1px solid rgba(6, 214, 160, 0.3);
@@ -2188,7 +2180,7 @@ body.chat-modal-open {
   font-weight: 500;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .user-dropdown-item:hover {
@@ -2258,18 +2250,18 @@ body.chat-modal-open {
 .admin-brand-title {
   font-family: var(--font-display);
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
 }
 
 .admin-badge-role {
   display: inline-block;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
-  text-transform: uppercase;
+  text-transform: none;
   padding: 2px 7px;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: rgba(6, 214, 160, 0.15);
   color: #06D6A0;
   border: 1px solid rgba(6, 214, 160, 0.3);
@@ -2297,7 +2289,7 @@ body.chat-modal-open {
   font-weight: 600;
   font-family: var(--font-sans);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
   text-align: left;
 }
 
@@ -2313,16 +2305,16 @@ body.chat-modal-open {
 }
 
 .admin-nav-tab.is-active {
-  background: linear-gradient(135deg, rgba(6, 214, 160, 0.2) 0%, rgba(5, 186, 139, 0.25) 100%);
+  background: #059669;
   color: #06D6A0;
   border: 1px solid rgba(6, 214, 160, 0.4);
 }
 
 .admin-nav-pill-count {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 2px 7px;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: rgba(6, 214, 160, 0.2);
   color: #06D6A0;
 }
@@ -2352,7 +2344,7 @@ body.chat-modal-open {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-exit-admin:hover {
@@ -2414,7 +2406,7 @@ body.chat-modal-open {
   align-items: center;
   gap: 6px;
   padding: 4px 12px;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: rgba(6, 214, 160, 0.1);
   border: 1px solid rgba(6, 214, 160, 0.25);
   font-size: 12.5px;
@@ -2447,7 +2439,7 @@ body.chat-modal-open {
 .admin-pane-title {
   font-family: var(--font-display);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
   margin-bottom: 4px;
 }
@@ -2500,7 +2492,7 @@ body.chat-modal-open {
   border-radius: 6px;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .admin-tool-btn:hover {
@@ -2563,7 +2555,7 @@ body.chat-modal-open {
   background: var(--gradient-cta);
   color: var(--brunswick-950);
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2572,7 +2564,7 @@ body.chat-modal-open {
 .admin-student-name {
   font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
 }
 
@@ -2622,18 +2614,18 @@ body.chat-modal-open {
   padding: 13px;
   border-radius: 12px;
   border: none;
-  background: linear-gradient(135deg, #06D6A0 0%, #05BA8B 100%);
+  background: #059669;
   color: var(--brunswick-950);
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 4px 14px rgba(6, 214, 160, 0.25);
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
 }
 
 .btn-admin-approve:hover {
   transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(6, 214, 160, 0.35);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
 }
 
 .btn-admin-reject {
@@ -2650,7 +2642,7 @@ body.chat-modal-open {
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-admin-reject:hover {
@@ -2675,7 +2667,7 @@ body.chat-modal-open {
 
 .admin-rejection-title {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F87171;
   margin-bottom: 10px;
 }
@@ -2696,7 +2688,7 @@ body.chat-modal-open {
   font-size: 12.5px;
   cursor: pointer;
   text-align: left;
-  transition: all 0.12s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .admin-preset-btn:hover,
@@ -2724,7 +2716,7 @@ body.chat-modal-open {
   border: none;
   background: #DC2626;
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13px;
   cursor: pointer;
 }
@@ -2767,7 +2759,7 @@ body.chat-modal-open {
   background: rgba(6, 214, 160, 0.05);
   color: var(--polar-500);
   font-size: 12px;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.05em;
   font-weight: 600;
   border-bottom: 1px solid rgba(6, 214, 160, 0.15);
@@ -2786,9 +2778,9 @@ body.chat-modal-open {
 .admin-status-pill {
   display: inline-block;
   padding: 3px 9px;
-  border-radius: 9999px;
+  border-radius: 6px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .admin-status-pill.is-approved {
@@ -2815,7 +2807,7 @@ body.chat-modal-open {
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-table-action:hover {
@@ -2855,13 +2847,13 @@ body.chat-modal-open {
 
 .admin-report-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
 }
 
 .admin-report-badge {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 3px 8px;
   border-radius: 6px;
   background: rgba(239, 68, 68, 0.15);
@@ -2892,15 +2884,15 @@ body.chat-modal-open {
   color: #061712;
   font-family: inherit;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-admin-cta-primary:hover {
   background: #05BA8B;
   transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(6, 214, 160, 0.35);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
 }
 
 .btn-admin-cta-secondary {
@@ -2916,7 +2908,7 @@ body.chat-modal-open {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-admin-cta-secondary:hover {
@@ -2975,7 +2967,7 @@ body.chat-modal-open {
 .admin-kpi-val {
   font-family: var(--font-display);
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 600;
   color: #F2FDF9;
   letter-spacing: -0.02em;
   margin-bottom: 12px;
@@ -2990,7 +2982,7 @@ body.chat-modal-open {
 .admin-kpi-badge {
   display: inline-block;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   width: fit-content;
   padding: 2px 8px;
   border-radius: 999px;
@@ -3057,7 +3049,7 @@ body.chat-modal-open {
 .admin-panel-title {
   font-family: var(--font-display);
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
   margin: 0;
 }
@@ -3073,7 +3065,7 @@ body.chat-modal-open {
 
 .admin-panel-badge-live {
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: #06D6A0;
 }
 
@@ -3107,7 +3099,7 @@ body.chat-modal-open {
 .admin-cat-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #05BA8B, #06D6A0);
+  background: #059669;
   transition: width 0.4s ease;
 }
 
@@ -3143,7 +3135,7 @@ body.chat-modal-open {
 
 .admin-status-title {
   font-size: 13.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
 }
 
@@ -3178,7 +3170,7 @@ body.chat-modal-open {
 .admin-form-title {
   font-family: var(--font-display);
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
   margin-bottom: 4px;
 }
@@ -3248,7 +3240,7 @@ body.chat-modal-open {
 .admin-select-input:focus,
 .admin-textarea-input:focus {
   border-color: #06D6A0;
-  box-shadow: 0 0 0 3px rgba(6, 214, 160, 0.15);
+  box-shadow: 0 1px 2px rgba(12, 36, 29, 0.05);
 }
 
 .admin-image-presets-strip {
@@ -3266,7 +3258,7 @@ body.chat-modal-open {
   color: #E2F5EE;
   font-size: 12px;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .admin-img-preset-btn:hover {
@@ -3278,7 +3270,7 @@ body.chat-modal-open {
   background: rgba(6, 214, 160, 0.25);
   border-color: #06D6A0;
   color: #06D6A0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .admin-form-actions {
@@ -3318,7 +3310,7 @@ body.chat-modal-open {
 .admin-status-pill {
   display: inline-block;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 3px 8px;
   border-radius: 6px;
 }
@@ -3349,7 +3341,7 @@ body.chat-modal-open {
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: #9EC7BA;
   margin-bottom: 16px;
   border-bottom: 1px solid rgba(6, 214, 160, 0.12);
@@ -3359,12 +3351,12 @@ body.chat-modal-open {
 .admin-badge-live-pulse {
   color: #06D6A0;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .admin-banner-preview-canvas {
   padding: 32px 24px;
-  background: radial-gradient(ellipse at center top, rgba(6, 214, 160, 0.12) 0%, rgba(6, 23, 18, 0.8) 70%);
+  background: #0b1f19;
   border: 1px dashed rgba(6, 214, 160, 0.3);
   border-radius: 14px;
   text-align: center;
@@ -3431,7 +3423,7 @@ body.chat-modal-open {
   justify-content: center;
   cursor: pointer;
   position: relative;
-  transition: all 0.18s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-notif-bell:hover {
@@ -3447,11 +3439,11 @@ body.chat-modal-open {
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: #EF4444;
   color: #ffffff;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3503,15 +3495,15 @@ body.chat-modal-open {
 .notif-header-title {
   font-family: var(--font-display);
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
 }
 
 .notif-unread-count {
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 2px 7px;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: rgba(6, 214, 160, 0.2);
   color: #06D6A0;
 }
@@ -3678,7 +3670,7 @@ body.chat-modal-open {
   background: rgba(6, 214, 160, 0.04);
   cursor: pointer;
   text-align: left;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .chat-meetup-spot-card:hover {
@@ -3688,7 +3680,7 @@ body.chat-modal-open {
 
 .chat-meetup-spot-name {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
   color: #F2FDF9;
   margin-bottom: 2px;
 }
@@ -3717,7 +3709,7 @@ body.chat-modal-open {
 
 .chat-meetup-card-title {
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: #06D6A0;
   display: flex;
   align-items: center;

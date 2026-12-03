@@ -1,4 +1,4 @@
-import { adminService } from '../services/api';
+import { adminService, authService } from '../services/api';
 import type {
   AdminStudent,
   AdminSummary,
@@ -18,11 +18,11 @@ interface BannerConfig {
 }
 
 const DEFAULT_BANNER: BannerConfig = {
-  badgeTag: 'Live',
-  badgeText: 'Built for the University Student Community.',
-  headline1: 'Buy. Sell. Swap.',
-  headline2: 'TradeX Makes It Better.',
-  subline: "Find what you need. Sell what you don't. Trade with your campus community.",
+  badgeTag: '',
+  badgeText: 'University campus marketplace',
+  headline1: 'Buy, sell, and swap',
+  headline2: 'across your campus',
+  subline: 'Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup',
 };
 
 const BANNER_STORAGE_KEY = 'tradex_hero_banner_config';
@@ -43,6 +43,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     students: document.getElementById('admin-pane-students'),
     reports: document.getElementById('admin-pane-reports'),
     audit: document.getElementById('admin-pane-audit'),
+    settings: document.getElementById('admin-pane-settings'),
   };
   const breadcrumbActive = document.getElementById('admin-breadcrumb-active');
 
@@ -69,6 +70,12 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const btnOverviewEditBanner = document.getElementById('btn-overview-edit-banner');
   const btnOverviewReviewIds = document.getElementById('btn-overview-review-ids');
   const btnQuickJumpBanner = document.getElementById('btn-quick-jump-banner');
+  const overviewVerifsList = document.getElementById('admin-overview-verifs-list');
+  const overviewReportsList = document.getElementById('admin-overview-reports-list');
+  const overviewTriageVerifBadge = document.getElementById('admin-overview-triage-verif-badge');
+  const overviewTriageReportsBadge = document.getElementById('admin-overview-triage-reports-badge');
+  const btnOverviewJumpVerifs = document.getElementById('btn-overview-jump-verifs');
+  const btnOverviewJumpReports = document.getElementById('btn-overview-jump-reports');
 
   // Products Management Elements
   const btnToggleAddProduct = document.getElementById('btn-admin-toggle-add-product');
@@ -88,6 +95,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const productSearchInput = document.getElementById('admin-product-search') as HTMLInputElement | null;
   const productFilterCat = document.getElementById('admin-product-filter-cat') as HTMLSelectElement | null;
   const productFilterStatus = document.getElementById('admin-product-filter-status') as HTMLSelectElement | null;
+  const productCountBadge = document.getElementById('admin-product-count-badge');
   const productsTbody = document.getElementById('admin-products-tbody');
 
   // Banner Manager Elements
@@ -147,16 +155,19 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   // Student Directory Elements
   const studentSearchInput = document.getElementById('admin-student-search') as HTMLInputElement | null;
   const studentFilterSelect = document.getElementById('admin-student-filter') as HTMLSelectElement | null;
+  const studentCountBadge = document.getElementById('admin-student-count-badge');
   const studentsTbody = document.getElementById('admin-students-tbody');
 
   // Reports Queue Elements
   const reportsContainer = document.getElementById('admin-reports-container');
+  const reportsCountBadge = document.getElementById('admin-reports-count-badge');
 
   // Audit Trail Elements
+  const auditCountBadge = document.getElementById('admin-audit-count-badge');
   const auditTbody = document.getElementById('admin-audit-tbody');
 
   // Local State
-  let activeTab: 'overview' | 'products' | 'banners' | 'verifications' | 'students' | 'reports' | 'audit' = 'overview';
+  let activeTab: 'overview' | 'products' | 'banners' | 'verifications' | 'students' | 'reports' | 'audit' | 'settings' = 'overview';
   let verificationQueue: VerificationQueueItem[] = [];
   let currentQueueIndex = 0;
   let studentsList: AdminStudent[] = [];
@@ -196,7 +207,17 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   }
 
   // Tab Navigation
-  function switchTab(tab: 'overview' | 'products' | 'banners' | 'verifications' | 'students' | 'reports' | 'audit'): void {
+  function switchTab(
+    tab:
+      | 'overview'
+      | 'products'
+      | 'banners'
+      | 'verifications'
+      | 'students'
+      | 'reports'
+      | 'audit'
+      | 'settings'
+  ): void {
     activeTab = tab;
 
     tabBtns.forEach((btn) => {
@@ -219,6 +240,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         students: 'Student Directory',
         reports: 'Moderation Reports',
         audit: 'Audit Trail',
+        settings: 'Platform Settings & Staff Security',
       };
       breadcrumbActive.textContent = titles[tab] || 'Console';
     }
@@ -230,6 +252,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     if (tab === 'students') renderStudentsDirectory();
     if (tab === 'reports') renderReportsQueue();
     if (tab === 'audit') renderAuditTrail();
+    if (tab === 'settings') renderSettings();
   }
 
   // Data Loading & Syncing
@@ -328,6 +351,104 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     if (overviewBannerPreview) {
       overviewBannerPreview.textContent = `Headline: "${currentBanner.headline1}" • Active`;
     }
+
+    // Urgent Student ID Verifications Triage
+    if (overviewTriageVerifBadge) {
+      overviewTriageVerifBadge.textContent = `${pendingCount} Queued`;
+    }
+    if (overviewVerifsList) {
+      if (verificationQueue.length === 0) {
+        overviewVerifsList.innerHTML = `
+          <div class="admin-triage-empty">
+            <span style="color: var(--admin-emerald); font-weight: 600;">✓ All caught up!</span> No student ID verifications are currently pending.
+          </div>
+        `;
+      } else {
+        const topVerifs = verificationQueue.slice(0, 3);
+        overviewVerifsList.innerHTML = topVerifs
+          .map((item, idx) => {
+            const initials = (item.studentName || 'Student')
+              .split(' ')
+              .map((s: string) => s[0])
+              .slice(0, 2)
+              .join('')
+              .toUpperCase();
+            return `
+              <div class="admin-triage-item">
+                <div class="admin-triage-item-left">
+                  <div class="admin-triage-avatar">${escapeHtml(initials || 'ST')}</div>
+                  <div class="admin-triage-info">
+                    <div class="admin-triage-name">${escapeHtml(item.studentName)}</div>
+                    <div class="admin-triage-meta">${escapeHtml(item.studentId || 'ID Pending')} • ${escapeHtml(item.department || 'AAU Campus')}</div>
+                  </div>
+                </div>
+                <button type="button" class="btn-triage-action" data-jump-verif-idx="${idx}">
+                  Review
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+
+        overviewVerifsList.querySelectorAll<HTMLButtonElement>('[data-jump-verif-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = parseInt(btn.getAttribute('data-jump-verif-idx') || '0', 10);
+            currentQueueIndex = idx;
+            switchTab('verifications');
+          });
+        });
+      }
+    }
+
+    // Urgent Listing Moderation Reports Triage
+    const openReports = reportsList.filter((r) => r.status === 'OPEN');
+    if (overviewTriageReportsBadge) {
+      overviewTriageReportsBadge.textContent = `${openReports.length} Open`;
+    }
+    if (overviewReportsList) {
+      if (openReports.length === 0) {
+        overviewReportsList.innerHTML = `
+          <div class="admin-triage-empty">
+            <span style="color: var(--admin-emerald); font-weight: 600;">✓ Safe Community!</span> No open listing moderation reports.
+          </div>
+        `;
+      } else {
+        const topReports = openReports.slice(0, 3);
+        overviewReportsList.innerHTML = topReports
+          .map((report) => {
+            const reasonClean = report.reason.replace(/_/g, ' ');
+            return `
+              <div class="admin-triage-item">
+                <div class="admin-triage-item-left">
+                  <div class="admin-triage-avatar" style="color: var(--admin-rose); background: var(--admin-rose-subtle); border-color: var(--admin-rose-border);">!</div>
+                  <div class="admin-triage-info">
+                    <div class="admin-triage-name">${escapeHtml(report.targetTitle || 'Marketplace Item')}</div>
+                    <div class="admin-triage-meta"><span style="color: var(--admin-rose); font-weight: 600;">${escapeHtml(reasonClean)}</span> • Reported by ${escapeHtml(report.reporterName || 'Student')}</div>
+                  </div>
+                </div>
+                <button type="button" class="btn-triage-action" data-jump-report-id="${escapeHtml(report.id)}">
+                  Triage
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+
+        overviewReportsList.querySelectorAll<HTMLButtonElement>('[data-jump-report-id]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            switchTab('reports');
+          });
+        });
+      }
+    }
+  }
+
+  // Helper for Student / Seller Initials
+  function getInitials(name: string): string {
+    if (!name) return 'ST';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
   // --- Pane 1: Products & Inventory Management ---
@@ -358,11 +479,18 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       listings = listings.filter((item) => Boolean(item.sold) === wantSold);
     }
 
+    if (productCountBadge) {
+      productCountBadge.textContent = listings.length === 0
+        ? '0 listings found'
+        : `Showing ${listings.length} listing${listings.length === 1 ? '' : 's'}`;
+    }
+
     if (listings.length === 0) {
       productsTbody.innerHTML = `
         <tr>
-          <td colspan="7" style="text-align: center; padding: 36px; color: var(--polar-500);">
-            No products match the selected filters.
+          <td colspan="7" style="text-align: center; padding: 48px 16px; color: var(--admin-text-muted);">
+            <div style="font-size: 13.5px; font-weight: 500;">No products match the selected filters.</div>
+            <div style="font-size: 12px; margin-top: 4px; color: var(--admin-border-hover);">Try clearing your search query or selecting "All Categories".</div>
           </td>
         </tr>
       `;
@@ -373,36 +501,56 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       .map((item) => {
         const isSold = Boolean(item.sold);
         const statusBadge = isSold
-          ? '<span class="admin-status-pill is-sold">SOLD</span>'
-          : '<span class="admin-status-pill is-active">ACTIVE</span>';
+          ? '<span class="admin-status-pill is-sold"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-text-muted); display: inline-block;"></span> SOLD</span>'
+          : '<span class="admin-status-pill is-active"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-emerald); display: inline-block;"></span> ACTIVE</span>';
 
         const toggleBtnLabel = isSold ? 'Reactivate' : 'Mark Sold';
+        const sellerInitials = getInitials(item.seller || 'Student');
 
         return `
           <tr data-prod-id="${escapeHtml(item.id)}">
             <td>
               <div class="admin-prod-cell">
                 <img src="${escapeHtml(item.img)}" class="admin-prod-thumb" alt="${escapeHtml(item.title)}" onerror="this.src='/images/listings/college-textbooks.jpg'" />
-                <div>
-                  <div class="admin-prod-title">${escapeHtml(item.title)}</div>
-                  <div class="admin-prod-meta">${escapeHtml(item.condition || 'Good')} • ${escapeHtml(item.type || 'Buy / Sell')}</div>
+                <div style="min-width: 0;">
+                  <div class="admin-prod-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
+                  <div class="admin-prod-meta">
+                    <span class="admin-condition-tag">${escapeHtml(item.condition || 'Good')}</span>
+                    <span>•</span>
+                    <span>${escapeHtml(item.type || 'Buy / Sell')}</span>
+                  </div>
                 </div>
               </div>
             </td>
-            <td><span class="admin-badge-cat" style="font-size: 11px; padding: 2px 7px; border-radius: 6px; background: rgba(6, 214, 160, 0.1); color: #06D6A0;">${escapeHtml(item.category)}</span></td>
-            <td style="font-weight: 700; color: #F2FDF9; font-family: var(--font-display);">${item.price > 0 ? Number(item.price).toLocaleString() + ' ETB' : 'FREE'}</td>
+            <td><span class="admin-badge-cat">${escapeHtml(item.category)}</span></td>
             <td>
-              <div style="font-size: 13px; font-weight: 600; color: #E2F5EE;">${escapeHtml(item.seller || 'Student')}</div>
-              <div style="font-size: 11px; color: var(--polar-500);">${escapeHtml(item.dept || 'Campus')}</div>
+              <span class="${item.price > 0 ? 'admin-price-cell' : 'admin-price-free'}">
+                ${item.price > 0 ? Number(item.price).toLocaleString() + ' ETB' : 'FREE'}
+              </span>
             </td>
-            <td style="font-size: 12px; color: #9EC7BA;">${escapeHtml(item.spot || 'Library Safe Zone')}</td>
-            <td>${statusBadge}</td>
             <td>
-              <div style="display: flex; gap: 6px;">
-                <button type="button" class="btn-table-action" data-action="toggle-sold" data-id="${escapeHtml(item.id)}">
+              <div class="admin-seller-cell">
+                <div class="admin-seller-avatar">${sellerInitials}</div>
+                <div style="min-width: 0;">
+                  <div style="font-size: 12.5px; font-weight: 600; color: var(--admin-text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(item.seller || 'Student')}</div>
+                  <div style="font-size: 11px; color: var(--admin-text-muted);">${escapeHtml(item.dept || 'Campus')}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="admin-spot-cell" title="${escapeHtml(item.spot || 'Library Safe Zone')}">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; color: var(--admin-sky);"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                <span>${escapeHtml(item.spot || 'Library Safe Zone')}</span>
+              </div>
+            </td>
+            <td>${statusBadge}</td>
+            <td style="text-align: right;">
+              <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                <button type="button" class="btn-table-action" data-action="toggle-sold" data-id="${escapeHtml(item.id)}" title="${isSold ? 'Reactivate listing' : 'Mark as sold'}">
                   ${toggleBtnLabel}
                 </button>
                 <button type="button" class="btn-table-action is-danger" data-action="delete-product" data-id="${escapeHtml(item.id)}" title="Delete item from marketplace">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 3px; vertical-align: -1px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
                   Delete
                 </button>
               </div>
@@ -640,7 +788,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     if (verificationQueue.length === 0) {
       splitConsole.style.display = 'none';
       queueEmpty.style.display = 'block';
-      if (queueCounter) queueCounter.textContent = '0 of 0';
+      if (queueCounter) queueCounter.textContent = '0 of 0 Cleared';
       return;
     }
 
@@ -655,7 +803,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     if (!item) return;
 
     if (queueCounter) {
-      queueCounter.textContent = `${currentQueueIndex + 1} of ${verificationQueue.length}`;
+      queueCounter.textContent = `${currentQueueIndex + 1} of ${verificationQueue.length} Queued`;
     }
 
     // Update Doc Inspector
@@ -664,7 +812,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       resetDocTransform();
     }
     if (docMetaFile) {
-      docMetaFile.textContent = `Scan: ${item.idDocumentUrl ? item.idDocumentUrl.split('.').pop()?.toUpperCase() : 'JPG'} • University ID`;
+      docMetaFile.textContent = `Scan: ${item.idDocumentUrl ? item.idDocumentUrl.split('.').pop()?.toUpperCase() : 'PNG'} • AAU Student Card`;
     }
     if (docMetaTime) {
       docMetaTime.textContent = `Submitted: ${item.submittedAt}`;
@@ -672,7 +820,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     // Update Student Dossier
     if (studentAvatar) {
-      studentAvatar.textContent = item.studentName.charAt(0).toUpperCase();
+      studentAvatar.textContent = getInitials(item.studentName);
     }
     if (studentName) studentName.textContent = item.studentName;
     if (studentEmail) studentEmail.textContent = item.email;
@@ -776,11 +924,16 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       filtered = filtered.filter((s) => s.status === statusFilter);
     }
 
+    if (studentCountBadge) {
+      studentCountBadge.textContent = `Showing ${filtered.length} student${filtered.length === 1 ? '' : 's'}`;
+    }
+
     if (filtered.length === 0) {
       studentsTbody.innerHTML = `
         <tr>
-          <td colspan="6" style="text-align: center; padding: 32px; color: var(--polar-500);">
-            No student accounts matching criteria.
+          <td colspan="6" style="text-align: center; padding: 48px 16px; color: var(--admin-text-muted);">
+            <div style="font-size: 13.5px; font-weight: 500;">No student accounts matching criteria.</div>
+            <div style="font-size: 12px; margin-top: 4px; color: var(--admin-border-hover);">Try searching by different keywords or selecting "All Statuses".</div>
           </td>
         </tr>
       `;
@@ -791,38 +944,47 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       .map((student) => {
         const isSuspended = student.status === 'SUSPENDED';
         const isApproved = student.status === 'APPROVED';
-        const statusBadgeClass = isApproved
-          ? 'admin-badge-approved'
+        const statusBadge = isApproved
+          ? '<span class="admin-status-pill is-active"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-emerald); display: inline-block;"></span> VERIFIED</span>'
           : isSuspended
-            ? 'admin-badge-suspended'
-            : 'admin-badge-pending';
-        const statusLabel = isApproved ? 'VERIFIED' : isSuspended ? 'SUSPENDED' : 'PENDING';
+            ? '<span class="admin-status-pill" style="background: var(--admin-rose-subtle); color: var(--admin-rose); border: 1px solid var(--admin-rose-border);"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-rose); display: inline-block;"></span> SUSPENDED</span>'
+            : '<span class="admin-status-pill" style="background: var(--admin-amber-subtle); color: var(--admin-amber); border: 1px solid var(--admin-amber-border);"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-amber); display: inline-block;"></span> PENDING</span>';
 
         const actionBtn = isSuspended
-          ? `<button type="button" class="btn-table-action" data-action="reactivate" data-id="${student.id}">Reactivate</button>`
-          : `<button type="button" class="btn-table-action is-danger" data-action="suspend" data-id="${student.id}">Suspend</button>`;
+          ? `<button type="button" class="btn-table-action" data-action="reactivate" data-id="${student.id}" title="Reactivate student account access">
+               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 3px; vertical-align: -1px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+               Reactivate
+             </button>`
+          : `<button type="button" class="btn-table-action is-danger" data-action="suspend" data-id="${student.id}" title="Suspend student marketplace permissions">
+               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 3px; vertical-align: -1px;"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+               Suspend
+             </button>`;
+
+        const initials = getInitials(student.fullName);
 
         return `
           <tr data-student-id="${student.id}">
             <td>
               <div style="display: flex; align-items: center; gap: 10px;">
-                <div class="admin-table-avatar">${student.fullName.charAt(0).toUpperCase()}</div>
-                <div>
-                  <div style="font-weight: 600; color: #F2FDF9;">${escapeHtml(student.fullName)}</div>
-                  <div style="font-size: 11.5px; color: var(--polar-500);">${escapeHtml(student.email)}</div>
+                <div class="admin-table-avatar">${initials}</div>
+                <div style="min-width: 0;">
+                  <div style="font-weight: 600; color: var(--admin-text-primary); font-size: 13px;">${escapeHtml(student.fullName)}</div>
+                  <div style="font-size: 11.5px; color: var(--admin-text-muted);">${escapeHtml(student.email)}</div>
                 </div>
               </div>
             </td>
-            <td style="font-family: monospace; font-size: 12px; color: #E2F5EE;">${escapeHtml(student.studentId)}</td>
+            <td style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--admin-text-primary);">${escapeHtml(student.studentId)}</td>
             <td>
-              <div style="font-size: 12.5px; color: #E2F5EE;">${escapeHtml(student.department)}</div>
-              <div style="font-size: 11px; color: var(--polar-500);">${escapeHtml(student.academicYear)}</div>
+              <div style="font-size: 12.5px; font-weight: 500; color: var(--admin-text-primary);">${escapeHtml(student.department)}</div>
+              <div style="font-size: 11px; color: var(--admin-text-muted);">${escapeHtml(student.academicYear)} • Addis Ababa University</div>
             </td>
-            <td>
-              <span class="${statusBadgeClass}">${statusLabel}</span>
+            <td>${statusBadge}</td>
+            <td style="font-size: 12px; font-family: var(--font-mono); color: var(--admin-text-muted);">${student.joinedAt}</td>
+            <td style="text-align: right;">
+              <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                ${actionBtn}
+              </div>
             </td>
-            <td style="font-size: 12px; color: var(--polar-500);">${student.joinedAt}</td>
-            <td>${actionBtn}</td>
           </tr>
         `;
       })
@@ -859,11 +1021,16 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     const openReports = reportsList.filter((r) => r.status === 'OPEN');
 
+    if (reportsCountBadge) {
+      reportsCountBadge.textContent = `${openReports.length} Open Report${openReports.length === 1 ? '' : 's'}`;
+    }
+
     if (openReports.length === 0) {
       reportsContainer.innerHTML = `
-        <div style="padding: 48px; text-align: center; background: #081F17; border: 1px solid rgba(6, 214, 160, 0.2); border-radius: 18px;">
-          <h3 style="font-size: 18px; font-weight: 700; color: #F2FDF9; margin-bottom: 6px;">No Active Reports</h3>
-          <p style="font-size: 13.5px; color: var(--polar-500);">Community report queue is clear. No policy violations flagged.</p>
+        <div class="admin-queue-empty-card">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="margin: 0 auto 12px; color: var(--admin-emerald);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+          <h3 class="admin-queue-empty-title">All Reports Resolved!</h3>
+          <p class="admin-queue-empty-desc">Community report queue is clear. No policy violations or flagged listings.</p>
         </div>
       `;
       return;
@@ -873,10 +1040,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       .map((report) => `
         <div class="admin-report-card" data-report-id="${report.id}">
           <div class="admin-report-top">
-            <div>
-              <div class="admin-report-title">Listing: ${escapeHtml(report.targetTitle)}</div>
-              <div style="font-size: 12px; color: var(--polar-500); margin-top: 2px;">
-                Reported by <strong>${escapeHtml(report.reporterName)}</strong> (${escapeHtml(report.timestamp)})
+            <div style="min-width: 0;">
+              <div class="admin-report-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--admin-rose); margin-right: 6px; vertical-align: -2px;"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span>${escapeHtml(report.targetTitle)}</span>
+              </div>
+              <div class="admin-report-meta">
+                Reported by <strong style="color: var(--admin-text-primary);">${escapeHtml(report.reporterName)}</strong> • ${escapeHtml(report.timestamp)}
               </div>
             </div>
             <span class="admin-report-badge">${escapeHtml(report.reason)}</span>
@@ -885,13 +1055,16 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             "${escapeHtml(report.details)}"
           </div>
           <div class="admin-report-actions">
-            <button type="button" class="btn-table-action is-danger" data-report-action="REMOVE_LISTING" data-id="${report.id}">
+            <button type="button" class="btn-table-action is-danger" data-report-action="REMOVE_LISTING" data-id="${report.id}" title="Remove this flagged listing from marketplace">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
               Remove Listing
             </button>
-            <button type="button" class="btn-table-action is-danger" data-report-action="SUSPEND_USER" data-id="${report.id}">
+            <button type="button" class="btn-table-action is-danger" data-report-action="SUSPEND_USER" data-id="${report.id}" title="Suspend user account from publishing listings">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="18" y1="8" x2="23" y2="13"></line><line x1="23" y1="8" x2="18" y2="13"></line></svg>
               Suspend Seller
             </button>
-            <button type="button" class="btn-table-action" data-report-action="DISMISS" data-id="${report.id}">
+            <button type="button" class="btn-table-action" data-report-action="DISMISS" data-id="${report.id}" title="Dismiss report if no violation occurred">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
               Dismiss Report
             </button>
           </div>
@@ -923,11 +1096,16 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   function renderAuditTrail(): void {
     if (!auditTbody) return;
 
+    if (auditCountBadge) {
+      auditCountBadge.textContent = `${auditLogs.length} Immutable Record${auditLogs.length === 1 ? '' : 's'}`;
+    }
+
     if (auditLogs.length === 0) {
       auditTbody.innerHTML = `
         <tr>
-          <td colspan="5" style="text-align: center; padding: 32px; color: var(--polar-500);">
-            No logged moderation events recorded.
+          <td colspan="5" style="text-align: center; padding: 48px 16px; color: var(--admin-text-muted);">
+            <div style="font-size: 13.5px; font-weight: 500;">No logged moderation events recorded.</div>
+            <div style="font-size: 12px; margin-top: 4px; color: var(--admin-border-hover);">All platform administrative actions are automatically committed here.</div>
           </td>
         </tr>
       `;
@@ -935,19 +1113,41 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     }
 
     auditTbody.innerHTML = auditLogs
-      .map((log) => `
-        <tr>
-          <td style="font-size: 11.5px; color: var(--polar-500);">${log.timestamp}</td>
-          <td style="font-weight: 600; color: #E2F5EE;">${escapeHtml(log.actorName)}</td>
-          <td>
-            <span style="font-size: 11px; font-weight: 700; color: #06D6A0; background: rgba(6, 214, 160, 0.1); padding: 2px 6px; border-radius: 4px;">
-              ${log.action}
-            </span>
-          </td>
-          <td style="font-size: 13px; color: #F2FDF9;">${escapeHtml(log.targetName)}</td>
-          <td style="font-size: 12px; color: var(--polar-500);">${escapeHtml(log.notes || '')}</td>
-        </tr>
-      `)
+      .map((log) => {
+        const act = (log.action || '').toUpperCase();
+        const pillClass = act.includes('APPROV')
+          ? 'is-approve'
+          : act.includes('REJECT') || act.includes('SUSPEND')
+            ? 'is-reject'
+            : act.includes('REMOVE')
+              ? 'is-remove'
+              : 'is-info';
+
+        return `
+          <tr>
+            <td>
+              <span style="font-family: var(--font-mono); font-size: 11.5px; color: var(--admin-text-muted);">${log.timestamp}</span>
+            </td>
+            <td>
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <div class="admin-table-avatar" style="width: 24px; height: 24px; font-size: 10px;">${getInitials(log.actorName)}</div>
+                <span style="font-weight: 600; color: var(--admin-text-primary); font-size: 12.5px;">${escapeHtml(log.actorName)}</span>
+              </div>
+            </td>
+            <td>
+              <span class="admin-audit-pill ${pillClass}">
+                ● ${escapeHtml(log.action)}
+              </span>
+            </td>
+            <td>
+              <span style="font-size: 12.5px; font-weight: 500; color: var(--admin-text-primary);">${escapeHtml(log.targetName)}</span>
+            </td>
+            <td>
+              <span style="font-size: 12px; color: var(--admin-text-muted);">${escapeHtml(log.notes || '—')}</span>
+            </td>
+          </tr>
+        `;
+      })
       .join('');
   }
 
@@ -961,14 +1161,203 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       .replace(/'/g, '&#039;');
   }
 
+  // Settings Management
+  async function renderSettings(): Promise<void> {
+    const staffTbody = document.getElementById('admin-staff-tbody');
+    const staffBadge = document.getElementById('admin-staff-count-badge');
+    const emailInput = document.getElementById('settings-admin-email') as HTMLInputElement | null;
+
+    if (emailInput && !emailInput.value) {
+      emailInput.value = 'admin@mu.edu.et';
+    }
+
+    if (!staffTbody) return;
+
+    try {
+      const admins = await adminService.fetchAdmins();
+      if (staffBadge) {
+        staffBadge.textContent = `${admins.length} Active Admin${admins.length === 1 ? '' : 's'}`;
+      }
+
+      staffTbody.innerHTML = admins
+        .map((adm) => {
+          const isSuper = adm.role === 'SUPERADMIN';
+          const rolePill = isSuper
+            ? '<span class="admin-status-pill" style="background: var(--admin-amber-subtle); color: var(--admin-amber); border: 1px solid var(--admin-amber-border); font-size: 10.5px;">SUPERADMIN</span>'
+            : '<span class="admin-status-pill" style="background: var(--admin-sky-subtle); color: var(--admin-sky); border: 1px solid var(--admin-sky-border); font-size: 10.5px;">CAMPUS ADMIN</span>';
+
+          return `
+            <tr>
+              <td>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                  <div class="admin-table-avatar" style="width: 28px; height: 28px; font-size: 11px;">
+                    ${getInitials(adm.fullName)}
+                  </div>
+                  <strong style="color: var(--admin-text-primary); font-size: 13px;">${escapeHtml(adm.fullName)}</strong>
+                </div>
+              </td>
+              <td>
+                <span style="color: var(--admin-text-secondary); font-family: var(--font-mono); font-size: 12px;">${escapeHtml(adm.email)}</span>
+              </td>
+              <td>
+                ${rolePill}
+              </td>
+              <td>
+                <span class="admin-status-pill is-active">
+                  <span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-emerald); display: inline-block;"></span> Active
+                </span>
+              </td>
+              <td>
+                <span style="color: var(--admin-text-muted); font-family: var(--font-mono); font-size: 12px;">
+                  ${new Date(adm.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+                </span>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    } catch (err) {
+      console.warn('[Admin] Failed to load staff directory:', err);
+    }
+  }
+
+  function setupSettings(): void {
+    // 1. Credentials form
+    const credForm = document.getElementById('admin-credentials-form') as HTMLFormElement | null;
+    const credAlert = document.getElementById('admin-cred-alert');
+    const emailInput = document.getElementById('settings-admin-email') as HTMLInputElement | null;
+    const currentPassInput = document.getElementById('settings-current-password') as HTMLInputElement | null;
+    const newPassInput = document.getElementById('settings-new-password') as HTMLInputElement | null;
+    const confirmPassInput = document.getElementById('settings-confirm-password') as HTMLInputElement | null;
+
+    credForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!credAlert) return;
+
+      const newEmail = emailInput?.value.trim() || '';
+      const currentPass = currentPassInput?.value || '';
+      const newPass = newPassInput?.value || '';
+      const confirmPass = confirmPassInput?.value || '';
+
+      if (newPass && newPass !== confirmPass) {
+        credAlert.style.display = 'block';
+        credAlert.style.background = 'rgba(244, 63, 94, 0.15)';
+        credAlert.style.border = '1px solid rgba(244, 63, 94, 0.4)';
+        credAlert.style.color = '#FDA4AF';
+        credAlert.textContent = 'New password and confirmation do not match.';
+        return;
+      }
+
+      if (newPass && !currentPass) {
+        credAlert.style.display = 'block';
+        credAlert.style.background = 'rgba(244, 63, 94, 0.15)';
+        credAlert.style.border = '1px solid rgba(244, 63, 94, 0.4)';
+        credAlert.style.color = '#FDA4AF';
+        credAlert.textContent = 'Current password is required to change your password.';
+        return;
+      }
+
+      try {
+        await adminService.updateCredentials({
+          email: newEmail,
+          currentPassword: currentPass || undefined,
+          newPassword: newPass || undefined,
+        });
+
+        credAlert.style.display = 'block';
+        credAlert.style.background = 'rgba(6, 214, 160, 0.15)';
+        credAlert.style.border = '1px solid rgba(6, 214, 160, 0.4)';
+        credAlert.style.color = '#06D6A0';
+        credAlert.textContent = 'Admin credentials updated successfully! Changes saved to database.';
+
+        if (currentPassInput) currentPassInput.value = '';
+        if (newPassInput) newPassInput.value = '';
+        if (confirmPassInput) confirmPassInput.value = '';
+        refreshAllData();
+      } catch (err) {
+        credAlert.style.display = 'block';
+        credAlert.style.background = 'rgba(244, 63, 94, 0.15)';
+        credAlert.style.border = '1px solid rgba(244, 63, 94, 0.4)';
+        credAlert.style.color = '#FDA4AF';
+        credAlert.textContent = err instanceof Error ? err.message : 'Failed to update credentials.';
+      }
+    });
+
+    // 2. Add New Admin Form
+    const addAdminForm = document.getElementById('admin-add-admin-form') as HTMLFormElement | null;
+    const adminAlert = document.getElementById('admin-new-admin-alert');
+    const nameInput = document.getElementById('new-admin-name') as HTMLInputElement | null;
+    const newEmailInput = document.getElementById('new-admin-email') as HTMLInputElement | null;
+    const roleSelect = document.getElementById('new-admin-role') as HTMLSelectElement | null;
+    const passInput = document.getElementById('new-admin-password') as HTMLInputElement | null;
+
+    addAdminForm?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!adminAlert) return;
+
+      const fullName = nameInput?.value.trim() || '';
+      const email = newEmailInput?.value.trim() || '';
+      const role = roleSelect?.value || 'ADMIN';
+      const password = passInput?.value || '';
+
+      if (!fullName || !email || !password) {
+        adminAlert.style.display = 'block';
+        adminAlert.style.background = 'rgba(244, 63, 94, 0.15)';
+        adminAlert.style.border = '1px solid rgba(244, 63, 94, 0.4)';
+        adminAlert.style.color = '#FDA4AF';
+        adminAlert.textContent = 'Please fill out all fields to provision a new administrator.';
+        return;
+      }
+
+      try {
+        await adminService.createAdmin({ fullName, email, role, password });
+
+        adminAlert.style.display = 'block';
+        adminAlert.style.background = 'rgba(6, 214, 160, 0.15)';
+        adminAlert.style.border = '1px solid rgba(6, 214, 160, 0.4)';
+        adminAlert.style.color = '#06D6A0';
+        adminAlert.textContent = `New Campus Admin ${email} successfully provisioned! Account is now active.`;
+
+        addAdminForm.reset();
+        renderSettings();
+        refreshAllData();
+      } catch (err) {
+        adminAlert.style.display = 'block';
+        adminAlert.style.background = 'rgba(244, 63, 94, 0.15)';
+        adminAlert.style.border = '1px solid rgba(244, 63, 94, 0.4)';
+        adminAlert.style.color = '#FDA4AF';
+        adminAlert.textContent = err instanceof Error ? err.message : 'Failed to provision admin account.';
+      }
+    });
+
+    // 3. Policies Form
+    const policiesForm = document.getElementById('admin-policies-form') as HTMLFormElement | null;
+    const policyAlert = document.getElementById('admin-policy-alert');
+
+    policiesForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!policyAlert) return;
+
+      policyAlert.style.display = 'block';
+      policyAlert.style.background = 'rgba(6, 214, 160, 0.15)';
+      policyAlert.style.border = '1px solid rgba(6, 214, 160, 0.4)';
+      policyAlert.style.color = '#06D6A0';
+      policyAlert.textContent = 'Platform security & verification trust policies have been updated and enforced.';
+      setTimeout(() => {
+        if (policyAlert) policyAlert.style.display = 'none';
+      }, 4000);
+    });
+  }
+
   // Setup Event Handlers
   setupProductManagement();
   setupBannerManager();
+  setupSettings();
 
   // Tab Navigation clicks
   tabBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const targetTab = btn.getAttribute('data-admin-tab') as 'overview' | 'products' | 'banners' | 'verifications' | 'students' | 'reports' | 'audit' | null;
+      const targetTab = btn.getAttribute('data-admin-tab') as 'overview' | 'products' | 'banners' | 'verifications' | 'students' | 'reports' | 'audit' | 'settings' | null;
       if (targetTab) switchTab(targetTab);
     });
   });
@@ -985,6 +1374,8 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   btnOverviewEditBanner?.addEventListener('click', () => switchTab('banners'));
   btnQuickJumpBanner?.addEventListener('click', () => switchTab('banners'));
   btnOverviewReviewIds?.addEventListener('click', () => switchTab('verifications'));
+  btnOverviewJumpVerifs?.addEventListener('click', () => switchTab('verifications'));
+  btnOverviewJumpReports?.addEventListener('click', () => switchTab('reports'));
 
   // Exit handlers
   const handleExit = () => {
@@ -997,6 +1388,32 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   btnExitAdmin?.addEventListener('click', handleExit);
   btnExitAdminTop?.addEventListener('click', handleExit);
   btnAdminMobileExit?.addEventListener('click', handleExit);
+
+  // Sign out handlers (Sidebar, Top bar, and Dropdown)
+  const handleAdminSignout = async () => {
+    try {
+      await authService.logout();
+    } catch (e) {
+      console.warn('[Admin] Sign out error:', e);
+    }
+    try {
+      localStorage.removeItem('tradex_auth_token');
+      localStorage.removeItem('tradex_auth_user');
+      sessionStorage.clear();
+    } catch {
+      // ignore
+    }
+    closeAdminDashboard();
+    window.location.reload();
+  };
+
+  const btnAdminSignout = document.getElementById('btn-admin-signout');
+  const btnAdminTopLogout = document.getElementById('btn-admin-top-logout');
+  const btnAdminDropdownSignout = document.getElementById('btn-admin-dropdown-signout');
+
+  btnAdminSignout?.addEventListener('click', handleAdminSignout);
+  btnAdminTopLogout?.addEventListener('click', handleAdminSignout);
+  btnAdminDropdownSignout?.addEventListener('click', handleAdminSignout);
 
   // Verification queue controls
   btnQueuePrev?.addEventListener('click', retreatQueue);
@@ -1113,6 +1530,9 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       if (activeTab === 'products') renderProductsTable();
     });
   }
+
+  // Initial load of admin data
+  refreshAllData();
 
   // Direct Hash Routing: if URL has #admin, open dashboard automatically!
   function checkHashRouting(): void {

@@ -218,10 +218,10 @@
   }
 
   .btn-signup {
-    padding: 0 14px 0 12px;
-    height: 34px;
-    font-size: 12.5px;
-    border-radius: 10px 9999px 9999px 10px;
+    padding: 0 12px;
+    height: 36px;
+    font-size: 13px;
+    border-radius: 8px;
   }
 
   .btn-mobile-menu {
@@ -398,8 +398,11 @@
   }
 
   .dashboard-view-container {
+    z-index: 50;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
+    grid-template-rows: 1fr;
+    padding-top: 72px;
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
   }
 
   .dash-sidebar {
@@ -407,7 +410,7 @@
   }
 
   .dash-mobile-bar {
-    display: flex;
+    display: none;
   }
 
   .dash-top-back-wrap {
@@ -876,15 +879,14 @@
   }
 
   .chat-mobile-tab.is-active {
-    background: linear-gradient(135deg, rgba(6, 214, 160, 0.24) 0%, rgba(18, 61, 49, 0.95) 100%);
-    color: #FFFFFF;
-    box-shadow: 0 2px 8px rgba(2, 12, 9, 0.35);
+    background: #17382e;
+    color: #f7f6f2;
   }
 
   .chat-mobile-tab-badge {
-    font-size: 10.5px;
-    font-weight: 700;
-    color: var(--emerald-500);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--emerald-dark-accent);
     font-variant-numeric: tabular-nums;
   }
 

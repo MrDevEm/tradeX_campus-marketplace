@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1440, initial-scale=1.0" />
+    <meta name="unslop-steps" content="Spacing, Color and icons, Type and copy, Details" />
+    <meta name="unslop-frame" content="120 0 1200" />
+    <title>tradeX — Unslop Story</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Josefin+Sans:wght@600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *, *::before, *::after {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html, body {
+        width: 1440px;
+        min-height: 920px;
+        background-color: #dcf8f0;
+        color: #09221b;
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        overflow-x: hidden;
+        transition: background-color 480ms cubic-bezier(0.22, 1, 0.36, 1), color 480ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .stage {
+        position: relative;
+        width: 1440px;
+        height: 920px;
+        background-color: #e6fbf6;
+        overflow: hidden;
+        transition: background-color 480ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* Separate gradient wash layer so it fades smoothly */
+      .gradient-wash {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background:
+          radial-gradient(circle at 85% 15%, rgba(6, 214, 160, 0.30) 0%, transparent 52%),
+          radial-gradient(circle at 12% 24%, rgba(230, 251, 246, 0.96) 0%, transparent 58%),
+          radial-gradient(circle at 50% 88%, rgba(6, 214, 160, 0.18) 0%, transparent 55%),
+          linear-gradient(180deg, #e6fbf6 0%, #dcf8f0 65%, #d3f5eb 100%);
+        opacity: 1;
+        transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* Step 0: Floating Glassy Pill Navbar */
+      .top-navbar {
+        position: relative;
+        margin: 12px auto 0;
+        width: 1120px;
+        height: 58px;
+        padding: 0 12px 0 18px;
+        background-color: rgba(9, 34, 27, 0.82);
+        border: 1px solid rgba(6, 214, 160, 0.36);
+        border-radius: 29px;
+        box-shadow:
+          0 10px 28px rgba(6, 23, 18, 0.22),
+          0 2px 12px rgba(6, 214, 160, 0.14);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        z-index: 10;
+        transition:
+          margin-top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          background-color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-radius 460ms cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 480ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: #f8fdfb;
+        flex-shrink: 0;
+      }
+
+      .logo-icon-wrap {
+        width: 38px;
+        height: 33px;
+        padding: 3px;
+        border-radius: 10px;
+        background-color: rgba(6, 23, 18, 0.68);
+        border: 1px solid rgba(6, 214, 160, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .logo-icon-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        filter: brightness(0) saturate(100%) invert(68%) sepia(83%) saturate(470%) hue-rotate(110deg) brightness(96%) contrast(94%);
+      }
+
+      .logo-text {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-weight: 700;
+        font-size: 21px;
+        letter-spacing: -0.03em;
+        line-height: 1;
+        color: #f8fdfb;
+      }
+
+      .logo-text span {
+        color: #06d6a0;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+        margin-right: 8px;
+      }
+
+      .nav-item {
+        height: 34px;
+        padding: 0 12px;
+        border-radius: 14px;
+        font-size: 13px;
+        font-weight: 500;
+        color: rgba(230, 251, 246, 0.82);
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: color 360ms ease, background-color 360ms ease, border-radius 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .nav-item.is-active {
+        color: #ffffff;
+        background-color: rgba(6, 214, 160, 0.14);
+      }
+
+      .nav-item svg {
+        width: 16px;
+        height: 16px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .nav-actions {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .btn-nav-ghost {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 11px;
+        background-color: rgba(255, 255, 255, 0.10);
+        border: 1px solid rgba(230, 251, 246, 0.28);
+        color: #f8fdfb;
+        font-size: 13px;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: all 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .btn-signup {
+        position: relative;
+        height: 36px;
+        padding: 0 18px 0 15px;
+        border-radius: 11px 18px 18px 11px;
+        background-color: #06d6a0;
+        border: 1px solid rgba(6, 214, 160, 0.92);
+        color: #061712;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 4px 14px rgba(6, 214, 160, 0.35);
+        transition: all 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* Hero Vertical Stack */
+      .hero-stack {
+        position: relative;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 76px;
+        transition: padding-top 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* Badge */
+      .badge {
+        position: relative;
+        padding: 8px 20px;
+        min-height: 40px;
+        background-color: #e8fcf7;
+        color: #09221b;
+        border: 1px solid rgba(6, 214, 160, 0.45);
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        box-shadow:
+          0 0 0 3px rgba(6, 214, 160, 0.12),
+          0 4px 16px rgba(6, 214, 160, 0.16);
+        transition:
+          background-color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-radius 460ms cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          padding 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          font-size 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          font-weight 420ms ease,
+          letter-spacing 420ms ease;
+      }
+
+      .badge-live-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+      }
+
+      .badge-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background-color: #06d6a0;
+        box-shadow: 0 0 8px rgba(6, 214, 160, 0.85);
+      }
+
+      .badge-live-tag {
+        padding: 2px 7px;
+        border-radius: 10px;
+        background-color: rgba(6, 214, 160, 0.18);
+        border: 1px solid rgba(6, 214, 160, 0.38);
+        color: #037557;
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .badge-sparkle {
+        width: 14px;
+        height: 14px;
+        color: #05ba8b;
+        flex-shrink: 0;
+      }
+
+      /* Headline */
+      .headline-container {
+        margin-top: 26px;
+        text-align: center;
+        padding: 0 24px;
+        transition: margin-top 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .headline-line {
+        font-family: 'Josefin Sans', sans-serif;
+        font-weight: 700;
+        font-size: 62px;
+        line-height: 68px;
+        color: #09221b;
+        display: block;
+        letter-spacing: -0.02em;
+        transition:
+          color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          font-size 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          line-height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          font-weight 420ms ease;
+      }
+
+      .headline-line-2 {
+        font-size: 40px;
+        line-height: 48px;
+        font-weight: 600;
+        margin-top: 4px;
+        color: #04956f;
+        letter-spacing: -0.015em;
+      }
+
+      /* Subline */
+      .subline {
+        margin-top: 14px;
+        width: 640px;
+        text-align: center;
+        font-size: 18px;
+        line-height: 27px;
+        font-weight: 500;
+        color: #1e4237;
+        letter-spacing: -0.01em;
+        transition:
+          margin-top 420ms cubic-bezier(0.22, 1, 0.36, 1),
+          color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          font-weight 420ms ease,
+          letter-spacing 420ms ease;
+      }
+
+      /* Static Perspective Showcase Row */
+      .carousel-row {
+        margin-top: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        width: 1120px;
+        height: 360px;
+        transition: margin-top 420ms cubic-bezier(0.22, 1, 0.36, 1), gap 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .carousel-card {
+        position: relative;
+        width: 196px;
+        height: 312px;
+        border-radius: 20px;
+        background-color: #d3f6ec;
+        border: 1.5px solid rgba(6, 214, 160, 0.30);
+        overflow: hidden;
+        padding: 44px 12px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 12px 28px rgba(9, 34, 27, 0.10);
+        transition:
+          background-color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-color 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          border-radius 460ms cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 480ms cubic-bezier(0.22, 1, 0.36, 1),
+          transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .carousel-card.is-outer {
+        height: 332px;
+        transform: perspective(700px) rotateY(8deg);
+      }
+
+      .carousel-card.is-outer-right {
+        height: 332px;
+        transform: perspective(700px) rotateY(-8deg);
+      }
+
+      .carousel-card.is-mid {
+        height: 316px;
+        transform: perspective(700px) rotateY(4deg);
+      }
+
+      .carousel-card.is-mid-right {
+        height: 316px;
+        transform: perspective(700px) rotateY(-4deg);
+      }
+
+      .carousel-card.is-center {
+        height: 304px;
+      }
+
+      .carousel-card img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+
+      .card-category-tag {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        padding: 4px 10px;
+        border-radius: 12px;
+        background-color: rgba(9, 34, 27, 0.88);
+        border: 1px solid rgba(6, 214, 160, 0.30);
+        color: #e6fbf6;
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 16px;
+        letter-spacing: -0.01em;
+        transition: all 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* Bottom Hero CTAs */
+      .hero-action-buttons {
+        margin-top: 28px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        transition: margin-top 420ms cubic-bezier(0.22, 1, 0.36, 1), gap 420ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .btn-primary-cta {
+        padding: 0 26px;
+        height: 48px;
+        background-color: #06d6a0;
+        color: #061712;
+        border-radius: 24px;
+        border: 1px solid rgba(6, 214, 160, 0.85);
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        box-shadow: 0 4px 18px rgba(6, 214, 160, 0.45);
+        transition: all 460ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      .btn-secondary-cta {
+        padding: 0 24px;
+        height: 48px;
+        background-color: #e6fbf6;
+        color: #09221b;
+        border: 1.5px solid #09221b;
+        border-radius: 24px;
+        font-weight: 600;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 460ms cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      /* ========================================= */
+      /* STEP 1: SPACING (4px grid & rhythm)       */
+      /* ========================================= */
+      .s1 .top-navbar {
+        margin-top: 16px;
+        height: 56px;
+        padding: 0 12px 0 16px;
+        gap: 16px;
+      }
+
+      .s1 .nav-actions {
+        gap: 8px;
+      }
+
+      .s1 .hero-stack {
+        padding-top: 64px;
+      }
+
+      .s1 .headline-container {
+        margin-top: 24px;
+      }
+
+      .s1 .subline {
+        margin-top: 16px;
+        width: 560px;
+      }
+
+      .s1 .carousel-row {
+        margin-top: 40px;
+        gap: 16px;
+      }
+
+      .s1 .hero-action-buttons {
+        margin-top: 32px;
+        gap: 12px;
+      }
+
+      .s1 .btn-primary-cta,
+      .s1 .btn-secondary-cta {
+        padding: 0 20px;
+      }
+
+      /* ========================================= */
+      /* STEP 2: COLOR AND ICONS                   */
+      /* ========================================= */
+      html.s2,
+      .s2 body,
+      .s2 .stage {
+        background-color: #f7f6f2;
+        color: #0c241d;
+      }
+
+      .swap {
+        text-align: center;
+      }
+
+      .s2 .gradient-wash {
+        opacity: 0;
+      }
+
+      .s2 .top-navbar {
+        background-color: #0b1f19;
+        border-color: rgba(255, 255, 255, 0.08);
+        box-shadow: 0 4px 16px rgba(12, 36, 29, 0.12);
+      }
+
+      .s2 .nav-item.is-active {
+        background-color: rgba(255, 255, 255, 0.10);
+      }
+
+      .s2 .btn-nav-ghost {
+        background-color: transparent;
+        border-color: rgba(255, 255, 255, 0.12);
+      }
+
+      .s2 .btn-signup {
+        background-color: #f7f6f2;
+        border-color: #f7f6f2;
+        color: #0b1f19;
+        box-shadow: none;
+      }
+
+      .s2 .badge {
+        background-color: #efede6;
+        border-color: rgba(12, 36, 29, 0.10);
+        color: #355248;
+        box-shadow: none;
+        padding: 6px 12px;
+        min-height: 32px;
+      }
+
+      .s2 .headline-line {
+        color: #0c241d;
+      }
+
+      .s2 .headline-line-2 {
+        color: #047857;
+      }
+
+      .s2 .subline {
+        color: #355248;
+      }
+
+      .s2 .carousel-card {
+        background-color: #ffffff;
+        border-color: rgba(12, 36, 29, 0.10);
+        box-shadow: 0 1px 3px rgba(12, 36, 29, 0.05);
+      }
+
+      .s2 .card-category-tag {
+        background-color: #0b1f19;
+        border-color: transparent;
+        color: #f7f6f2;
+      }
+
+      .s2 .btn-primary-cta {
+        background-color: #059669;
+        border-color: #047857;
+        color: #ffffff;
+        box-shadow: none;
+      }
+
+      .s2 .btn-secondary-cta {
+        background-color: #efede6;
+        border-color: rgba(12, 36, 29, 0.10);
+        color: #0c241d;
+      }
+
+      /* ========================================= */
+      /* STEP 3: TYPE AND COPY                     */
+      /* ========================================= */
+      .s3 body {
+        font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      }
+
+      .s3 .logo-text {
+        font-family: 'Instrument Sans', sans-serif;
+        font-weight: 600;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+      }
+
+      .s3 .badge {
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+
+      .s3 .headline-line {
+        font-family: 'Instrument Sans', sans-serif;
+        font-weight: 500;
+        font-size: 60px;
+        line-height: 64px;
+        letter-spacing: -0.025em;
+      }
+
+      .s3 .headline-line-2 {
+        font-size: 46px;
+        line-height: 52px;
+        font-weight: 400;
+        letter-spacing: -0.02em;
+      }
+
+      .s3 .subline {
+        font-weight: 400;
+        font-size: 18px;
+        line-height: 28px;
+        letter-spacing: 0;
+      }
+
+      .s3 .btn-primary-cta,
+      .s3 .btn-secondary-cta {
+        font-weight: 500;
+        letter-spacing: 0;
+      }
+
+      .s3 .card-category-tag {
+        font-weight: 500;
+        font-size: 12px;
+        letter-spacing: 0;
+      }
+
+      /* ========================================= */
+      /* STEP 4: DETAILS (Radii & crisp edges)     */
+      /* ========================================= */
+      .s4 .top-navbar {
+        border-radius: 12px;
+      }
+
+      .s4 .logo-icon-wrap {
+        width: 32px;
+        height: 28px;
+        border-radius: 6px;
+        background-color: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.12);
+      }
+
+      .s4 .nav-item {
+        border-radius: 6px;
+      }
+
+      .s4 .btn-nav-ghost,
+      .s4 .btn-signup {
+        border-radius: 8px;
+      }
+
+      .s4 .badge {
+        border-radius: 6px;
+      }
+
+      .s4 .carousel-card {
+        border-radius: 12px;
+      }
+
+      .s4 .card-category-tag {
+        border-radius: 6px;
+      }
+
+      .s4 .btn-primary-cta,
+      .s4 .btn-secondary-cta {
+        border-radius: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" id="stage">
+      <div class="gradient-wash" aria-hidden="true"></div>
+
+      <!-- Navbar -->
+      <header class="top-navbar" data-gap="hero" data-radius data-slop="Glass pill + glow">
+        <a href="#" class="logo">
+          <div class="logo-icon-wrap">
+            <img src="./images/brand/tradex-mark.png" alt="tradeX" />
+          </div>
+          <span class="logo-text">trade<span>X</span></span>
+        </a>
+
+        <nav class="nav-links">
+          <a href="#" class="nav-item is-active">
+            <svg viewBox="0 0 24 24"><path d="M4 10.6L12 4.2l8 6.4v8.2a1.7 1.7 0 0 1-1.7 1.7h-3.6v-4.7a2.7 2.7 0 0 0-5.4 0v4.7H5.7A1.7 1.7 0 0 1 4 18.8z" /></svg>
+            Home
+          </a>
+          <a href="#" class="nav-item">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" /></svg>
+            Categories
+          </a>
+          <a href="#" class="nav-item">
+            <svg viewBox="0 0 24 24"><path d="M5.2 9.2h13.6l1.1 9.5a2 2 0 0 1-2 2.2H6.1a2 2 0 0 1-2-2.2z" /><path d="M8.5 9.2V7a3.5 3.5 0 0 1 7 0v2.2" /></svg>
+            Marketplace
+          </a>
+          <a href="#" class="nav-item">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2" /><path d="M13.2 7.6L9.6 12.4h3l-.8 4 3.6-4.8h-3z" /></svg>
+            How It Works
+          </a>
+        </nav>
+
+        <div class="nav-actions">
+          <span class="btn-nav-ghost">Log in</span>
+          <span class="btn-signup" data-slop="Half-pill + gradient">Sign up</span>
+        </div>
+      </header>
+
+      <div class="hero-stack">
+        <!-- Badge -->
+        <div class="badge" data-gap="hero" data-radius>
+          <span class="badge-live-group" data-out="2">
+            <span class="badge-dot"></span>
+            <span class="badge-live-tag">Live</span>
+          </span>
+          <span class="swap" data-at="3">
+            <span class="from">Built for the University Student Community.</span>
+            <span class="to">University campus marketplace</span>
+          </span>
+          <svg class="badge-sparkle" data-out="2" data-slop="Sparkle + live pulse" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2.5L14.4 9.6L21.5 12L14.4 14.4L12 21.5L9.6 14.4L2.5 12L9.6 9.6L12 2.5Z" />
+          </svg>
+        </div>
+
+        <!-- Headline -->
+        <header class="headline-container" data-gap="hero">
+          <h1 class="headline-line">
+            <span class="swap" data-at="3">
+              <span class="from">Buy. Sell. Swap.</span>
+              <span class="to">Buy, sell, and swap</span>
+            </span>
+          </h1>
+          <span class="headline-line headline-line-2" data-slop="Generic tagline">
+            <span class="swap" data-at="3">
+              <span class="from">TradeX Makes It Better.</span>
+              <span class="to">across your campus</span>
+            </span>
+          </span>
+        </header>
+
+        <!-- Subline -->
+        <p class="subline" data-gap="hero">
+          <span class="swap" data-at="3">
+            <span class="from">Find what you need. Sell what you don't. Trade with your campus community.</span>
+            <span class="to">Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup</span>
+          </span>
+        </p>
+
+        <!-- Showcase Cards -->
+        <div class="carousel-row">
+          <div class="carousel-card is-outer">
+            <span class="card-category-tag">Wrist Watch</span>
+            <img src="./images/products/wristwatch.jpg" alt="Wrist Watch" />
+          </div>
+          <div class="carousel-card is-mid">
+            <span class="card-category-tag">Backpack</span>
+            <img src="./images/products/backpack.webp" alt="Backpack" />
+          </div>
+          <div class="carousel-card is-center">
+            <span class="card-category-tag">Headphones</span>
+            <img src="./images/products/headphones.jpg" alt="Headphones" />
+          </div>
+          <div class="carousel-card is-mid-right">
+            <span class="card-category-tag">Notebook</span>
+            <img src="./images/products/notebook.webp" alt="Notebook" />
+          </div>
+          <div class="carousel-card is-outer-right">
+            <span class="card-category-tag">Shoes</span>
+            <img src="./images/products/shoes.jpg" alt="Shoes" />
+          </div>
+        </div>
+
+        <!-- CTAs -->
+        <div class="hero-action-buttons" data-gap="hero">
+          <span class="btn-primary-cta" data-radius>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="M21 21l-4.35-4.35"></path>
+            </svg>
+            Explore marketplace
+          </span>
+          <span class="btn-secondary-cta" data-radius>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            Create a listing
+          </span>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>
