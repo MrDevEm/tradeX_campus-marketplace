@@ -1126,13 +1126,13 @@
       <div class="modal-box" style="max-width: 500px;">
         <div class="modal-header">
           <h3 class="modal-title" id="auth-modal-title">Student Sign In</h3>
-          <button class="modal-close-btn" id="btn-close-auth">&times;</button>
+          <button type="button" class="modal-close-btn" id="btn-close-auth" aria-label="Close modal">&times;</button>
         </div>
         <div class="modal-body">
-          <div style="display: flex; gap: 8px; margin-bottom: 24px; background: rgba(9, 34, 27, 0.06); border: 1px solid var(--brand-border); padding: 4px; border-radius: 12px;">
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: linear-gradient(135deg, #06D6A0 0%, #05BA8B 100%); color: var(--brunswick-950); box-shadow: 0 2px 6px rgba(6, 214, 160, 0.25); font-family: var(--font-sans);" id="tab-login">Log In</button>
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-register">Register</button>
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-verify">ID Status</button>
+          <div style="display: flex; gap: 8px; margin-bottom: 24px; background: #efede6; border: 1px solid var(--brand-border); padding: 4px; border-radius: 8px;">
+            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: #047857; color: #ffffff; font-family: var(--font-sans);" id="tab-login">Sign In</button>
+            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-register">Register</button>
+            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-verify">ID Status</button>
           </div>
 
           <!-- Login Form -->
@@ -1143,9 +1143,12 @@
             </div>
             <div class="form-group">
               <label class="form-label">Password</label>
-              <input type="password" class="form-input" placeholder="••••••••" required />
+              <input type="password" class="form-input" placeholder="Enter your password" required />
             </div>
             <button type="submit" class="btn-submit-modal">Sign In to tradeX</button>
+            <p style="margin-top: 16px; text-align: center; font-size: 13.5px; color: var(--brand-muted);">
+              No account? <button type="button" id="link-goto-register" style="border: none; background: none; padding: 0; color: var(--emerald-700); font-weight: 600; font-family: inherit; font-size: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;">Register here</button>
+            </p>
           </form>
 
           <!-- Register Form (hidden by default) -->

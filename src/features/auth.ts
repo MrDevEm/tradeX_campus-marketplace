@@ -60,9 +60,9 @@ export function initAuth(): void {
     if (!formLogin || !formRegister || !verifyOtpScreen || !uploadIdScreen || !verifyScreen || !authTitle || !tabLogin || !tabRegister || !tabVerify) {
       return;
     }
-    const activeBg = 'linear-gradient(135deg, #06D6A0 0%, #05BA8B 100%)';
-    const activeColor = '#061712';
-    const inactiveColor = '#356356';
+    const activeBg = '#059669';
+    const activeColor = '#ffffff';
+    const inactiveColor = '#5d756c';
 
     const hideAll = () => {
       formLogin.style.display = 'none';
@@ -369,6 +369,7 @@ export function initAuth(): void {
   tabLogin?.addEventListener('click', () => setAuthTab('login'));
   tabRegister?.addEventListener('click', () => setAuthTab('register'));
   tabVerify?.addEventListener('click', () => setAuthTab('verify'));
+  document.getElementById('link-goto-register')?.addEventListener('click', () => setAuthTab('register'));
 
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();
