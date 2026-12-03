@@ -125,7 +125,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const btnQueueNext = document.getElementById('btn-queue-next');
 
   // Document Inspector Elements
-  const docImage = document.getElementById('admin-doc-image') as HTMLImageElement | null;
+  const docCanvas = document.getElementById('admin-doc-canvas');
+  const docImage = new Image();
+  docImage.className = 'admin-doc-image';
+  docImage.alt = 'Student ID scan';
+  docImage.addEventListener('error', () => {
+    if (docCanvas?.contains(docImage)) docCanvas.textContent = 'Student ID scan could not be loaded.';
+  });
   const docMetaFile = document.getElementById('admin-doc-meta-file');
   const docMetaTime = document.getElementById('admin-doc-meta-time');
   const btnDocZoomIn = document.getElementById('btn-doc-zoom-in');
@@ -181,7 +187,6 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   let selectedPresetReason = '';
 
   function updateDocTransform(): void {
-    if (!docImage) return;
     docImage.style.transform = `scale(${docZoomLevel}) rotate(${docRotationAngle}deg)`;
     if (btnDocReset) {
       btnDocReset.textContent = `${Math.round(docZoomLevel * 100)}%`;
@@ -807,12 +812,15 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     }
 
     // Update Doc Inspector
-    if (docImage) {
-      docImage.src = item.idDocumentUrl || '/images/brand/sample-student-id.png';
+    if (docCanvas && item.idDocumentUrl) {
+      docImage.src = item.idDocumentUrl;
+      docCanvas.replaceChildren(docImage);
       resetDocTransform();
+    } else if (docCanvas) {
+      docCanvas.textContent = 'No student ID scan was submitted.';
     }
     if (docMetaFile) {
-      docMetaFile.textContent = `Scan: ${item.idDocumentUrl ? item.idDocumentUrl.split('.').pop()?.toUpperCase() : 'PNG'} • AAU Student Card`;
+      docMetaFile.textContent = item.idDocumentUrl ? 'Student ID scan' : 'No scan available';
     }
     if (docMetaTime) {
       docMetaTime.textContent = `Submitted: ${item.submittedAt}`;
