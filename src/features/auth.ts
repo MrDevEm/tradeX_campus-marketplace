@@ -443,7 +443,7 @@ export function initAuth(): void {
     e.preventDefault();
     const otpCode = otpInputs.map((i) => i.value).join('');
     if (otpCode.length < 6) {
-      window.alert('Please enter all 6 digits of your verification code.');
+      window.alert('Enter all 6 digits from your campus email to verify.');
       return;
     }
 
@@ -457,7 +457,10 @@ export function initAuth(): void {
       });
       setAuthTab('upload-id');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Verification code incorrect or expired.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'That verification code is incorrect or expired. Check your email or request a new code.';
       window.alert(message);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
@@ -471,7 +474,7 @@ export function initAuth(): void {
       startOtpTimers();
       window.alert(res.message);
     } catch {
-      window.alert('Unable to resend OTP code right now. Please try again shortly.');
+      window.alert('Could not resend the verification code. Wait a moment and try again.');
     }
   });
 
