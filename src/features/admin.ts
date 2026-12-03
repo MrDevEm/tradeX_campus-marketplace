@@ -618,16 +618,16 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       saveBannerConfig(config);
       applyBannerToHomepage(config);
 
-      alert('Hero banner & campus announcements updated and published live across TradeX!');
+      alert('Hero banner and campus announcements are now live on tradeX.');
       renderOverview();
     });
 
     btnResetBanner?.addEventListener('click', () => {
-      if (confirm('Reset hero headlines and badges to initial factory defaults?')) {
+      if (confirm('Reset the hero banner headlines and badge to their default text? This overwrites your current edits.')) {
         saveBannerConfig(DEFAULT_BANNER);
         applyBannerToHomepage(DEFAULT_BANNER);
         renderBannerManager();
-        alert('Banner reset to defaults.');
+        alert('Hero banner reset to default text.');
         renderOverview();
       }
     });
