@@ -1324,34 +1324,34 @@
       </div>
 
       <aside class="dash-sidebar">
-        <div style="display: flex; align-items: center; gap: 10px;">
+        <a href="#stage" id="dash-logo-home" style="display: flex; align-items: center; gap: 10px; text-decoration: none; cursor: pointer;" aria-label="tradeX Home">
           <div style="width: 42px; height: 36px; padding: 4px; border-radius: 10px; background: var(--gradient-dark-monestra); border: 1px solid rgba(6, 214, 160, 0.5); display: flex; align-items: center; justify-content: center; overflow: hidden;">
             <svg style="width: 100%; height: 100%; display: block;" viewBox="97 20 294 256" aria-hidden="true">
               <image href="/images/brand/tradex-mark.png" x="0" y="0" width="478" height="276" filter="url(#tx-emerald-recolor)" />
             </svg>
           </div>
-          <span style="font-family: var(--font-display); font-size: 22px; font-weight: 700; color: var(--brunswick-900);">trade<span style="color: var(--emerald-700);">X</span></span>
-        </div>
+          <span style="font-family: var(--font-display); font-size: 22px; font-weight: 600; color: var(--brand-ink);">trade<span style="color: var(--emerald-700);">X</span></span>
+        </a>
 
         <nav class="dash-sidebar-nav">
-          <a href="#" class="dash-nav-item is-active">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <a href="#" class="dash-nav-item is-active" id="dash-nav-profile">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
             Student Profile
           </a>
           <a href="#" class="dash-nav-item" id="dash-open-messages">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-            Messages (2)
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <span id="dash-nav-messages-label">Messages</span>
           </a>
-          <a href="#" class="dash-nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-            My Listings (3)
+          <a href="#" class="dash-nav-item" id="dash-nav-listings">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            <span id="dash-nav-listings-label">My Listings (0)</span>
           </a>
-          <a href="#" class="dash-nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
-            Saved Items (4)
+          <a href="#" class="dash-nav-item" id="dash-nav-saved">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+            <span id="dash-nav-saved-label">Saved Items (0)</span>
           </a>
-          <a href="#" class="dash-nav-item">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg>
+          <a href="#" class="dash-nav-item" id="dash-nav-feed">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"></circle><path d="M21 21l-4.35-4.35"></path></svg>
             Marketplace Feed
           </a>
         </nav>
@@ -1377,71 +1377,78 @@
         </div>
         <div class="dash-main-header">
           <div>
-            <h2 style="font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--brunswick-900);">Student Profile</h2>
-            <p style="font-size: 14.5px; color: var(--brand-muted);">Welcome back, Dawit. Manage your profile and campus marketplace activity.</p>
+            <h2 style="font-family: var(--font-display); font-size: 26px; font-weight: 500; color: var(--brand-ink);">Student Profile</h2>
+            <p id="dash-welcome-subtitle" style="font-size: 14.5px; color: var(--brand-muted);">Manage your profile and campus marketplace activity</p>
           </div>
           <button class="btn-post-listing-top" id="dash-btn-post">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
             Post New Listing
           </button>
         </div>
 
-        <div class="dash-stats-grid">
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Active Listings</div>
-            <div class="dash-stat-num">3</div>
+        <div class="dash-mobile-tabs" id="dash-mobile-tabs">
+          <button type="button" class="dash-mobile-tab is-active" data-dash-tab="profile">Profile</button>
+          <button type="button" class="dash-mobile-tab" data-dash-tab="listings">My Listings</button>
+          <button type="button" class="dash-mobile-tab" data-dash-tab="saved">Saved</button>
+          <button type="button" class="dash-mobile-tab" data-dash-tab="messages">Messages</button>
+        </div>
+
+        <div id="dash-profile-wrap">
+          <div class="dash-account-card" id="dash-account-card">
+            <div class="dash-account-identity">
+              <div class="dash-account-avatar" id="dash-account-avatar">D</div>
+              <div class="dash-account-meta">
+                <div class="dash-account-name-row">
+                  <span class="dash-account-name" id="dash-account-name">Dawit M.</span>
+                  <span class="dash-verified-badge" id="dash-verified-badge">Verified Student ID</span>
+                </div>
+                <div class="dash-account-sub" id="dash-account-email">dawit.m@university.edu · Computer Science &amp; Engineering</div>
+              </div>
+            </div>
+            <div class="dash-account-actions">
+              <button type="button" class="btn-view-listing" id="dash-goto-listings">Manage listings</button>
+              <button type="button" class="btn-view-listing" id="dash-goto-messages">Open inbox</button>
+            </div>
           </div>
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Saved Items</div>
-            <div class="dash-stat-num">4</div>
-          </div>
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Unread Chats</div>
-            <div class="dash-stat-num" style="color: var(--emerald-700);">2</div>
-          </div>
-          <div class="dash-stat-card">
-            <div style="font-size: 13px; color: var(--brand-muted); font-weight: 600;">Peer Trust Score</div>
-            <div class="dash-stat-num" style="color: var(--emerald-700);">100%</div>
+
+          <div class="dash-stats-grid">
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Active Listings</div>
+              <div class="dash-stat-num">0</div>
+            </div>
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Saved Items</div>
+              <div class="dash-stat-num">0</div>
+            </div>
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Unread Chats</div>
+              <div class="dash-stat-num" style="color: var(--emerald-700);">0</div>
+            </div>
+            <div class="dash-stat-card">
+              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Peer Trust Score</div>
+              <div class="dash-stat-num" style="color: var(--emerald-700);">--</div>
+            </div>
           </div>
         </div>
 
-        <h3 style="font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--brunswick-900); margin-bottom: 16px;">My Active Campus Listings</h3>
-        <div class="dash-table-wrap">
+        <h3 id="dash-section-heading" style="display: none; font-family: var(--font-display); font-size: 18px; font-weight: 500; color: var(--brand-ink); margin-bottom: 16px;">My Active Campus Listings</h3>
+        <div class="dash-table-wrap" id="dash-listings-wrap" style="display: none;">
           <table style="width: 100%; min-width: 540px; border-collapse: collapse; text-align: left; font-size: 14px;">
             <thead>
-              <tr style="background: var(--polar-100); border-bottom: 1px solid var(--brand-border); color: var(--brand-body); font-size: 12px; text-transform: uppercase; font-family: var(--font-sans); font-weight: 600; letter-spacing: 0.04em;">
-                <th style="padding: 14px 20px;">Item Title</th>
-                <th style="padding: 14px 20px;">Category</th>
-                <th style="padding: 14px 20px;">Price</th>
-                <th style="padding: 14px 20px;">Status</th>
-                <th style="padding: 14px 20px;">Actions</th>
+              <tr style="background: #faf9f6; border-bottom: 1px solid var(--brand-border); color: var(--brand-body); font-size: 12px; font-family: var(--font-sans); font-weight: 500;">
+                <th style="padding: 12px 20px;">Item title</th>
+                <th style="padding: 12px 20px;">Category</th>
+                <th style="padding: 12px 20px;">Price</th>
+                <th style="padding: 12px 20px;">Status</th>
+                <th style="padding: 12px 20px;">Actions</th>
               </tr>
             </thead>
-            <tbody>
-              <tr style="border-bottom: 1px solid var(--brand-border);">
-                <td style="padding: 16px 20px; font-weight: 600; color: var(--brunswick-900);">MacBook Pro 14 M2 (16GB, 512GB)</td>
-                <td style="padding: 16px 20px; color: var(--brand-muted);">Electronics</td>
-                <td style="padding: 16px 20px; font-weight: 700; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brunswick-900);">88,000 ETB</td>
-                <td style="padding: 16px 20px;"><span style="background: var(--polar-500); color: var(--emerald-700); padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600;">Available</span></td>
-                <td style="padding: 16px 20px;"><button style="border: none; background: none; color: var(--emerald-700); font-weight: 600; cursor: pointer;">Edit</button></td>
-              </tr>
-              <tr style="border-bottom: 1px solid var(--brand-border);">
-                <td style="padding: 16px 20px; font-weight: 600; color: var(--brunswick-900);">Calculus: Early Transcendentals (9th Edition)</td>
-                <td style="padding: 16px 20px; color: var(--brand-muted);">Books</td>
-                <td style="padding: 16px 20px; font-weight: 700; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--emerald-700);">Swap / 650 ETB</td>
-                <td style="padding: 16px 20px;"><span style="background: #fef3c7; color: #b45309; padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600;">Pending Swap</span></td>
-                <td style="padding: 16px 20px;"><button style="border: none; background: none; color: var(--emerald-700); font-weight: 600; cursor: pointer;">Edit</button></td>
-              </tr>
-              <tr>
-                <td style="padding: 16px 20px; font-weight: 600; color: var(--brunswick-900);">TI-84 Plus CE Graphing Calculator</td>
-                <td style="padding: 16px 20px; color: var(--brand-muted);">Electronics</td>
-                <td style="padding: 16px 20px; font-weight: 700; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brunswick-800);">4,200 ETB</td>
-                <td style="padding: 16px 20px;"><span style="background: var(--polar-500); color: var(--emerald-700); padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600;">Available</span></td>
-                <td style="padding: 16px 20px;"><button style="border: none; background: none; color: var(--emerald-700); font-weight: 600; cursor: pointer;">Edit</button></td>
-              </tr>
+            <tbody id="dash-listings-tbody">
+              <!-- Populated dynamically via dashboard.ts -->
             </tbody>
           </table>
         </div>
+        <div id="dash-saved-wrap" style="display: none;"></div>
       </main>
     </div>
 
