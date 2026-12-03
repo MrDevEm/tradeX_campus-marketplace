@@ -51,9 +51,16 @@ function bootstrapTradeX(): void {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modalMsg && modalMsg.classList.contains('is-open')) {
+    if (e.key !== 'Escape') return;
+    if (modalMsg && modalMsg.classList.contains('is-open')) {
       messagingCtrl?.closeChatModal();
+      return;
     }
+    [modalDetails, modalCreate, modalAuth].forEach((m) => {
+      if (m && m.classList.contains('is-open')) {
+        m.classList.remove('is-open');
+      }
+    });
   });
 }
 
