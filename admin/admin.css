@@ -43,7 +43,7 @@
   --admin-sky-subtle: rgba(56, 189, 248, 0.12);
   --admin-sky-border: rgba(56, 189, 248, 0.28);
 
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -69,7 +69,7 @@
 
 *::-webkit-scrollbar-thumb {
   background: var(--admin-border);
-  border-radius: 9999px;
+  border-radius: 6px;
 }
 
 *::-webkit-scrollbar-thumb:hover {
@@ -96,7 +96,7 @@
 .admin-auth-overlay {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at 50% 15%, rgba(16, 185, 129, 0.08) 0%, transparent 65%), var(--admin-bg-base);
+  background: var(--admin-bg-base);
   z-index: 9999;
   display: flex;
   align-items: center;
@@ -126,7 +126,7 @@
 .admin-auth-title {
   font-family: var(--font-sans);
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--admin-text-primary);
   margin: 0 0 6px 0;
   letter-spacing: -0.02em;
@@ -158,7 +158,7 @@
   display: block;
   font-size: 12px;
   font-weight: 600;
-  text-transform: uppercase;
+  text-transform: none;
   letter-spacing: 0.05em;
   color: var(--admin-text-secondary);
   margin-bottom: 6px;
@@ -348,7 +348,7 @@
 .admin-brand-title {
   font-family: var(--font-sans) !important;
   font-size: 15px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--admin-text-primary) !important;
   letter-spacing: -0.02em !important;
   line-height: 1.2 !important;
@@ -364,9 +364,9 @@
 .admin-badge-role {
   display: inline-block !important;
   font-size: 9.5px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: 0.06em !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
   padding: 1px 6px !important;
   border-radius: 4px !important;
   background: var(--admin-emerald-subtle) !important;
@@ -386,9 +386,9 @@
 
 .admin-nav-group-title {
   font-size: 10.5px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
   color: var(--admin-text-muted) !important;
   padding: 14px 10px 6px !important;
   display: flex !important;
@@ -410,7 +410,7 @@
   font-weight: 500 !important;
   font-family: var(--font-sans) !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   text-align: left !important;
   text-decoration: none !important;
   outline: none !important;
@@ -456,7 +456,7 @@
   font-family: var(--font-mono) !important;
   font-variant-numeric: tabular-nums !important;
   padding: 1px 6px !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
   background: var(--admin-bg-surface-elevated) !important;
   color: var(--admin-text-secondary) !important;
   border: 1px solid var(--admin-border) !important;
@@ -500,7 +500,7 @@
   font-size: 12.5px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   text-decoration: none !important;
   box-sizing: border-box !important;
 }
@@ -579,7 +579,7 @@
   font-size: 12.5px;
   font-family: var(--font-sans);
   outline: none;
-  transition: all 0.15s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .admin-top-search-input:focus {
@@ -652,7 +652,7 @@
   border: 1px solid var(--admin-border) !important;
   border-radius: 6px !important;
   cursor: pointer !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   color: var(--admin-text-primary) !important;
 }
 
@@ -743,7 +743,7 @@
   box-sizing: border-box;
   text-align: left;
   cursor: pointer;
-  transition: all 0.12s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .admin-staff-dropdown-item:hover {
@@ -766,12 +766,12 @@
   border-radius: 4px;
   background: var(--admin-emerald);
   color: var(--admin-text-inverse);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 11px;
   display: flex;
   align-items: center;
   justify-content: center;
-  text-transform: uppercase;
+  text-transform: none;
 }
 
 .admin-staff-email {
@@ -794,7 +794,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.12s ease;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .btn-admin-icon-action:hover {
@@ -818,7 +818,7 @@
 
 .admin-pane-title {
   font-size: 20px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--admin-text-primary) !important;
   letter-spacing: -0.02em !important;
   margin: 0 0 4px 0 !important;
@@ -844,7 +844,7 @@
   font-size: 13px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   outline: none !important;
 }
 
@@ -865,7 +865,7 @@
   font-size: 13px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   outline: none !important;
 }
 
@@ -889,7 +889,7 @@
   font-family: var(--font-mono) !important;
   font-variant-numeric: tabular-nums !important;
   font-size: 26px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--admin-text-primary) !important;
   letter-spacing: -0.02em !important;
 }
@@ -898,7 +898,7 @@
   font-size: 12px !important;
   font-weight: 600 !important;
   color: var(--admin-text-secondary) !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
   letter-spacing: 0.04em !important;
 }
 
@@ -915,7 +915,7 @@
   color: var(--admin-text-muted) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
   letter-spacing: 0.06em !important;
   padding: 10px 14px !important;
   border-bottom: 1px solid var(--admin-border) !important;
@@ -983,7 +983,7 @@
 .admin-kpi-label {
   font-size: 11px !important;
   font-weight: 600 !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
   letter-spacing: 0.05em !important;
   color: var(--admin-text-secondary) !important;
 }
@@ -1002,7 +1002,7 @@
   font-family: var(--font-mono) !important;
   font-variant-numeric: tabular-nums !important;
   font-size: 26px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--admin-text-primary) !important;
   letter-spacing: -0.02em !important;
   margin-bottom: 8px !important;
@@ -1107,7 +1107,7 @@
   font-weight: 600 !important;
   font-family: var(--font-mono) !important;
   padding: 1px 7px !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
 }
 
 .admin-triage-badge.is-amber {
@@ -1180,9 +1180,9 @@
   align-items: center !important;
   justify-content: center !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   flex-shrink: 0 !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
 }
 
 .admin-triage-info {
@@ -1215,7 +1215,7 @@
   padding: 4px 10px !important;
   border-radius: 4px !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   flex-shrink: 0 !important;
 }
 
@@ -1312,14 +1312,14 @@
   height: 6px !important;
   background: var(--admin-bg-base) !important;
   border: 1px solid var(--admin-border) !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
   overflow: hidden !important;
 }
 
 .admin-cat-bar-fill {
   height: 100% !important;
   background: var(--admin-emerald) !important;
-  border-radius: 9999px !important;
+  border-radius: 6px !important;
   transition: width 0.3s ease !important;
 }
 
@@ -1398,7 +1398,7 @@
   font-size: 13px !important;
   font-family: var(--font-sans) !important;
   outline: none !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   box-sizing: border-box !important;
 }
 
@@ -1457,7 +1457,7 @@
   color: var(--admin-text-muted) !important;
   font-size: 11px !important;
   font-weight: 600 !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
   letter-spacing: 0.05em !important;
   padding: 10px 14px !important;
   border-bottom: 1px solid var(--admin-border) !important;
@@ -1554,7 +1554,7 @@
 .admin-price-cell {
   font-family: var(--font-mono) !important;
   font-variant-numeric: tabular-nums !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--admin-text-primary) !important;
   font-size: 13px !important;
   white-space: nowrap !important;
@@ -1562,7 +1562,7 @@
 
 .admin-price-free {
   font-family: var(--font-mono) !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   color: var(--admin-emerald) !important;
   font-size: 12px !important;
   background: var(--admin-emerald-subtle) !important;
@@ -1584,12 +1584,12 @@
   border: 1px solid var(--admin-border) !important;
   color: var(--admin-text-secondary) !important;
   font-size: 10px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
 }
 
 .admin-spot-cell {
@@ -1636,7 +1636,7 @@
   font-size: 11.5px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .btn-table-action:hover {
@@ -1714,7 +1714,7 @@
   padding: 5px 10px !important;
   font-size: 11.5px !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .admin-img-preset-btn:hover {
@@ -1778,7 +1778,7 @@
   font-size: 12px !important;
   font-weight: 500 !important;
   cursor: pointer !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -1854,12 +1854,12 @@
   border: 1px solid var(--admin-border) !important;
   color: var(--admin-emerald) !important;
   font-size: 16px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
 }
 
 .admin-student-name {
@@ -1925,7 +1925,7 @@
   font-size: 13.5px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .btn-admin-approve:hover {
@@ -1947,7 +1947,7 @@
   font-size: 13px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .btn-admin-reject:hover {
@@ -1974,7 +1974,7 @@
   font-weight: 600 !important;
   color: var(--admin-rose) !important;
   margin-bottom: 8px !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
   letter-spacing: 0.04em !important;
 }
 
@@ -1994,7 +1994,7 @@
   font-size: 11.5px !important;
   cursor: pointer !important;
   text-align: left !important;
-  transition: all 0.12s ease !important;
+  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), color 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .admin-preset-btn:hover,
@@ -2214,12 +2214,12 @@
   border: 1px solid var(--admin-border) !important;
   color: var(--admin-emerald) !important;
   font-size: 11px !important;
-  font-weight: 700 !important;
+  font-weight: 600 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   flex-shrink: 0 !important;
-  text-transform: uppercase !important;
+  text-transform: none !important;
 }
 
 /* Policy Controls Cards */

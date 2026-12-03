@@ -18,11 +18,11 @@ interface BannerConfig {
 }
 
 const DEFAULT_BANNER: BannerConfig = {
-  badgeTag: 'Live',
-  badgeText: 'Built for the University Student Community.',
-  headline1: 'Buy. Sell. Swap.',
-  headline2: 'TradeX Makes It Better.',
-  subline: "Find what you need. Sell what you don't. Trade with your campus community.",
+  badgeTag: '',
+  badgeText: 'University campus marketplace',
+  headline1: 'Buy, sell, and swap',
+  headline2: 'across your campus',
+  subline: 'Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup',
 };
 
 const BANNER_STORAGE_KEY = 'tradex_hero_banner_config';
