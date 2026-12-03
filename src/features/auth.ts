@@ -387,7 +387,10 @@ export function initAuth(): void {
       const name = session?.user?.fullName || 'Student';
       window.alert(`Welcome back, ${name}! You are signed in.`);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to sign in right now.';
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Could not sign in. Check your university email and password, or try again in a moment.';
       window.alert(message);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
@@ -409,7 +412,7 @@ export function initAuth(): void {
 
     // University email validation
     if (!email.toLowerCase().includes('.edu') && !email.toLowerCase().includes('@mu.edu.et')) {
-      window.alert('Please enter an official university email address ending in .edu or campus domain.');
+      window.alert('Use your official university email address (for example, name@university.edu or @mu.edu.et).');
       return;
     }
 
@@ -428,7 +431,8 @@ export function initAuth(): void {
       });
       setAuthTab('otp');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to register right now.';
+      const message =
+        err instanceof Error ? err.message : 'Could not create your account. Check your connection and try again.';
       window.alert(message);
     } finally {
       if (submitBtn) submitBtn.disabled = false;
