@@ -715,10 +715,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Approved student credential for ${item.studentName}!`);
+      window.alert(`Approved student ID for ${item.studentName}. They now have full marketplace access.`);
     } catch (err) {
       console.error('[Admin] Failed to approve verification:', err);
-      window.alert('Error approving verification.');
+      window.alert('Could not approve this verification. Check your connection and try again.');
     }
   }
 
@@ -735,10 +735,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Verification rejected. Student ${item.studentName} notified.`);
+      window.alert(`Rejected student ID for ${item.studentName}. They have been notified to upload a new photo.`);
     } catch (err) {
       console.error('[Admin] Failed to reject verification:', err);
-      window.alert('Error rejecting verification.');
+      window.alert('Could not reject this verification. Check your connection and try again.');
     }
   }
 
@@ -1036,7 +1036,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     const customReason = customReasonInput?.value.trim() || '';
     const finalReason = customReason || selectedPresetReason;
     if (!finalReason) {
-      window.alert('Please select or provide a rejection reason for the student.');
+      window.alert('Select a preset reason or enter a custom note so the student knows what to fix.');
       return;
     }
     handleReject(finalReason);
