@@ -1,4 +1,4 @@
-# trade
+# tradeX
 
 **tradeX** is a full-stack peer-to-peer university campus marketplace where verified students can buy, sell, swap, and gift textbooks, electronics, clothing, accessories, and dorm essentials safely on campus.
 
