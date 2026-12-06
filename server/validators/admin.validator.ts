@@ -7,8 +7,12 @@ export const createAdminSchema = z.object({
   role: z.enum(['ADMIN', 'SUPERADMIN']).optional(),
 });
 
-export const updateCredentialsSchema = z.object({
-  email: z.string().email('Please enter a valid email address').optional(),
-  currentPassword: z.string().optional(),
-  newPassword: z.string().min(6, 'New password must be at least 6 characters').optional(),
-});
+export const updateCredentialsSchema = z
+  .object({
+    email: z.string().email('Please enter a valid email address').optional(),
+    currentPassword: z.string().optional(),
+    newPassword: z.string().min(6, 'New password must be at least 6 characters').optional(),
+  })
+  .refine((data) => Boolean(data.email || data.newPassword), {
+    message: 'At least one field (email or newPassword) must be provided',
+  });

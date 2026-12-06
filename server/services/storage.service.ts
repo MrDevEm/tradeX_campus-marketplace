@@ -4,6 +4,11 @@ import crypto from 'node:crypto';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ENV } from '../config/env.ts';
+import { AppError } from '../middleware/errorHandler.ts';
+
+const ALLOWED_UPLOAD_FOLDERS = new Set(['listings', 'id-cards', 'avatars', 'chat']);
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+const ALLOWED_MIME_SUBTYPES = new Set(['jpeg', 'jpg', 'png', 'webp']);
 
 export class StorageService {
   private s3Client: S3Client | null = null;
@@ -44,8 +49,15 @@ export class StorageService {
     filename: string;
     contentType: string;
   }) {
-    const folder = options.folder || 'listings';
-    const ext = path.extname(options.filename) || '.jpg';
+    const folder = (options.folder || 'listings').trim();
+    if (!ALLOWED_UPLOAD_FOLDERS.has(folder)) {
+      throw new AppError('Invalid upload folder.', 400, 'VALIDATION_ERROR');
+    }
+    if (!ALLOWED_IMAGE_MIMES.has(options.contentType.toLowerCase())) {
+      throw new AppError('Unsupported image contentType. Only JPEG, PNG, and WebP are allowed.', 400, 'VALIDATION_ERROR');
+    }
+    const safeExt = path.extname(path.basename(options.filename)).toLowerCase();
+    const ext = ['.jpg', '.jpeg', '.png', '.webp'].includes(safeExt) ? safeExt : '.jpg';
     const key = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
 
     if (this.s3Client) {
@@ -87,22 +99,30 @@ export class StorageService {
    * returning a clean URL to store in PostgreSQL.
    */
   async uploadBase64Image(base64Str: string, folder = 'listings'): Promise<string> {
+    const normalizedFolder = folder.trim();
+    if (!ALLOWED_UPLOAD_FOLDERS.has(normalizedFolder)) {
+      throw new AppError('Invalid upload folder.', 400, 'VALIDATION_ERROR');
+    }
+
     if (!base64Str.startsWith('data:image/')) {
       return base64Str; // Already a URL or static path
     }
 
-    const matches = base64Str.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+    const matches = base64Str.match(/^data:image\/([a-zA-Z0-9+-]+);base64,(.+)$/);
     if (!matches) {
-      return base64Str;
+      throw new AppError('Malformed base64 image payload.', 400, 'VALIDATION_ERROR');
     }
 
     const mimeSubtype = matches[1].toLowerCase();
+    if (!ALLOWED_MIME_SUBTYPES.has(mimeSubtype)) {
+      throw new AppError('Unsupported image type. Only JPEG, PNG, and WebP are allowed.', 400, 'VALIDATION_ERROR');
+    }
     const ext = mimeSubtype === 'jpeg' ? '.jpg' : `.${mimeSubtype}`;
     const base64Data = matches[2];
     const buffer = Buffer.from(base64Data, 'base64');
-    const contentType = `image/${mimeSubtype}`;
+    const contentType = `image/${mimeSubtype === 'jpg' ? 'jpeg' : mimeSubtype}`;
 
-    const key = `${folder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+    const key = `${normalizedFolder}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
 
     // Upload to S3 if configured
     if (this.s3Client) {
@@ -120,12 +140,18 @@ export class StorageService {
     }
 
     // Otherwise, save to local disk
-    const targetFolder = path.join(this.uploadsDir, folder);
+    const targetFolder = path.resolve(this.uploadsDir, normalizedFolder);
+    if (!targetFolder.startsWith(this.uploadsDir + path.sep)) {
+      throw new AppError('Invalid upload folder path.', 400, 'VALIDATION_ERROR');
+    }
     if (!fs.existsSync(targetFolder)) {
       fs.mkdirSync(targetFolder, { recursive: true });
     }
 
-    const filePath = path.join(this.uploadsDir, key);
+    const filePath = path.resolve(this.uploadsDir, key);
+    if (!filePath.startsWith(this.uploadsDir + path.sep)) {
+      throw new AppError('Invalid upload file path.', 400, 'VALIDATION_ERROR');
+    }
     fs.writeFileSync(filePath, buffer);
 
     const baseUrl = `http://localhost:${ENV.PORT}`;

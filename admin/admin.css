@@ -20,7 +20,7 @@
   /* High-Contrast Typography Hierarchy */
   --admin-text-primary: #F8FAFC;
   --admin-text-secondary: #94A3B8;
-  --admin-text-muted: #64748B;
+  --admin-text-muted: #94A3B8;
   --admin-text-inverse: #090D16;
 
   /* Semantic Vocabulary */
@@ -466,7 +466,7 @@
 
 .admin-nav-pill-count.is-warning {
   background: var(--admin-rose-subtle) !important;
-  color: var(--admin-rose) !important;
+  color: #FDA4AF !important;
   border-color: var(--admin-rose-border) !important;
 }
 
@@ -1046,7 +1046,7 @@
 
 .admin-kpi-badge.is-danger {
   background: var(--admin-rose-subtle) !important;
-  color: var(--admin-rose) !important;
+  color: #FDA4AF !important;
   border: 1px solid var(--admin-rose-border) !important;
 }
 
@@ -1118,7 +1118,7 @@
 
 .admin-triage-badge.is-rose {
   background: var(--admin-rose-subtle) !important;
-  color: var(--admin-rose) !important;
+  color: #FDA4AF !important;
   border: 1px solid var(--admin-rose-border) !important;
 }
 
@@ -1824,7 +1824,7 @@
   justify-content: space-between !important;
   align-items: center !important;
   font-size: 11.5px !important;
-  color: var(--admin-text-muted) !important;
+  color: var(--admin-text-secondary) !important;
   font-family: var(--font-mono) !important;
 }
 
@@ -1943,7 +1943,7 @@
   border-radius: 6px !important;
   border: 1px solid var(--admin-rose-border) !important;
   background: var(--admin-rose-subtle) !important;
-  color: var(--admin-rose) !important;
+  color: #FDA4AF !important;
   font-size: 13px !important;
   font-weight: 600 !important;
   cursor: pointer !important;
@@ -2122,7 +2122,7 @@
   padding: 2px 8px !important;
   border-radius: 4px !important;
   background: var(--admin-rose-subtle) !important;
-  color: var(--admin-rose) !important;
+  color: #FDA4AF !important;
   border: 1px solid var(--admin-rose-border) !important;
   white-space: nowrap !important;
 }

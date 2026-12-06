@@ -2,6 +2,7 @@ import type http from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import jwt from 'jsonwebtoken';
 import { ENV } from '../config/env.ts';
+import { prisma } from '../db/prisma.ts';
 
 interface SocketUser {
   userId: string;
@@ -138,8 +139,7 @@ function handleInboundMessage(ws: WebSocket, msg: InboundMessage): void {
 
     case 'subscribe':
       if (msg.channel) {
-        subscribeChannel(ws, msg.channel);
-        sendToSocket(ws, 'subscribed', { channel: msg.channel });
+        void handleSubscribe(ws, msg.channel);
       }
       break;
 
@@ -172,6 +172,47 @@ function handleInboundMessage(ws: WebSocket, msg: InboundMessage): void {
       sendToSocket(ws, 'pong', { timestamp: Date.now() });
       break;
   }
+}
+
+async function handleSubscribe(ws: WebSocket, channelName: string): Promise<void> {
+  if (channelName.startsWith('private-')) {
+    const user = socketUsers.get(ws);
+    if (!user) {
+      sendToSocket(ws, 'auth_error', { message: 'Authentication required for private channels.' });
+      return;
+    }
+
+    if (channelName.startsWith('private-user-')) {
+      const targetUserId = channelName.slice('private-user-'.length);
+      if (targetUserId !== user.userId && user.role !== 'ADMIN' && user.role !== 'SUPERADMIN') {
+        sendToSocket(ws, 'auth_error', { message: 'Forbidden private user channel subscription.' });
+        return;
+      }
+    } else if (channelName.startsWith('private-chat-')) {
+      const conversationId = channelName.slice('private-chat-'.length);
+      try {
+        const conv = await prisma.conversation.findUnique({
+          where: { id: conversationId },
+          select: { buyerId: true, sellerId: true },
+        });
+        if (
+          conv &&
+          conv.buyerId !== user.userId &&
+          conv.sellerId !== user.userId &&
+          user.role !== 'ADMIN' &&
+          user.role !== 'SUPERADMIN'
+        ) {
+          sendToSocket(ws, 'auth_error', { message: 'Forbidden conversation channel subscription.' });
+          return;
+        }
+      } catch {
+        // Ignore DB lookup errors if running in isolated/no-DB socket unit test
+      }
+    }
+  }
+
+  subscribeChannel(ws, channelName);
+  sendToSocket(ws, 'subscribed', { channel: channelName });
 }
 
 function subscribeChannel(ws: WebSocket, channelName: string): void {

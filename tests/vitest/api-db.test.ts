@@ -1,0 +1,360 @@
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { execSync } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import request from 'supertest';
+import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
+import type { Express } from 'express';
+import type { PrismaClient } from '@prisma/client';
+
+let container: StartedPostgreSqlContainer;
+let app: Express;
+let prisma: PrismaClient;
+let hashPassword: (pw: string) => Promise<string>;
+let signUserToken: (u: { id: string; email: string; role: string; status: string }) => string;
+
+const createdUploadFiles: string[] = [];
+
+describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security Suite', () => {
+  let adminToken = '';
+  let approvedToken = '';
+  let approvedUserId = '';
+  let otherApprovedToken = '';
+  let pendingToken = '';
+  let suspendedToken = '';
+  let createdListingId = '';
+
+  beforeAll(async () => {
+    container = await new PostgreSqlContainer('postgres:16-alpine')
+      .withDatabase('tradex_test')
+      .withUsername('tradex_test')
+      .withPassword('tradex_test_pw')
+      .start();
+
+    const dbUrl = container.getConnectionUri();
+    process.env.DATABASE_URL = dbUrl;
+    process.env.NODE_ENV = 'test';
+    process.env.JWT_SECRET = 'isolated-vitest-secret-key-2026';
+
+    execSync('npx prisma db push --skip-generate --accept-data-loss', {
+      env: { ...process.env, DATABASE_URL: dbUrl },
+      stdio: 'pipe',
+    });
+
+    const appMod = await import('../../server/app.ts');
+    const prismaMod = await import('../../server/db/prisma.ts');
+    const pwMod = await import('../../server/services/password.service.ts');
+    const authMod = await import('../../server/middleware/auth.ts');
+
+    app = appMod.app;
+    prisma = prismaMod.prisma;
+    hashPassword = pwMod.hashPassword;
+    signUserToken = authMod.signUserToken;
+
+    const pwHash = await hashPassword('TestPass#2026');
+
+    const admin = await prisma.user.create({
+      data: {
+        email: 'qa-admin@aau.edu.et',
+        passwordHash: pwHash,
+        fullName: 'QA Admin',
+        role: 'ADMIN',
+        status: 'APPROVED',
+        emailVerified: true,
+        studentIdVerified: true,
+      },
+    });
+    adminToken = signUserToken({
+      id: admin.id,
+      email: admin.email,
+      role: admin.role,
+      status: admin.status,
+    });
+
+    const approved = await prisma.user.create({
+      data: {
+        email: 'qa-student1@aau.edu.et',
+        passwordHash: pwHash,
+        fullName: 'QA Student One',
+        role: 'STUDENT',
+        status: 'APPROVED',
+        emailVerified: true,
+        studentIdVerified: true,
+        studentProfile: {
+          create: {
+            studentId: 'UGR/9001/16',
+            department: 'Software Engineering',
+            academicYear: '3rd Year',
+          },
+        },
+      },
+    });
+    approvedUserId = approved.id;
+    approvedToken = signUserToken({
+      id: approved.id,
+      email: approved.email,
+      role: approved.role,
+      status: approved.status,
+    });
+
+    const otherApproved = await prisma.user.create({
+      data: {
+        email: 'qa-student2@aau.edu.et',
+        passwordHash: pwHash,
+        fullName: 'QA Student Two',
+        role: 'STUDENT',
+        status: 'APPROVED',
+        emailVerified: true,
+        studentIdVerified: true,
+        studentProfile: {
+          create: {
+            studentId: 'UGR/9002/16',
+            department: 'Computer Science',
+            academicYear: '4th Year',
+          },
+        },
+      },
+    });
+    otherApprovedToken = signUserToken({
+      id: otherApproved.id,
+      email: otherApproved.email,
+      role: otherApproved.role,
+      status: otherApproved.status,
+    });
+
+    const pending = await prisma.user.create({
+      data: {
+        email: 'qa-pending@aau.edu.et',
+        passwordHash: pwHash,
+        fullName: 'QA Pending',
+        role: 'STUDENT',
+        status: 'PENDING_APPROVAL',
+        emailVerified: true,
+        studentIdVerified: false,
+      },
+    });
+    pendingToken = signUserToken({
+      id: pending.id,
+      email: pending.email,
+      role: pending.role,
+      status: pending.status,
+    });
+
+    const suspended = await prisma.user.create({
+      data: {
+        email: 'qa-suspended@aau.edu.et',
+        passwordHash: pwHash,
+        fullName: 'QA Suspended',
+        role: 'STUDENT',
+        status: 'SUSPENDED',
+        emailVerified: true,
+        studentIdVerified: true,
+      },
+    });
+    suspendedToken = signUserToken({
+      id: suspended.id,
+      email: suspended.email,
+      role: suspended.role,
+      status: suspended.status,
+    });
+  }, 120000);
+
+  afterAll(async () => {
+    for (const file of createdUploadFiles) {
+      try {
+        if (fs.existsSync(file)) fs.unlinkSync(file);
+      } catch {
+        // ignore cleanup error
+      }
+    }
+    if (prisma) await prisma.$disconnect();
+    if (container) await container.stop();
+  });
+
+  it('GET /api/health/ready confirms isolated DB is healthy', async () => {
+    const res = await request(app).get('/api/health/ready');
+    expect(res.status).toBe(200);
+    expect(res.body.error).toBeNull();
+    expect(res.body.data.database).toBe('connected');
+  });
+
+  it('enforces PostgreSQL unique constraints on User.email and StudentProfile.studentId', async () => {
+    const pwHash = await hashPassword('UniqueTest#123');
+    await expect(
+      prisma.user.create({
+        data: {
+          email: 'qa-student1@aau.edu.et',
+          passwordHash: pwHash,
+          fullName: 'Duplicate Email',
+        },
+      })
+    ).rejects.toThrow();
+
+    await expect(
+      prisma.studentProfile.create({
+        data: {
+          userId: approvedUserId,
+          studentId: 'UGR/9001/16',
+          department: 'CS',
+          academicYear: '1st Year',
+        },
+      })
+    ).rejects.toThrow();
+  });
+
+  it('completes register -> OTP verify -> login -> refresh token rotation -> reuse rejection', async () => {
+    const email = 'qa-flow@aau.edu.et';
+    const regRes = await request(app).post('/api/auth/register').send({
+      email,
+      password: 'FlowPassword#2026',
+      fullName: 'QA Flow Student',
+      studentId: 'UGR/9999/16',
+      department: 'Information Systems',
+      academicYear: '2nd Year',
+    });
+    expect(regRes.status).toBe(201);
+    expect(regRes.body.data.token).toBeTruthy();
+    expect(regRes.body.data.refreshToken).toBeTruthy();
+
+    const otpRecord = await prisma.emailOtp.findFirst({
+      where: { email },
+      orderBy: { createdAt: 'desc' },
+    });
+    expect(otpRecord).not.toBeNull();
+
+    const verifyRes = await request(app)
+      .post('/api/auth/verify-email')
+      .send({ email, otp: otpRecord!.otpCode });
+    expect(verifyRes.status).toBe(200);
+    expect(verifyRes.body.data.user.status).toBe('PENDING_UPLOAD');
+
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ email, password: 'FlowPassword#2026' });
+    expect(loginRes.status).toBe(200);
+    const firstRefresh = loginRes.body.data.refreshToken;
+    expect(firstRefresh).toBeTruthy();
+
+    // Rotate refresh token
+    const refreshRes = await request(app)
+      .post('/api/auth/refresh')
+      .send({ refreshToken: firstRefresh });
+    expect(refreshRes.status).toBe(200);
+    expect(refreshRes.body.data.refreshToken).toBeTruthy();
+    expect(refreshRes.body.data.refreshToken).not.toBe(firstRefresh);
+
+    // Reusing old refresh token must fail
+    const reuseRes = await request(app)
+      .post('/api/auth/refresh')
+      .send({ refreshToken: firstRefresh });
+    expect(reuseRes.status).toBe(401);
+  });
+
+  it('enforces RBAC & ownership across listings and admin endpoints', async () => {
+    // Unauthenticated rejected
+    const unauth = await request(app).post('/api/listings').send({ title: 'X' });
+    expect(unauth.status).toBe(401);
+
+    // Suspended user blocked
+    const susp = await request(app).get('/api/auth/session').set('Authorization', `Bearer ${suspendedToken}`);
+    expect(susp.status).toBe(403);
+
+    // Pending student cannot publish listing
+    const pend = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${pendingToken}`)
+      .send({
+        title: 'Pending Item',
+        category: 'Books',
+        type: 'SELL',
+        price: 100,
+        condition: 'GOOD',
+        campusSpot: 'Library',
+        description: 'Should be blocked',
+      });
+    expect(pend.status).toBe(403);
+
+    // Approved student creates listing
+    const createRes = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({
+        title: 'Engineering Mechanics Textbook',
+        category: 'Books',
+        type: 'SELL',
+        price: 450,
+        condition: 'GOOD',
+        campusSpot: 'Engineering Quad',
+        description: 'Mint condition',
+      });
+    expect(createRes.status).toBe(201);
+    createdListingId = createRes.body.data.id;
+
+    // IDOR: Another approved student cannot modify or delete owner's listing
+    const idorPatch = await request(app)
+      .patch(`/api/listings/${createdListingId}`)
+      .set('Authorization', `Bearer ${otherApprovedToken}`)
+      .send({ price: 1 });
+    expect(idorPatch.status).toBe(403);
+
+    const idorDelete = await request(app)
+      .delete(`/api/listings/${createdListingId}`)
+      .set('Authorization', `Bearer ${otherApprovedToken}`);
+    expect(idorDelete.status).toBe(403);
+
+    // Student cannot access admin routes
+    const studentAdmin = await request(app)
+      .get('/api/admin/summary')
+      .set('Authorization', `Bearer ${approvedToken}`);
+    expect(studentAdmin.status).toBe(403);
+
+    // Admin can access admin summary
+    const adminSummary = await request(app)
+      .get('/api/admin/summary')
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminSummary.status).toBe(200);
+    expect(adminSummary.body.data.totalStudents).toBeGreaterThanOrEqual(4);
+  });
+
+  it('sets HTTP security headers and sanitizes 404 error responses without stack traces', async () => {
+    const res = await request(app).get('/api/does-not-exist');
+    expect(res.status).toBe(404);
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(res.headers['strict-transport-security']).toContain('max-age=');
+    expect(res.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(JSON.stringify(res.body)).not.toContain('node_modules');
+    expect(res.body.error.stack).toBeUndefined();
+  });
+
+  it('security check: rejects path traversal in upload folder parameter', async () => {
+    const res = await request(app)
+      .post('/api/upload/presigned-url')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({
+        filename: 'test.png',
+        contentType: 'image/png',
+        folder: '../../outside-uploads',
+      });
+
+    // Security expectation: server should reject traversal or sanitize folder (not emit ../../outside-uploads in key)
+    expect(res.status).toBe(400);
+  });
+
+  it('security check: uploaded id-cards must not be served publicly without authentication', async () => {
+    const samplePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const upRes = await request(app)
+      .post('/api/upload/direct')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({ image: samplePng, folder: 'id-cards' });
+    expect(upRes.status).toBe(200);
+
+    const fileUrl: string = upRes.body.data.fileUrl;
+    const urlPath = new URL(fileUrl).pathname;
+    createdUploadFiles.push(path.resolve(process.cwd(), urlPath.replace(/^\//, '')));
+
+    const publicFetch = await request(app).get(urlPath);
+    // Security expectation: private student ID documents should NOT return 200 to unauthenticated callers
+    expect([401, 403, 404]).toContain(publicFetch.status);
+  });
+});
