@@ -401,14 +401,14 @@
           </div>
 
           <div class="filter-dropdowns">
-            <select class="filter-select" id="filter-type-select">
+            <select class="filter-select" id="filter-type-select" aria-label="Filter by listing type">
               <option value="all">All Listing Types</option>
               <option value="Buy / Sell">Buy / Sell</option>
               <option value="Swap">Swap Items</option>
               <option value="Giveaway">Free Giveaway</option>
             </select>
 
-            <select class="filter-select" id="filter-sort-select">
+            <select class="filter-select" id="filter-sort-select" aria-label="Sort listings">
               <option value="newest">Newest First</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
@@ -718,7 +718,7 @@
             <div class="form-grid-2">
               <div class="form-group">
                 <label class="form-label">Category *</label>
-                <select class="form-select-field" id="create-category" required>
+                <select class="form-select-field" id="create-category" aria-label="Category" required>
                   <option value="Books">Books & Study Materials</option>
                   <option value="Electronics">Electronics & Gadgets</option>
                   <option value="Fashion">Clothing & Shoes</option>
@@ -730,7 +730,7 @@
 
               <div class="form-group">
                 <label class="form-label">Listing Type *</label>
-                <select class="form-select-field" id="create-type" required>
+                <select class="form-select-field" id="create-type" aria-label="Listing Type" required>
                   <option value="Buy / Sell">Buy / Sell</option>
                   <option value="Swap">Swap Items</option>
                   <option value="Giveaway">Free Giveaway</option>
@@ -745,8 +745,8 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label">Condition *</label>
-                <select class="form-select-field" id="create-condition" required>
+                <label class="form-label" for="create-condition">Condition *</label>
+                <select class="form-select-field" id="create-condition" aria-label="Condition" required>
                   <option value="Brand New">Brand New</option>
                   <option value="Like New">Like New</option>
                   <option value="Used">Used</option>
@@ -791,8 +791,8 @@
     <div class="modal-backdrop" id="modal-messaging">
       <div class="chat-modal-shell" id="chat-modal-shell" data-mobile-view="chat">
         <!-- Mobile Top Feature Switcher Bar (100% Web Feature Parity) -->
-        <div class="chat-mobile-tabs" role="tablist" aria-label="Chat Sections">
-          <div class="chat-mobile-tab-track">
+        <div class="chat-mobile-tabs">
+          <div class="chat-mobile-tab-track" role="tablist" aria-label="Chat Sections">
             <button type="button" class="chat-mobile-tab" data-chat-tab="inbox" role="tab" aria-selected="false">
               <span>Chats</span>
               <span class="chat-mobile-tab-badge" id="chat-mobile-tab-count">(2)</span>
@@ -1131,7 +1131,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label">Academic Year *</label>
-                <select class="form-select-field">
+                <select class="form-select-field" aria-label="Academic Year">
                   <option>1st Year</option>
                   <option>2nd Year</option>
                   <option>3rd Year</option>

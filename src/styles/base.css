@@ -33,8 +33,8 @@ body::-webkit-scrollbar {
   --brunswick-100: #dce6e1;
   --brunswick-50: #f1f5f3;
 
-  /* Single Accent: Campus Emerald */
-  --emerald-500: #059669;
+  /* Single Accent: Campus Emerald (WCAG AA >= 4.5:1 with white text) */
+  --emerald-500: #047857;
   --emerald-600: #047857;
   --emerald-700: #065f46;
   --emerald-800: #064e3b;
@@ -58,7 +58,7 @@ body::-webkit-scrollbar {
   /* Quiet Solid Surfaces */
   --gradient-emerald-brunswick: #0c241d;
   --gradient-dark-monestra: #0b1f19;
-  --gradient-cta: #059669;
+  --gradient-cta: #047857;
   --gradient-polar-surface: #ffffff;
   --gradient-polar-card: #ffffff;
   --gradient-page: #f7f6f2;

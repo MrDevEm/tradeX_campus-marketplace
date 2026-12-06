@@ -16,7 +16,7 @@ export const loginSchema = z.object({
 
 export const verifyEmailSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
-  otp: z.string().min(6, 'OTP must be 6 digits').max(6, 'OTP must be 6 digits'),
+  otp: z.string().regex(/^\d{6}$/, 'OTP must be 6 digits'),
 });
 
 export const resendOtpSchema = z.object({
