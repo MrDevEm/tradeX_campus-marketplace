@@ -2,8 +2,11 @@
   .section-wrap {
     padding: 64px 22px;
   }
+.categories-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
 
-  
 
   .safety-banner-grid {
     padding: 36px 28px;
