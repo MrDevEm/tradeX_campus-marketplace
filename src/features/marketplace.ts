@@ -5,7 +5,7 @@ import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '
 import { escapeHtml } from '../utils/html';
 
 export interface MarketplaceController {
-  openItemDetails: (id: string) => void;
+  
   openCreateListingModal: () => void;
   getListings: () => Listing[];
   getSelectedListing: () => Listing | undefined;
