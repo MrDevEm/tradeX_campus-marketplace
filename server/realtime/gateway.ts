@@ -154,13 +154,17 @@ function handleInboundMessage(ws: WebSocket, msg: InboundMessage): void {
       if (msg.conversationId) {
         const user = socketUsers.get(ws);
         const channelName = `private-chat-${msg.conversationId}`;
-        // Broadcast typing indicator to other users in the conversation
+        if (!user || !socketChannels.get(ws)?.has(channelName)) {
+          sendToSocket(ws, 'auth_error', { message: 'Unauthorized typing event.' });
+          break;
+        }
+        // Broadcast typing indicator to the other participant in the conversation
         broadcastToChannel(
           channelName,
           'typing',
           {
             conversationId: msg.conversationId,
-            sender: user?.fullName || 'Student',
+            sender: user.fullName || 'Student',
             isTyping: Boolean(msg.isTyping),
           },
           ws // Exclude sender
@@ -184,7 +188,7 @@ async function handleSubscribe(ws: WebSocket, channelName: string): Promise<void
 
     if (channelName.startsWith('private-user-')) {
       const targetUserId = channelName.slice('private-user-'.length);
-      if (targetUserId !== user.userId && user.role !== 'ADMIN' && user.role !== 'SUPERADMIN') {
+      if (targetUserId !== user.userId) {
         sendToSocket(ws, 'auth_error', { message: 'Forbidden private user channel subscription.' });
         return;
       }
@@ -195,13 +199,7 @@ async function handleSubscribe(ws: WebSocket, channelName: string): Promise<void
           where: { id: conversationId },
           select: { buyerId: true, sellerId: true },
         });
-        if (
-          conv &&
-          conv.buyerId !== user.userId &&
-          conv.sellerId !== user.userId &&
-          user.role !== 'ADMIN' &&
-          user.role !== 'SUPERADMIN'
-        ) {
+        if (conv && conv.buyerId !== user.userId && conv.sellerId !== user.userId) {
           sendToSocket(ws, 'auth_error', { message: 'Forbidden conversation channel subscription.' });
           return;
         }
