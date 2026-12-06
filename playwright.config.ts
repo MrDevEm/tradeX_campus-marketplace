@@ -1,4 +1,8 @@
+import fs from 'node:fs';
 import { defineConfig, devices } from '@playwright/test';
+
+const chromePath = '/usr/bin/google-chrome';
+const useLocalChrome = !process.env.CI && fs.existsSync(chromePath);
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -10,7 +14,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     headless: true,
     launchOptions: {
-      executablePath: '/usr/bin/google-chrome',
+      ...(useLocalChrome ? { executablePath: chromePath } : {}),
       args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'],
     },
     trace: 'off',
