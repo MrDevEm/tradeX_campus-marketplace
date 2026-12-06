@@ -8,10 +8,7 @@
   }
 
 
-  .safety-banner-grid {
-    padding: 36px 28px;
-    gap: 28px;
-  }
+  
 
   .footer-top-grid {
     grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
