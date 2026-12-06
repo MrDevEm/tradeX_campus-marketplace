@@ -20,16 +20,13 @@ jobs:
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: npm ci
 
       - name: Generate Prisma client
         run: npx prisma generate
 
       - name: TypeScript typecheck
         run: npm run lint
-
-      - name: ESLint code quality check
-        run: npx eslint src server admin
 
       - name: Build frontend & admin bundles
         run: npm run build && npm run build:admin

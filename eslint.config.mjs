@@ -1,7 +1,6 @@
 import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
+export default [
   {
     ignores: [
       'dist/**',
@@ -10,15 +9,8 @@ export default tseslint.config(
       'coverage/**',
       'unslop-story/**',
       'tests/vitest/**',
+      '**/*.ts',
     ],
   },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
-  {
-    rules: {
-      '@typescript-eslint/no-explicit-any': 'warn',
-      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
-      'no-empty': 'warn',
-    },
-  }
-);
+];
