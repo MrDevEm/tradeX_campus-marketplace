@@ -1,6 +1,6 @@
 import { isApiConfigured } from '../config/env';
 import { INITIAL_CONVERSATIONS, LOCAL_CHAT_MEDIA_POOL } from '../data/marketplaceSeed';
-import { messagingService, chatService, CAMPUS_MEETUP_SPOTS } from '../services/api';
+import { authService, messagingService, chatService, CAMPUS_MEETUP_SPOTS } from '../services/api';
 import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listing } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 
@@ -594,8 +594,24 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     chatThread.scrollTop = chatThread.scrollHeight;
   }
 
+  function requireLoggedInForChat() {
+    const user = authService.getCurrentUser();
+    if (!user) {
+      modalDetails?.classList.remove('is-open');
+      document.getElementById('modal-auth')?.classList.add('is-open');
+      return null;
+    }
+    return user;
+  }
+
   function openChatForListing(item: Listing): void {
     if (!item) return;
+    const currentUser = requireLoggedInForChat();
+    if (!currentUser) return;
+    if (item.sellerId && item.sellerId === currentUser.id) {
+      window.alert('You cannot start a buyer chat on your own listing.');
+      return;
+    }
     chatReturnToDetailsId = modalDetails && modalDetails.classList.contains('is-open') ? item.id : null;
     modalDetails?.classList.remove('is-open');
 
@@ -635,6 +651,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function openInboxModal(): void {
+    const currentUser = requireLoggedInForChat();
+    if (!currentUser) return;
     setChatMobileView(window.innerWidth <= 767 ? 'inbox' : 'chat');
     renderConversations();
     renderChatMessages();
@@ -918,7 +936,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   // Global window exposure for triggers
   (window as unknown as { openInboxModal: () => void }).openInboxModal = openInboxModal;
 
-  if (isApiConfigured()) {
+  if (isApiConfigured() && authService.getCurrentUser()) {
     void messagingService
       .fetchConversations()
       .then((remoteConvs) => {

@@ -330,4 +330,88 @@ describe('Security Probes, WebSocket AuthZ, Admin Mutations & Production Middlew
       process.env.NODE_ENV = prevEnv;
     }
   });
+
+  it('Chat Security: only logged-in buyer and seller can access/send/subscribe to a conversation', async () => {
+    // 1. Unauthenticated caller cannot list or create conversations
+    const unauthList = await request(app).get('/api/conversations');
+    expect(unauthList.status).toBe(401);
+
+    const listing = await prisma.listing.create({
+      data: {
+        sellerId: studentAId,
+        title: 'Private Chat Test Book',
+        category: 'Books',
+        type: 'SELL',
+        price: 300,
+        condition: 'GOOD',
+        campusSpot: 'Main Library Plaza',
+        description: 'Testing 2-party chat security',
+      },
+    });
+
+    const unauthCreate = await request(app).post('/api/conversations').send({ listingId: listing.id });
+    expect(unauthCreate.status).toBe(401);
+
+    // 2. Seller cannot initiate a chat on their own listing
+    const selfChat = await request(app)
+      .post('/api/conversations')
+      .set('Authorization', `Bearer ${studentAToken}`)
+      .send({ listingId: listing.id });
+    expect(selfChat.status).toBe(400);
+
+    // 3. Buyer (Student B) initiates conversation with Seller (Student A)
+    const convRes = await request(app)
+      .post('/api/conversations')
+      .set('Authorization', `Bearer ${studentBToken}`)
+      .send({ listingId: listing.id });
+    expect(convRes.status).toBe(201);
+    const convId = convRes.body.data.id;
+
+    // 4. Buyer & Seller can both send and read messages
+    const buyerSend = await request(app)
+      .post(`/api/conversations/${convId}/messages`)
+      .set('Authorization', `Bearer ${studentBToken}`)
+      .send({ text: 'Hi, is this available?' });
+    expect(buyerSend.status).toBe(201);
+
+    const sellerRead = await request(app)
+      .get(`/api/conversations/${convId}/messages`)
+      .set('Authorization', `Bearer ${studentAToken}`);
+    expect(sellerRead.status).toBe(200);
+    expect(sellerRead.body.data.length).toBe(1);
+
+    // 5. Third party (even ADMIN) cannot read, post, or WS-subscribe to the 2-party chat
+    const adminRead = await request(app)
+      .get(`/api/conversations/${convId}/messages`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(adminRead.status).toBe(403);
+
+    const adminPost = await request(app)
+      .post(`/api/conversations/${convId}/messages`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ text: 'Intruder message' });
+    expect(adminPost.status).toBe(403);
+
+    const server = http.createServer(app);
+    initWebSocketServer(server);
+    await new Promise<void>((res) => server.listen(0, '127.0.0.1', res));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+      const events: Array<{ event: string; data: Record<string, unknown> }> = [];
+      await new Promise<void>((resolve, reject) => {
+        ws.on('open', () => {
+          ws.send(JSON.stringify({ type: 'auth', token: adminToken }));
+          ws.send(JSON.stringify({ type: 'subscribe', channel: `private-chat-${convId}` }));
+          setTimeout(resolve, 400);
+        });
+        ws.on('message', (raw) => events.push(JSON.parse(raw.toString())));
+        ws.on('error', reject);
+      });
+      ws.close();
+      expect(events.some((e) => e.event === 'subscribed' && e.data?.channel === `private-chat-${convId}`)).toBe(false);
+    } finally {
+      server.close();
+    }
+  });
 });

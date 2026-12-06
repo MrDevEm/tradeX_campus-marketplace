@@ -40,6 +40,7 @@ export interface Listing {
   condition: string;
   spot: string;
   seller: string;
+  sellerId?: string;
   dept: string;
   desc: string;
   img: string;
