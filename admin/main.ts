@@ -1,5 +1,5 @@
 import '../src/styles/index.css';
-import './admin.css';
+
 
 import { initAdmin } from '../src/features/admin.ts';
 import { authService } from '../src/services/api/auth.service.ts';
