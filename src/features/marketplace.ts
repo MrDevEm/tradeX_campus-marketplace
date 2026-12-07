@@ -20,7 +20,9 @@ interface MarketplaceOptions {
 }
 
 export function initMarketplace(options: MarketplaceOptions): MarketplaceController {
-  let marketplaceListings: Listing[] = INITIAL_MARKETPLACE_LISTINGS.map((item) => ({ ...item }));
+  let marketplaceListings: Listing[] = isApiConfigured()
+    ? []
+    : INITIAL_MARKETPLACE_LISTINGS.map((item) => ({ ...item }));
   let selectedListingForChat: Listing | undefined = marketplaceListings[0];
 
   const catContainer = document.getElementById('categories-grid-container');
@@ -66,14 +68,34 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     renderListings();
   }
 
+  function getCategoryItemCount(catId: string): number {
+    return marketplaceListings.filter((item) => {
+      if (catId === 'Free') return item.type === 'Giveaway' || item.category === 'Free';
+      return item.category === catId;
+    }).length;
+  }
+
+  function updateCategoryCounts(): void {
+    if (!catContainer) return;
+    catContainer.querySelectorAll<HTMLElement>('.category-card').forEach((card) => {
+      const catId = card.getAttribute('data-cat-id');
+      const countEl = card.querySelector<HTMLElement>('.category-count');
+      if (!catId || !countEl) return;
+      const count = getCategoryItemCount(catId);
+      countEl.textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
+    });
+  }
+
   if (catContainer) {
     catContainer.innerHTML = CATEGORIES_DATA.map(
-      (cat, idx) => `
+      (cat, idx) => {
+        const count = getCategoryItemCount(cat.id);
+        return `
       <a href="#marketplace" class="category-card" data-cat-id="${escapeHtml(cat.id)}" style="--cat-index: ${idx};">
         <div class="category-icon" aria-hidden="true">${cat.icon}</div>
         <div class="category-text-wrap">
           <div class="category-name">${escapeHtml(cat.name)}</div>
-          <div class="category-count">${escapeHtml(cat.count)}</div>
+          <div class="category-count">${count} ${count === 1 ? 'item' : 'items'}</div>
         </div>
         <span class="category-explore" aria-hidden="true">
           Browse
@@ -83,7 +105,8 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
           </svg>
         </span>
       </a>
-    `
+    `;
+      }
     ).join('');
 
     if ('IntersectionObserver' in window) {
@@ -160,6 +183,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   }
 
   function renderListings(): void {
+    updateCategoryCounts();
     if (!listingsGrid) return;
 
     const filtered = marketplaceListings.filter((item) => {

@@ -1,6 +1,7 @@
 import '../src/styles/index.css';
 import './admin.css';
 
+import { isApiConfigured } from '../src/config/env.ts';
 import { initAdmin } from '../src/features/admin.ts';
 import { authService } from '../src/services/api/auth.service.ts';
 import { listingsService } from '../src/services/api/listings.service.ts';
@@ -9,7 +10,7 @@ import type { Listing } from '../src/types/marketplace.ts';
 import type { MarketplaceController } from '../src/features/marketplace.ts';
 
 let adminInitialized = false;
-let listingsCache: Listing[] = [...INITIAL_MARKETPLACE_LISTINGS];
+let listingsCache: Listing[] = isApiConfigured() ? [] : [...INITIAL_MARKETPLACE_LISTINGS];
 const subscribers = new Set<() => void>();
 
 function notifySubscribers() {
