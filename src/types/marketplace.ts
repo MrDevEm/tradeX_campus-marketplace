@@ -109,8 +109,9 @@ export interface VerifyEmailPayload {
 }
 
 export interface UploadStudentIdPayload {
-  idDocumentDataUrl: string;
+  idDocumentDataUrl?: string;
   fileName?: string;
+  fullName?: string;
   studentId?: string;
   department?: string;
   academicYear?: string;

@@ -10,7 +10,7 @@ export const verificationController = {
         throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
       }
 
-      const { idDocument, idDocumentDataUrl, studentId, department, academicYear } = req.body;
+      const { idDocument, idDocumentDataUrl, fullName, studentId, department, academicYear } = req.body;
       const documentUrl = idDocument || idDocumentDataUrl;
 
       // Update student profile if metadata provided
@@ -35,15 +35,16 @@ export const verificationController = {
       const verification = await prisma.verificationRequest.create({
         data: {
           userId: req.user.id,
-          idDocumentUrl: documentUrl,
+          idDocumentUrl: documentUrl || 'PROFILE_SUBMITTED',
           status: 'PENDING_APPROVAL',
         },
       });
 
-      // Update user status to PENDING_APPROVAL
+      // Update user profile & status to PENDING_APPROVAL
       await prisma.user.update({
         where: { id: req.user.id },
         data: {
+          ...(fullName ? { fullName } : {}),
           status: 'PENDING_APPROVAL',
           studentIdVerified: false,
           rejectionReason: null,
@@ -58,12 +59,14 @@ export const verificationController = {
           status: 'PENDING_APPROVAL',
           badge: 'Pending Review',
           emailConfirmed: true,
-          idDocumentUploaded: true,
+          idDocumentUploaded: Boolean(documentUrl),
           rejectionReason: null,
           feeTier: '0% Student Tier',
           submittedAt: verification.submittedAt,
           idDocumentUrl: verification.idDocumentUrl,
-          message: 'Student ID uploaded successfully. Awaiting campus admin approval.',
+          message: documentUrl
+            ? 'Student ID uploaded successfully. Awaiting campus admin approval.'
+            : 'Student profile submitted successfully. Awaiting campus admin approval.',
         },
         201
       );

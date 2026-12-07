@@ -82,7 +82,6 @@ export function initAuth(): void {
   const idImageLabel = document.getElementById('id-image-label');
   const btnRemoveIdImage = document.getElementById('btn-remove-id-image');
   const btnSubmitIdUpload = document.getElementById('btn-submit-id-upload') as HTMLButtonElement | null;
-  const btnSkipIdUpload = document.getElementById('btn-skip-id-upload');
   const btnReuploadId = document.getElementById('btn-reupload-id');
 
   // Verification status elements
@@ -90,6 +89,7 @@ export function initAuth(): void {
   const googleBtnWrap = document.getElementById('google-signin-btn-wrap');
   const btnGoogleFallback = document.getElementById('btn-google-fallback') as HTMLButtonElement | null;
   const googleStudentProfileFields = document.getElementById('google-student-profile-fields');
+  const uploadFullNameInput = document.getElementById('upload-full-name') as HTMLInputElement | null;
   const uploadStudentIdInput = document.getElementById('upload-student-id') as HTMLInputElement | null;
   const uploadAcademicYearSelect = document.getElementById('upload-academic-year') as HTMLSelectElement | null;
   const uploadDepartmentInput = document.getElementById('upload-department') as HTMLInputElement | null;
@@ -163,14 +163,25 @@ export function initAuth(): void {
       otpInputs[0]?.focus();
     } else if (tab === 'upload-id') {
       uploadIdScreen.style.display = 'block';
-      authTitle.textContent = 'Upload Student ID Card';
+      authTitle.textContent = 'Complete Student Profile';
       tabVerify.style.background = activeBg;
       tabVerify.style.color = activeColor;
       tabVerify.style.fontWeight = '700';
+      const currentUser = authService.getCurrentUser();
       if (googleStudentProfileFields) {
-        const currentUser = authService.getCurrentUser();
-        const needsProfile = !currentUser?.studentId;
-        googleStudentProfileFields.style.display = needsProfile ? 'block' : 'none';
+        googleStudentProfileFields.style.display = 'block';
+      }
+      if (uploadFullNameInput && currentUser?.fullName && !uploadFullNameInput.value) {
+        uploadFullNameInput.value = currentUser.fullName;
+      }
+      if (uploadDepartmentInput && currentUser?.department && !uploadDepartmentInput.value) {
+        uploadDepartmentInput.value = currentUser.department;
+      }
+      if (uploadStudentIdInput && currentUser?.studentId && !uploadStudentIdInput.value) {
+        uploadStudentIdInput.value = currentUser.studentId;
+      }
+      if (uploadAcademicYearSelect && currentUser?.academicYear) {
+        uploadAcademicYearSelect.value = currentUser.academicYear;
       }
     } else {
       verifyScreen.style.display = 'block';
@@ -640,39 +651,32 @@ export function initAuth(): void {
 
   formUploadId?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!uploadedIdImageDataUrl) {
-      window.alert('Choose a photo of your student ID card before submitting.');
-      return;
-    }
-
-    const needsProfile = googleStudentProfileFields?.style.display !== 'none';
+    const fullName = uploadFullNameInput?.value.trim() ?? '';
     const studentId = uploadStudentIdInput?.value.trim() ?? '';
     const department = uploadDepartmentInput?.value.trim() ?? '';
     const academicYear = uploadAcademicYearSelect?.value ?? '1st Year';
 
-    if (needsProfile && (!studentId || !department)) {
-      window.alert('Enter your Student ID and Department before submitting.');
+    if (!fullName || !department || !academicYear) {
+      window.alert('Enter your Full Name, Academic Year, and Department before submitting.');
       return;
     }
 
     if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = true;
     try {
       await authService.uploadStudentId({
-        idDocumentDataUrl: uploadedIdImageDataUrl,
-        ...(needsProfile ? { studentId, department, academicYear } : {}),
+        fullName,
+        academicYear,
+        department,
+        ...(studentId ? { studentId } : {}),
       });
       setAuthTab('verify');
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Could not upload your student ID photo. Check your connection and try again.';
+        err instanceof Error ? err.message : 'Could not submit your student profile. Check your connection and try again.';
       window.alert(message);
     } finally {
       if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = false;
     }
-  });
-
-  btnSkipIdUpload?.addEventListener('click', () => {
-    setAuthTab('verify');
   });
 
   btnReuploadId?.addEventListener('click', () => {
