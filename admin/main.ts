@@ -55,7 +55,7 @@ const standaloneMarketplaceCtrl: MarketplaceController = {
 async function syncLiveListings() {
   try {
     const liveListings = await listingsService.fetchListings();
-    if (liveListings && liveListings.length > 0) {
+    if (liveListings) {
       listingsCache = liveListings;
       notifySubscribers();
     }

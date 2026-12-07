@@ -24,4 +24,22 @@ export const listingsService = {
       body: { saved },
     });
   },
+
+  async updateListing(
+    listingId: string,
+    payload: { title?: string; price?: number; status?: string; sold?: boolean }
+  ): Promise<Listing | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest<Listing>(API_ENDPOINTS.listings.detail(listingId), {
+      method: 'PATCH',
+      body: payload,
+    });
+  },
+
+  async deleteListing(listingId: string): Promise<{ id: string; status: string } | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest<{ id: string; status: string }>(API_ENDPOINTS.listings.detail(listingId), {
+      method: 'DELETE',
+    });
+  },
 };
