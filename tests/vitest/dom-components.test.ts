@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { within, fireEvent } from '@testing-library/dom';
 import fs from 'node:fs';
 import path from 'node:path';
+
+vi.mock('../../src/config/env.ts', () => ({
+  ENV: { apiBaseUrl: '', requestTimeoutMs: 60000 },
+  isApiConfigured: () => false,
+}));
+
 import { initMarketplace } from '../../src/features/marketplace.ts';
 
 function loadBodyFromHtml(relativeHtmlPath: string) {
