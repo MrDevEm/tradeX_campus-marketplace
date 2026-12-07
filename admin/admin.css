@@ -4,26 +4,27 @@
    ========================================================================== */
 
 :root {
-  --studio-ground: #F6F3EC;
-  --studio-surface: #FBF9F5;
-  --studio-surface-subtle: #F3EFE6;
-  --studio-dock: #0C231D;
-  --studio-dock-active: #163B31;
-  --studio-dock-text: #D7EBE4;
-  --studio-dock-muted: #93B8AC;
+  --studio-ground: #090D16;
+  --studio-surface: #131B2E;
+  --studio-surface-subtle: #18223A;
+  --studio-dock: #0D1322;
+  --studio-dock-active: #1E293B;
+  --studio-dock-text: #F8FAFC;
+  --studio-dock-muted: #94A3B8;
 
-  --studio-ink: #1C1917;
-  --studio-ink-muted: #57534E;
-  --studio-border: #D6CFC2;
-  --studio-border-strong: #C2B8A6;
+  --studio-ink: #F8FAFC;
+  --studio-ink-muted: #94A3B8;
+  --studio-border: #1E293B;
+  --studio-border-strong: #334155;
 
   --studio-emerald: #047857;
-  --studio-emerald-hover: #065F46;
-  --studio-emerald-soft: #D1FAE5;
-  --studio-amber: #D97706;
-  --studio-amber-soft: #FEF3C7;
-  --studio-rose: #E11D48;
-  --studio-rose-soft: #FFE4E6;
+  --studio-emerald-hover: #059669;
+  --studio-emerald-text: #34D399;
+  --studio-emerald-soft: rgba(16, 185, 129, 0.16);
+  --studio-amber: #FBBF24;
+  --studio-amber-soft: rgba(245, 158, 11, 0.16);
+  --studio-rose: #FB7185;
+  --studio-rose-soft: rgba(244, 63, 94, 0.18);
 
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
@@ -99,7 +100,7 @@ body.is-authenticated .admin-auth-overlay {
   padding: 10px 12px;
   border-radius: 10px;
   background: var(--studio-rose-soft);
-  color: #9F1239;
+  color: #FDA4AF;
   font-size: 13px;
   font-weight: 600;
 }
@@ -470,7 +471,7 @@ body.is-authenticated .admin-dashboard-container {
   color: var(--studio-ink);
 }
 .bento-kpi-val.is-amber { color: var(--studio-amber); }
-.bento-kpi-val.is-emerald { color: var(--studio-emerald); }
+.bento-kpi-val.is-emerald { color: var(--studio-emerald-text); }
 .bento-kpi-foot { font-size: 12px; color: var(--studio-ink-muted); margin-top: 4px; }
 
 .bento-triage-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 18px; }
@@ -498,8 +499,8 @@ body.is-authenticated .admin-dashboard-container {
   border: 1px solid var(--studio-border);
   color: var(--studio-ink-muted);
 }
-.bento-pill.is-amber { background: var(--studio-amber-soft); border-color: #FDE68A; color: #B45309; }
-.bento-pill.is-rose { background: var(--studio-rose-soft); border-color: #FECDD3; color: #BE123C; }
+.bento-pill.is-amber { background: var(--studio-amber-soft); border-color: rgba(245, 158, 11, 0.35); color: #FCD34D; }
+.bento-pill.is-rose { background: var(--studio-rose-soft); border-color: rgba(244, 63, 94, 0.35); color: #FDA4AF; }
 
 /* Buttons */
 .btn-bento-primary, .btn-admin-cta-primary {
@@ -545,7 +546,7 @@ body.is-authenticated .admin-dashboard-container {
 .btn-bento-link {
   border: none;
   background: transparent;
-  color: var(--studio-emerald);
+  color: var(--studio-emerald-text);
   font-family: var(--font-sans);
   font-size: 12.5px;
   font-weight: 700;
@@ -593,16 +594,16 @@ body.is-authenticated .admin-dashboard-container {
 }
 
 .bento-card-teal {
-  background: #134E4A;
-  border-color: #115E59;
+  background: #064E3B;
+  border-color: #047857;
   color: #ECFDF5;
 }
 .bento-card-teal .bento-card-title { color: #FFFFFF; }
 .bento-card-teal .bento-card-sub,
-.bento-card-teal .btn-bento-link { color: #99F6E4; }
+.bento-card-teal .btn-bento-link { color: #6EE7B7; }
 .bento-card-teal .bento-banner-snapshot {
-  background: #0F3D3A;
-  border-color: #1D635D;
+  background: #053D2E;
+  border-color: #047857;
   color: #ECFDF5;
 }
 
@@ -623,7 +624,7 @@ body.is-authenticated .admin-dashboard-container {
 }
 .bento-table td {
   padding: 13px 14px;
-  border-bottom: 1px solid #EFECE3;
+  border-bottom: 1px solid var(--studio-border);
   vertical-align: middle;
 }
 .bento-table tbody tr:hover { background: var(--studio-surface-subtle); }
@@ -652,9 +653,9 @@ body.is-authenticated .admin-dashboard-container {
   background: var(--studio-surface-subtle);
   color: var(--studio-ink-muted);
 }
-.admin-status-pill.is-approved, .admin-status-pill.is-active { background: var(--studio-emerald-soft); color: #065F46; }
-.admin-status-pill.is-pending { background: var(--studio-amber-soft); color: #92400E; }
-.admin-status-pill.is-suspended, .admin-status-pill.is-rejected, .admin-status-pill.is-sold { background: var(--studio-rose-soft); color: #9F1239; }
+.admin-status-pill.is-approved, .admin-status-pill.is-active { background: var(--studio-emerald-soft); color: #34D399; }
+.admin-status-pill.is-pending { background: var(--studio-amber-soft); color: #FCD34D; }
+.admin-status-pill.is-suspended, .admin-status-pill.is-rejected, .admin-status-pill.is-sold { background: var(--studio-rose-soft); color: #FDA4AF; }
 
 /* Subpanel & Forms */
 .bento-subpanel {
@@ -765,7 +766,7 @@ body.is-authenticated .admin-dashboard-container {
   padding: 5px 12px;
   border-radius: 999px;
   background: var(--studio-emerald-soft);
-  color: #065F46;
+  color: #34D399;
   font-size: 12px;
   font-weight: 700;
   margin-bottom: 14px;
@@ -773,7 +774,7 @@ body.is-authenticated .admin-dashboard-container {
 .bento-preview-h1 { margin: 0 0 10px; font-size: 26px; font-weight: 800; line-height: 1.15; }
 .bento-preview-sub { margin: 0; font-size: 14px; color: var(--studio-ink-muted); line-height: 1.5; }
 
-.admin-form-alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--studio-emerald-soft); color: #065F46; }
+.admin-form-alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--studio-emerald-soft); color: #34D399; }
 
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS
