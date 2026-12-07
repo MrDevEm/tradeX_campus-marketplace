@@ -7,6 +7,8 @@ export const API_ENDPOINTS = {
   auth: {
     login: '/auth/login',
     register: '/auth/register',
+    googleConfig: '/auth/google/config',
+    googleLogin: '/auth/google',
     verifyEmail: '/auth/verify-email',
     resendOtp: '/auth/resend-otp',
     uploadStudentId: '/verification/upload-id',

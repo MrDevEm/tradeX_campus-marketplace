@@ -1,5 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
+import { OAuth2Client } from 'google-auth-library';
+import { ENV } from '../config/env.ts';
 import { hashPassword, verifyPassword, isArgon2Hash } from '../services/password.service.ts';
 import {
   signAccessToken,
@@ -196,6 +198,14 @@ export const authController = {
         throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
       }
 
+      if (!user.passwordHash) {
+        throw new AppError(
+          'This account uses Google Sign-In. Please click Continue with Google.',
+          401,
+          'GOOGLE_AUTH_ONLY'
+        );
+      }
+
       const isMatch = await verifyPassword(password, user.passwordHash);
       if (!isMatch) {
         throw new AppError('Invalid email or password.', 401, 'INVALID_CREDENTIALS');
@@ -386,6 +396,135 @@ export const authController = {
       const user = req.user as AuthenticatedUser;
       const authUser = formatAuthUser(user);
       return sendSuccess(res, { user: authUser }, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getGoogleConfig(_req: Request, res: Response) {
+    const clientId = (process.env.GOOGLE_CLIENT_ID || ENV.GOOGLE_CLIENT_ID || '').trim();
+    return sendSuccess(res, {
+      enabled: clientId.length > 0,
+      clientId: clientId || null,
+      allowedDomains: ['gmail.com', 'googlemail.com'],
+    }, 200);
+  },
+
+  async googleAuth(req: Request, res: Response, next: NextFunction) {
+    try {
+      const clientId = (process.env.GOOGLE_CLIENT_ID || ENV.GOOGLE_CLIENT_ID || '').trim();
+      if (!clientId) {
+        throw new AppError(
+          'Google Sign-In is not configured on the server yet (missing GOOGLE_CLIENT_ID).',
+          503,
+          'GOOGLE_AUTH_NOT_CONFIGURED'
+        );
+      }
+
+      const { idToken } = req.body as { idToken: string };
+      const oauthClient = new OAuth2Client(clientId);
+
+      let payload;
+      try {
+        const ticket = await oauthClient.verifyIdToken({
+          idToken,
+          audience: clientId,
+        });
+        payload = ticket.getPayload();
+      } catch {
+        throw new AppError('Invalid or expired Google Sign-In token.', 401, 'INVALID_GOOGLE_TOKEN');
+      }
+
+      if (!payload || !payload.email || !payload.sub) {
+        throw new AppError('Google token is missing required account claims.', 401, 'INVALID_GOOGLE_TOKEN');
+      }
+
+      if (!payload.email_verified) {
+        throw new AppError('Please verify your email address with Google first.', 403, 'EMAIL_NOT_VERIFIED');
+      }
+
+      const normalizedEmail = payload.email.trim().toLowerCase();
+      if (!normalizedEmail.endsWith('@gmail.com') && !normalizedEmail.endsWith('@googlemail.com')) {
+        throw new AppError(
+          'Only Gmail accounts (@gmail.com) are allowed for Google Sign-In.',
+          403,
+          'GMAIL_ONLY'
+        );
+      }
+
+      let user = await prisma.user.findFirst({
+        where: {
+          OR: [{ googleId: payload.sub }, { email: normalizedEmail }],
+        },
+        include: {
+          studentProfile: true,
+          verificationRequests: {
+            orderBy: { submittedAt: 'desc' },
+            take: 5,
+          },
+        },
+      });
+
+      if (user) {
+        if (user.status === UserStatus.SUSPENDED) {
+          throw new AppError(
+            'Your account has been suspended by campus moderators.',
+            403,
+            'ACCOUNT_SUSPENDED'
+          );
+        }
+
+        const nextStatus =
+          user.status === UserStatus.PENDING_EMAIL_VERIFICATION
+            ? UserStatus.PENDING_UPLOAD
+            : user.status;
+
+        if (!user.googleId || !user.emailVerified || nextStatus !== user.status) {
+          user = await prisma.user.update({
+            where: { id: user.id },
+            data: {
+              googleId: payload.sub,
+              emailVerified: true,
+              status: nextStatus,
+              authProvider: user.passwordHash ? 'LOCAL_AND_GOOGLE' : 'GOOGLE',
+            },
+            include: {
+              studentProfile: true,
+              verificationRequests: {
+                orderBy: { submittedAt: 'desc' },
+                take: 5,
+              },
+            },
+          });
+        }
+      } else {
+        user = await prisma.user.create({
+          data: {
+            email: normalizedEmail,
+            fullName: (payload.name || normalizedEmail.split('@')[0]).trim(),
+            passwordHash: null,
+            googleId: payload.sub,
+            authProvider: 'GOOGLE',
+            emailVerified: true,
+            studentIdVerified: false,
+            role: UserRole.STUDENT,
+            status: UserStatus.PENDING_UPLOAD,
+          },
+          include: {
+            studentProfile: true,
+            verificationRequests: {
+              orderBy: { submittedAt: 'desc' },
+              take: 5,
+            },
+          },
+        });
+      }
+
+      const accessToken = signAccessToken(user);
+      const refreshToken = await createRefreshToken(user.id);
+      const authUser = formatAuthUser(user);
+
+      return sendSuccess(res, { token: accessToken, accessToken, refreshToken, user: authUser }, 200);
     } catch (err) {
       next(err);
     }

@@ -2,6 +2,52 @@ import { isApiConfigured } from '../config/env';
 import { authService } from '../services/api';
 import type { AuthTab, AuthUser, UserStatus } from '../types/marketplace';
 
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+interface GoogleAccountsWindow extends Window {
+  google?: {
+    accounts?: {
+      id?: {
+        initialize: (config: {
+          client_id: string;
+          callback: (response: GoogleCredentialResponse) => void;
+        }) => void;
+        renderButton: (
+          parent: HTMLElement,
+          options: Record<string, string | number>,
+        ) => void;
+        prompt: () => void;
+      };
+    };
+  };
+}
+
+let googleGsiPromise: Promise<boolean> | null = null;
+function loadGoogleGsiScript(): Promise<boolean> {
+  if ((window as GoogleAccountsWindow).google?.accounts?.id) {
+    return Promise.resolve(true);
+  }
+  if (googleGsiPromise) return googleGsiPromise;
+  googleGsiPromise = new Promise<boolean>((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[src="https://accounts.google.com/gsi/client"]');
+    if (existing) {
+      existing.addEventListener('load', () => resolve(true), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  });
+  return googleGsiPromise;
+}
+
 export function initAuth(): void {
   const modalAuth = document.getElementById('modal-auth');
   const btnLogin = document.getElementById('btn-login');
@@ -40,6 +86,14 @@ export function initAuth(): void {
   const btnReuploadId = document.getElementById('btn-reupload-id');
 
   // Verification status elements
+  const googleAuthSection = document.getElementById('google-auth-section');
+  const googleBtnWrap = document.getElementById('google-signin-btn-wrap');
+  const btnGoogleFallback = document.getElementById('btn-google-fallback') as HTMLButtonElement | null;
+  const googleStudentProfileFields = document.getElementById('google-student-profile-fields');
+  const uploadStudentIdInput = document.getElementById('upload-student-id') as HTMLInputElement | null;
+  const uploadAcademicYearSelect = document.getElementById('upload-academic-year') as HTMLSelectElement | null;
+  const uploadDepartmentInput = document.getElementById('upload-department') as HTMLInputElement | null;
+
   const verifyStatusIconWrap = document.getElementById('verify-status-icon-wrap');
   const verifyStatusHeading = document.getElementById('verify-status-heading');
   const verifyStatusDesc = document.getElementById('verify-status-desc');
@@ -83,6 +137,10 @@ export function initAuth(): void {
     hideAll();
     resetTabs();
 
+    if (googleAuthSection) {
+      googleAuthSection.style.display = tab === 'login' || tab === 'register' ? 'block' : 'none';
+    }
+
     if (tab === 'login') {
       formLogin.style.display = 'block';
       authTitle.textContent = 'Student Sign In';
@@ -109,6 +167,11 @@ export function initAuth(): void {
       tabVerify.style.background = activeBg;
       tabVerify.style.color = activeColor;
       tabVerify.style.fontWeight = '700';
+      if (googleStudentProfileFields) {
+        const currentUser = authService.getCurrentUser();
+        const needsProfile = !currentUser?.studentId;
+        googleStudentProfileFields.style.display = needsProfile ? 'block' : 'none';
+      }
     } else {
       verifyScreen.style.display = 'block';
       authTitle.textContent = 'Identity Verification Status';
@@ -373,6 +436,99 @@ export function initAuth(): void {
   tabVerify?.addEventListener('click', () => setAuthTab('verify'));
   document.getElementById('link-goto-register')?.addEventListener('click', () => setAuthTab('register'));
 
+  function handlePostAuthNavigation(user: AuthUser | null | undefined): void {
+    if (user?.status === 'PENDING_UPLOAD') {
+      setAuthTab('upload-id');
+      modalAuth?.classList.add('is-open');
+      return;
+    }
+    if (user?.status === 'PENDING_APPROVAL' || user?.status === 'REJECTED') {
+      setAuthTab('verify');
+      modalAuth?.classList.add('is-open');
+      return;
+    }
+    modalAuth?.classList.remove('is-open');
+    const name = user?.fullName || 'Student';
+    window.alert(`Welcome back, ${name}! You are signed in.`);
+  }
+
+  let googleClientIdConfigured = '';
+
+  async function initGoogleSignIn(): Promise<void> {
+    if (!googleAuthSection || !googleBtnWrap) return;
+    const envClientId = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_GOOGLE_CLIENT_ID || '').trim();
+    let clientId = envClientId;
+
+    if (!clientId && isApiConfigured()) {
+      try {
+        const config = await authService.getGoogleConfig();
+        if (config.enabled && config.clientId) {
+          clientId = config.clientId;
+        }
+      } catch {
+        // Keep fallback button if config endpoint is unavailable.
+      }
+    }
+
+    if (!clientId) {
+      googleBtnWrap.style.display = 'none';
+      if (btnGoogleFallback) btnGoogleFallback.style.display = 'flex';
+      return;
+    }
+
+    googleClientIdConfigured = clientId;
+    const loaded = await loadGoogleGsiScript();
+    const gsiId = (window as GoogleAccountsWindow).google?.accounts?.id;
+    if (!loaded || !gsiId) {
+      googleBtnWrap.style.display = 'none';
+      if (btnGoogleFallback) btnGoogleFallback.style.display = 'flex';
+      return;
+    }
+
+    gsiId.initialize({
+      client_id: clientId,
+      callback: async (response) => {
+        if (!response?.credential) {
+          window.alert('Google sign-in did not return a credential. Please try again.');
+          return;
+        }
+        try {
+          const session = await authService.loginWithGoogle(response.credential);
+          handlePostAuthNavigation(session?.user);
+        } catch (err) {
+          const message =
+            err instanceof Error
+              ? err.message
+              : 'Google sign-in failed. Only verified @gmail.com accounts are allowed.';
+          window.alert(message);
+        }
+      },
+    });
+
+    googleBtnWrap.innerHTML = '';
+    googleBtnWrap.style.display = 'flex';
+    gsiId.renderButton(googleBtnWrap, {
+      theme: 'outline',
+      size: 'large',
+      width: 420,
+      text: 'continue_with',
+      shape: 'rectangular',
+    });
+    if (btnGoogleFallback) {
+      btnGoogleFallback.style.display = 'none';
+    }
+  }
+
+  btnGoogleFallback?.addEventListener('click', () => {
+    if (!googleClientIdConfigured) {
+      window.alert('Google Sign-In is not configured yet. Ask the admin to set GOOGLE_CLIENT_ID on the server.');
+      return;
+    }
+    (window as GoogleAccountsWindow).google?.accounts?.id?.prompt();
+  });
+
+  void initGoogleSignIn();
+
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const emailInput = formLogin.querySelector<HTMLInputElement>('input[type="email"]');
@@ -385,9 +541,7 @@ export function initAuth(): void {
         email: emailInput?.value.trim() ?? '',
         password: passwordInput?.value ?? '',
       });
-      modalAuth?.classList.remove('is-open');
-      const name = session?.user?.fullName || 'Student';
-      window.alert(`Welcome back, ${name}! You are signed in.`);
+      handlePostAuthNavigation(session?.user);
     } catch (err) {
       const message =
         err instanceof Error
@@ -491,10 +645,21 @@ export function initAuth(): void {
       return;
     }
 
+    const needsProfile = googleStudentProfileFields?.style.display !== 'none';
+    const studentId = uploadStudentIdInput?.value.trim() ?? '';
+    const department = uploadDepartmentInput?.value.trim() ?? '';
+    const academicYear = uploadAcademicYearSelect?.value ?? '1st Year';
+
+    if (needsProfile && (!studentId || !department)) {
+      window.alert('Enter your Student ID and Department before submitting.');
+      return;
+    }
+
     if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = true;
     try {
       await authService.uploadStudentId({
         idDocumentDataUrl: uploadedIdImageDataUrl,
+        ...(needsProfile ? { studentId, department, academicYear } : {}),
       });
       setAuthTab('verify');
     } catch (err) {

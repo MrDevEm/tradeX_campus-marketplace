@@ -111,6 +111,15 @@ export interface VerifyEmailPayload {
 export interface UploadStudentIdPayload {
   idDocumentDataUrl: string;
   fileName?: string;
+  studentId?: string;
+  department?: string;
+  academicYear?: string;
+}
+
+export interface GoogleConfigResponse {
+  enabled: boolean;
+  clientId: string | null;
+  allowedDomains: string[];
 }
 
 export interface AuthUser {

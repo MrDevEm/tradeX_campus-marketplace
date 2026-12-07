@@ -2,6 +2,7 @@ import { isApiConfigured } from '../../config/env.ts';
 import type {
   AuthSession,
   AuthUser,
+  GoogleConfigResponse,
   LoginPayload,
   RegisterPayload,
   UploadStudentIdPayload,
@@ -71,6 +72,32 @@ export const authService = {
     const session = await apiRequest<AuthSession>(API_ENDPOINTS.auth.login, {
       method: 'POST',
       body: payload,
+    });
+    if (session?.token) {
+      setStoredAuthToken(session.token);
+    }
+    if (session?.user) {
+      setStoredAuthUser(session.user);
+      notifyAuthListeners(session.user);
+    }
+    return session;
+  },
+
+  async getGoogleConfig(): Promise<GoogleConfigResponse> {
+    if (!isApiConfigured()) {
+      return { enabled: false, clientId: null, allowedDomains: ['gmail.com', 'googlemail.com'] };
+    }
+    return apiRequest<GoogleConfigResponse>(API_ENDPOINTS.auth.googleConfig);
+  },
+
+  async loginWithGoogle(idToken: string): Promise<AuthSession | null> {
+    if (!isApiConfigured()) {
+      throw new Error('Backend API is not configured for Google Sign-In.');
+    }
+
+    const session = await apiRequest<AuthSession>(API_ENDPOINTS.auth.googleLogin, {
+      method: 'POST',
+      body: { idToken },
     });
     if (session?.token) {
       setStoredAuthToken(session.token);
@@ -174,9 +201,9 @@ export const authService = {
         id: current?.id || 'u-demo-1',
         fullName: current?.fullName || 'Sara Bekele',
         email: current?.email || 'sara.b@campus.edu',
-        studentId: current?.studentId || 'UGR/1402/14',
-        department: current?.department || 'Software Engineering',
-        academicYear: current?.academicYear || '3rd Year',
+        studentId: payload.studentId || current?.studentId || 'UGR/1402/14',
+        department: payload.department || current?.department || 'Software Engineering',
+        academicYear: payload.academicYear || current?.academicYear || '3rd Year',
         verified: false,
         status: 'PENDING_APPROVAL',
         role: 'STUDENT',
@@ -197,6 +224,9 @@ export const authService = {
       idDocument: payload.idDocumentDataUrl,
       idDocumentDataUrl: payload.idDocumentDataUrl,
       fileName: payload.fileName,
+      ...(payload.studentId ? { studentId: payload.studentId } : {}),
+      ...(payload.department ? { department: payload.department } : {}),
+      ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
     };
     const status = await apiRequest<VerificationStatus>(API_ENDPOINTS.auth.uploadStudentId, {
       method: 'POST',
@@ -206,6 +236,9 @@ export const authService = {
     if (current) {
       const updatedUser: AuthUser = {
         ...current,
+        ...(payload.studentId ? { studentId: payload.studentId } : {}),
+        ...(payload.department ? { department: payload.department } : {}),
+        ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
         status: status?.status || 'PENDING_APPROVAL',
         idDocumentUploaded: true,
       };
