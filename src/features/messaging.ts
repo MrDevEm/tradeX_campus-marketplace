@@ -800,7 +800,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   document.getElementById('btn-chat-flag')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-report-chat')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-chat-trust')?.addEventListener('click', () => {
-    showChatToast('Verified University Student (.edu ID confirmed)');
+    showChatToast('Verified Campus Student');
   });
 
   document.getElementById('btn-chat-strip-view')?.addEventListener('click', (e) => {

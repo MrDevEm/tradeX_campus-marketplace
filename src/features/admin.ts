@@ -888,7 +888,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Approved student ID for ${item.studentName}. They now have full marketplace access.`);
+      window.alert(`Approved student account for ${item.studentName}. They now have full marketplace access.`);
     } catch (err) {
       console.error('[Admin] Failed to approve verification:', err);
       window.alert('Could not approve this verification. Check your connection and try again.');
@@ -908,7 +908,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Rejected student ID for ${item.studentName}. They have been notified to upload a new photo.`);
+      window.alert(`Rejected student account for ${item.studentName}. They have been notified.`);
     } catch (err) {
       console.error('[Admin] Failed to reject verification:', err);
       window.alert('Could not reject this verification. Check your connection and try again.');
