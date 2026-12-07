@@ -504,7 +504,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     void listingsService
       .fetchListings()
       .then((remoteListings) => {
-        if (remoteListings && remoteListings.length > 0) {
+        if (remoteListings) {
           marketplaceListings = remoteListings;
           selectedListingForChat = marketplaceListings[0];
           renderListings();

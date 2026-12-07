@@ -1,4 +1,5 @@
-import { adminService, authService } from '../services/api';
+import { isApiConfigured } from '../config/env';
+import { adminService, authService, listingsService } from '../services/api';
 import type {
   AdminStudent,
   AdminSummary,
@@ -663,7 +664,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     productFilterStatus?.addEventListener('change', () => renderProductsTable());
 
     // Table Actions Delegation
-    productsTbody?.addEventListener('click', (e) => {
+    productsTbody?.addEventListener('click', async (e) => {
       const target = e.target as HTMLElement | null;
       const btn = target?.closest<HTMLButtonElement>('.btn-table-action');
       if (!btn) return;
@@ -674,19 +675,35 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
       if (action === 'delete-product') {
         if (confirm('Remove this product from the campus marketplace? Students will no longer see it.')) {
-          marketplaceCtrl?.deleteListing(prodId);
-          alert('Product removed from the campus marketplace.');
-          updateSummaryCounts();
-          renderOverview();
-          renderProductsTable();
+          try {
+            if (isApiConfigured()) {
+              await listingsService.deleteListing(prodId);
+            }
+            marketplaceCtrl?.deleteListing(prodId);
+            alert('Product removed from the campus marketplace.');
+            updateSummaryCounts();
+            renderOverview();
+            renderProductsTable();
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Failed to delete product from server.';
+            alert(msg);
+          }
         }
       } else if (action === 'toggle-sold') {
         const allListings = marketplaceCtrl?.getListings() ?? [];
         const item = allListings.find((l) => l.id === prodId);
         if (item) {
           const nextSold = !item.sold;
-          marketplaceCtrl?.updateListing(prodId, { sold: nextSold });
-          renderProductsTable();
+          try {
+            if (isApiConfigured()) {
+              await listingsService.updateListing(prodId, { status: nextSold ? 'SOLD' : 'ACTIVE' });
+            }
+            marketplaceCtrl?.updateListing(prodId, { sold: nextSold });
+            renderProductsTable();
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Failed to update product status.';
+            alert(msg);
+          }
         }
       }
     });

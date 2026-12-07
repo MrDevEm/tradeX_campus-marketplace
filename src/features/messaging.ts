@@ -1,5 +1,5 @@
 import { isApiConfigured } from '../config/env';
-import { INITIAL_CONVERSATIONS, LOCAL_CHAT_MEDIA_POOL } from '../data/marketplaceSeed';
+import { INITIAL_CONVERSATIONS } from '../data/marketplaceSeed';
 import { authService, messagingService, chatService, CAMPUS_MEETUP_SPOTS } from '../services/api';
 import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listing } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
@@ -55,11 +55,13 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const chatTypingIndicator = document.getElementById('chat-typing-indicator');
   const chatTypingName = document.getElementById('chat-typing-name');
 
-  let activeConversations: Conversation[] = INITIAL_CONVERSATIONS.map((c) => ({
-    ...c,
-    sharedMedia: [...c.sharedMedia],
-    messages: c.messages.map((m) => ({ ...m })),
-  }));
+  let activeConversations: Conversation[] = isApiConfigured()
+    ? []
+    : INITIAL_CONVERSATIONS.map((c) => ({
+        ...c,
+        sharedMedia: [...c.sharedMedia],
+        messages: c.messages.map((m) => ({ ...m })),
+      }));
 
   let currentConv: Conversation | null = activeConversations[0] || null;
   let showAllMediaFlag = false;
@@ -434,39 +436,54 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     const pinBtn = document.getElementById('btn-chat-pin');
     pinBtn?.classList.toggle('is-active', Boolean(currentConv.pinned));
 
-    const mediaItems =
-      currentConv.sharedMedia && currentConv.sharedMedia.length
-        ? currentConv.sharedMedia
-        : [currentConv.img || LOCAL_CHAT_MEDIA_POOL[0], ...LOCAL_CHAT_MEDIA_POOL.slice(0, 5)];
+    const mediaItems = currentConv.sharedMedia && currentConv.sharedMedia.length ? currentConv.sharedMedia : [];
 
     if (chatSharedMediaGrid) {
-      const displayMedia = showAllMediaFlag ? mediaItems : mediaItems.slice(0, 6);
-      chatSharedMediaGrid.innerHTML = displayMedia
-        .map(
-          (src, idx) => `
+      if (mediaItems.length === 0) {
+        chatSharedMediaGrid.innerHTML =
+          '<p style="grid-column: 1 / -1; font-size: 12px; color: var(--brand-muted); margin: 0;">No shared photos yet</p>';
+      } else {
+        const displayMedia = showAllMediaFlag ? mediaItems : mediaItems.slice(0, 6);
+        chatSharedMediaGrid.innerHTML = displayMedia
+          .map(
+            (src, idx) => `
         <button type="button" class="chat-media-tile" data-media-src="${escapeHtml(src)}" aria-label="View shared photo ${idx + 1}">
           <img src="${escapeHtml(src)}" alt="Shared media ${idx + 1}" loading="lazy" onerror="this.src='/images/products/laptop.jpg'" />
         </button>
       `
-        )
-        .join('');
+          )
+          .join('');
 
-      chatSharedMediaGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          openChatLightbox(btn.getAttribute('data-media-src'));
+        chatSharedMediaGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openChatLightbox(btn.getAttribute('data-media-src'));
+          });
         });
-      });
+      }
     }
 
     if (btnViewAllMedia) {
+      btnViewAllMedia.style.display = mediaItems.length > 6 ? 'inline-block' : 'none';
       btnViewAllMedia.textContent = showAllMediaFlag ? 'Show Less' : `View All (${mediaItems.length})`;
     }
 
     if (chatSharedPostGrid) {
-      const posts = options.getListings().slice(0, 6);
-      chatSharedPostGrid.innerHTML = posts
-        .map(
-          (post) => `
+      const relatedListing = currentConv.listingId
+        ? options.getListings().find((l) => l.id === currentConv!.listingId)
+        : undefined;
+      const posts = relatedListing
+        ? [relatedListing]
+        : currentConv.listingId && currentConv.img
+          ? [{ id: currentConv.listingId, title: currentConv.item || 'Listing', img: currentConv.img }]
+          : [];
+
+      if (posts.length === 0) {
+        chatSharedPostGrid.innerHTML =
+          '<p style="grid-column: 1 / -1; font-size: 12px; color: var(--brand-muted); margin: 0;">No shared post yet</p>';
+      } else {
+        chatSharedPostGrid.innerHTML = posts
+          .map(
+            (post) => `
         <button type="button" class="chat-media-tile" data-post-id="${escapeHtml(post.id)}" title="${escapeHtml(post.title)}" aria-label="Open listing ${escapeHtml(post.title)}">
           <img src="${escapeHtml(post.img)}" alt="${escapeHtml(post.title)}" loading="lazy" onerror="this.src='/images/products/book.png'" />
           <span class="chat-post-mini-badge" aria-hidden="true">
@@ -474,19 +491,20 @@ export function initMessaging(options: MessagingOptions): MessagingController {
           </span>
         </button>
       `
-        )
-        .join('');
+          )
+          .join('');
 
-      chatSharedPostGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const pid = btn.getAttribute('data-post-id');
-          const targetItem = options.getListings().find((l) => l.id === pid);
-          if (targetItem) {
-            closeChatModal();
-            options.openItemDetails(targetItem.id);
-          }
+        chatSharedPostGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-post-id');
+            const targetItem = options.getListings().find((l) => l.id === pid);
+            if (targetItem) {
+              closeChatModal();
+              options.openItemDetails(targetItem.id);
+            }
+          });
         });
-      });
+      }
     }
   }
 
@@ -629,7 +647,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
         img: item.img,
         pinned: false,
         lastTime: nowStr,
-        sharedMedia: [item.img, ...LOCAL_CHAT_MEDIA_POOL.slice(0, 5)],
+        sharedMedia: [],
         messages: [
           {
             id: 'm-' + Date.now(),
@@ -936,7 +954,16 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   // Global window exposure for triggers
   (window as unknown as { openInboxModal: () => void }).openInboxModal = openInboxModal;
 
-  if (isApiConfigured() && authService.getCurrentUser()) {
+  const refreshRemoteConversations = () => {
+    if (!isApiConfigured()) return;
+    if (!authService.getCurrentUser()) {
+      activeConversations = [];
+      currentConv = null;
+      renderConversations();
+      renderChatMessages();
+      renderChatInfoPanel();
+      return;
+    }
     void messagingService
       .fetchConversations()
       .then((remoteConvs) => {
@@ -949,7 +976,12 @@ export function initMessaging(options: MessagingOptions): MessagingController {
         }
       })
       .catch(() => {});
-  }
+  };
+
+  refreshRemoteConversations();
+  authService.subscribe(() => {
+    refreshRemoteConversations();
+  });
 
   return {
     openChatForListing,
