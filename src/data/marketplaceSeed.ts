@@ -19,7 +19,6 @@ export const CATEGORIES_DATA: CategoryItem[] = [
   {
     id: 'Electronics',
     name: 'Electronics',
-    count: '48 items',
     icon: `
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect class="cat-duotone" x="4.5" y="6.5" width="19" height="12.5" rx="2.4" />
@@ -36,7 +35,6 @@ export const CATEGORIES_DATA: CategoryItem[] = [
   {
     id: 'Books',
     name: 'Books & Study',
-    count: '86 items',
     icon: `
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path class="cat-duotone" d="M3.5 7.2c3-.8 6.8-.3 10.5 1.8v13.2c-3.7-2-7.5-2.4-10.5-1.5V7.2z" />
@@ -49,7 +47,6 @@ export const CATEGORIES_DATA: CategoryItem[] = [
   {
     id: 'Fashion',
     name: 'Clothing & Shoes',
-    count: '32 items',
     icon: `
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <g class="cat-anim-tilt">
@@ -63,7 +60,6 @@ export const CATEGORIES_DATA: CategoryItem[] = [
   {
     id: 'Other',
     name: 'Other',
-    count: '19 items',
     icon: `
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect class="cat-duotone" x="4.5" y="4.5" width="8" height="8" rx="2.2" />
@@ -79,7 +75,6 @@ export const CATEGORIES_DATA: CategoryItem[] = [
   {
     id: 'Accessories',
     name: 'Accessories',
-    count: '27 items',
     icon: `
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M10.4 6.6l.8-2.9h5.6l.8 2.9" />
@@ -95,7 +90,6 @@ export const CATEGORIES_DATA: CategoryItem[] = [
   {
     id: 'Free',
     name: 'Free Corner',
-    count: '14 items',
     icon: `
       <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect class="cat-duotone" x="5.2" y="12.5" width="17.6" height="10.8" rx="2" />
@@ -291,18 +285,6 @@ export const INITIAL_MARKETPLACE_LISTINGS: Listing[] = [
     img: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=600&q=80',
     saved: false,
   },
-];
-
-export const LOCAL_CHAT_MEDIA_POOL: string[] = [
-  '/images/products/laptop.jpg',
-  '/images/products/book.png',
-  '/images/products/backpack.webp',
-  '/images/products/smartphone.jpg',
-  '/images/products/wristwatch.jpg',
-  '/images/products/shoes.jpg',
-  '/images/products/clothes.jpg',
-  '/images/products/eye-glasses.jpg',
-  '/images/products/notebook.webp',
 ];
 
 export const INITIAL_CONVERSATIONS: Conversation[] = [];

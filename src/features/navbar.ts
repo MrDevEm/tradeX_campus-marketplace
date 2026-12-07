@@ -32,7 +32,6 @@ export function initNavbar(): void {
   const userDropdownEmail = document.getElementById('user-dropdown-email');
   const userDropdownBadge = document.getElementById('user-dropdown-badge');
   const userMenuProfile = document.getElementById('user-menu-profile');
-  const userMenuStatus = document.getElementById('user-menu-status');
   const userMenuAdmin = document.getElementById('user-menu-admin');
   const btnLogout = document.getElementById('btn-logout');
 
@@ -223,12 +222,6 @@ export function initNavbar(): void {
   userMenuProfile?.addEventListener('click', () => {
     userDropdownCard?.classList.remove('is-open');
     btnUserSession?.setAttribute('aria-expanded', 'false');
-  });
-
-  userMenuStatus?.addEventListener('click', () => {
-    userDropdownCard?.classList.remove('is-open');
-    const openStatusFn = (window as unknown as { openIdVerificationModal?: () => void }).openIdVerificationModal;
-    if (typeof openStatusFn === 'function') openStatusFn();
   });
 
   userMenuAdmin?.addEventListener('click', () => {

@@ -25,7 +25,6 @@ export interface CarouselItem {
 export interface CategoryItem {
   id: string;
   name: string;
-  count: string;
   icon: string;
 }
 

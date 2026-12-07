@@ -55,7 +55,6 @@ export function initAuth(): void {
   const btnCloseAuth = document.getElementById('btn-close-auth');
   const tabLogin = document.getElementById('tab-login') as HTMLButtonElement | null;
   const tabRegister = document.getElementById('tab-register') as HTMLButtonElement | null;
-  const tabVerify = document.getElementById('tab-verify') as HTMLButtonElement | null;
 
   const formLogin = document.getElementById('form-login') as HTMLFormElement | null;
   const formRegister = document.getElementById('form-register') as HTMLFormElement | null;
@@ -73,16 +72,9 @@ export function initAuth(): void {
   const btnResendOtp = document.getElementById('btn-resend-otp') as HTMLButtonElement | null;
   const btnBackToRegister = document.getElementById('btn-back-to-register');
 
-  // ID Upload elements
+  // Student profile completion elements
   const formUploadId = document.getElementById('form-upload-id') as HTMLFormElement | null;
-  const idImageDropzone = document.getElementById('id-image-dropzone');
-  const idImageFile = document.getElementById('id-image-file') as HTMLInputElement | null;
-  const idImagePreviewWrap = document.getElementById('id-image-preview-wrap');
-  const idImagePreview = document.getElementById('id-image-preview') as HTMLImageElement | null;
-  const idImageLabel = document.getElementById('id-image-label');
-  const btnRemoveIdImage = document.getElementById('btn-remove-id-image');
   const btnSubmitIdUpload = document.getElementById('btn-submit-id-upload') as HTMLButtonElement | null;
-  const btnReuploadId = document.getElementById('btn-reupload-id');
 
   // Verification status elements
   const googleAuthSection = document.getElementById('google-auth-section');
@@ -99,19 +91,17 @@ export function initAuth(): void {
   const verifyStatusDesc = document.getElementById('verify-status-desc');
   const verifyInfoBadge = document.getElementById('verify-info-badge');
   const verifyInfoOtp = document.getElementById('verify-info-otp');
-  const verifyInfoId = document.getElementById('verify-info-id');
   const verifyRejectionRow = document.getElementById('verify-rejection-row');
   const verifyInfoRejection = document.getElementById('verify-info-rejection');
 
   let pendingRegistrationEmail = '';
-  let uploadedIdImageDataUrl = '';
   let otpCountdownSeconds = 300; // 5 minutes
   let resendCooldownSeconds = 60; // 60 seconds
   let otpInterval: number | undefined;
   let resendInterval: number | undefined;
 
   function setAuthTab(tab: AuthTab): void {
-    if (!formLogin || !formRegister || !verifyOtpScreen || !uploadIdScreen || !verifyScreen || !authTitle || !tabLogin || !tabRegister || !tabVerify) {
+    if (!formLogin || !formRegister || !verifyOtpScreen || !uploadIdScreen || !verifyScreen || !authTitle || !tabLogin || !tabRegister) {
       return;
     }
     const activeBg = '#059669';
@@ -127,7 +117,7 @@ export function initAuth(): void {
     };
 
     const resetTabs = () => {
-      [tabLogin, tabRegister, tabVerify].forEach((t) => {
+      [tabLogin, tabRegister].forEach((t) => {
         t.style.background = 'transparent';
         t.style.color = inactiveColor;
         t.style.fontWeight = '600';
@@ -164,9 +154,6 @@ export function initAuth(): void {
     } else if (tab === 'upload-id') {
       uploadIdScreen.style.display = 'block';
       authTitle.textContent = 'Complete Student Profile';
-      tabVerify.style.background = activeBg;
-      tabVerify.style.color = activeColor;
-      tabVerify.style.fontWeight = '700';
       const currentUser = authService.getCurrentUser();
       if (googleStudentProfileFields) {
         googleStudentProfileFields.style.display = 'block';
@@ -185,10 +172,7 @@ export function initAuth(): void {
       }
     } else {
       verifyScreen.style.display = 'block';
-      authTitle.textContent = 'Identity Verification Status';
-      tabVerify.style.background = activeBg;
-      tabVerify.style.color = activeColor;
-      tabVerify.style.fontWeight = '700';
+      authTitle.textContent = 'Account Verification Status';
       renderVerificationStatusView();
     }
   }
@@ -242,7 +226,7 @@ export function initAuth(): void {
     const user = authService.getCurrentUser();
     const status: UserStatus = user?.status || 'APPROVED';
 
-    if (verifyStatusHeading && verifyStatusDesc && verifyInfoBadge && verifyInfoOtp && verifyInfoId) {
+    if (verifyStatusHeading && verifyStatusDesc && verifyInfoBadge && verifyInfoOtp) {
       if (status === 'APPROVED') {
         if (verifyStatusIconWrap) {
           verifyStatusIconWrap.style.background = 'var(--polar-500)';
@@ -250,17 +234,14 @@ export function initAuth(): void {
           verifyStatusIconWrap.innerHTML =
             '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>';
         }
-        verifyStatusHeading.textContent = 'Identity Verified';
+        verifyStatusHeading.textContent = 'Account Verified';
         verifyStatusDesc.textContent =
-          'Your student ID is verified for the current semester. You have full permissions to post listings, message peers, and participate in campus exchanges.';
+          'Your student account is verified. You have full permissions to post listings, message peers, and participate in campus exchanges.';
         verifyInfoBadge.textContent = 'Verified Student';
         verifyInfoBadge.style.color = 'var(--emerald-700)';
         verifyInfoOtp.textContent = 'Confirmed';
         verifyInfoOtp.style.color = 'var(--emerald-700)';
-        verifyInfoId.textContent = 'Approved';
-        verifyInfoId.style.color = 'var(--emerald-700)';
         if (verifyRejectionRow) verifyRejectionRow.style.display = 'none';
-        if (btnReuploadId) btnReuploadId.style.display = 'none';
       } else if (status === 'PENDING_APPROVAL') {
         if (verifyStatusIconWrap) {
           verifyStatusIconWrap.style.background = '#FEF3C7';
@@ -268,17 +249,14 @@ export function initAuth(): void {
           verifyStatusIconWrap.innerHTML =
             '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>';
         }
-        verifyStatusHeading.textContent = 'Verification In Review';
+        verifyStatusHeading.textContent = 'Profile In Review';
         verifyStatusDesc.textContent =
-          'We received your student ID and placed it in the review queue. You can browse listings now; posting and messaging unlock once campus staff approve your ID.';
+          'We received your student profile and placed it in the review queue. You can browse listings now; posting and messaging unlock once campus staff approve your account.';
         verifyInfoBadge.textContent = 'Pending Review';
         verifyInfoBadge.style.color = '#B45309';
         verifyInfoOtp.textContent = 'Confirmed';
         verifyInfoOtp.style.color = 'var(--emerald-700)';
-        verifyInfoId.textContent = 'Uploaded (Under Review)';
-        verifyInfoId.style.color = '#B45309';
         if (verifyRejectionRow) verifyRejectionRow.style.display = 'none';
-        if (btnReuploadId) btnReuploadId.style.display = 'none';
       } else if (status === 'REJECTED') {
         if (verifyStatusIconWrap) {
           verifyStatusIconWrap.style.background = '#FEE2E2';
@@ -286,49 +264,34 @@ export function initAuth(): void {
           verifyStatusIconWrap.innerHTML =
             '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
         }
-        verifyStatusHeading.textContent = 'New ID Photo Needed';
+        verifyStatusHeading.textContent = 'Account Action Required';
         verifyStatusDesc.textContent =
-          'Campus staff could not verify your student ID photo. Check the reason below and upload a clear, well-lit photo.';
+          'Campus staff could not approve your student profile. Check the reason below and update your details.';
         verifyInfoBadge.textContent = 'Action Required';
         verifyInfoBadge.style.color = '#DC2626';
         verifyInfoOtp.textContent = 'Confirmed';
         verifyInfoOtp.style.color = 'var(--emerald-700)';
-        verifyInfoId.textContent = 'Rejected';
-        verifyInfoId.style.color = '#DC2626';
         if (verifyRejectionRow) {
           verifyRejectionRow.style.display = 'flex';
           if (verifyInfoRejection) {
-            verifyInfoRejection.textContent =
-              user?.rejectionReason ||
-              'The previous photo was unclear. Upload a well-lit photo where your name and student ID number are readable.';
+            verifyInfoRejection.textContent = user?.rejectionReason || 'Please update your student profile details.';
           }
         }
-        if (btnReuploadId) {
-          btnReuploadId.style.display = 'block';
-          btnReuploadId.textContent = 'Upload New Student ID Scan';
-        }
       } else {
-        // PENDING_UPLOAD or PENDING_EMAIL
         if (verifyStatusIconWrap) {
           verifyStatusIconWrap.style.background = '#E0F2FE';
           verifyStatusIconWrap.style.color = '#0284C7';
           verifyStatusIconWrap.innerHTML =
-            '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><line x1="15" y1="8" x2="17" y2="8"></line><line x1="15" y1="12" x2="17" y2="12"></line></svg>';
+            '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
         }
-        verifyStatusHeading.textContent = 'Student ID Required';
+        verifyStatusHeading.textContent = 'Student Profile Required';
         verifyStatusDesc.textContent =
-          'Your university email is verified. Please upload your student ID card to earn your verified badge and begin trading.';
-        verifyInfoBadge.textContent = 'Pending ID Upload';
+          'Please complete your student profile details to begin posting and messaging on tradeX.';
+        verifyInfoBadge.textContent = 'Pending Profile';
         verifyInfoBadge.style.color = '#0284C7';
         verifyInfoOtp.textContent = 'Confirmed';
         verifyInfoOtp.style.color = 'var(--emerald-700)';
-        verifyInfoId.textContent = 'Not Uploaded';
-        verifyInfoId.style.color = '#0284C7';
         if (verifyRejectionRow) verifyRejectionRow.style.display = 'none';
-        if (btnReuploadId) {
-          btnReuploadId.style.display = 'block';
-          btnReuploadId.textContent = 'Upload Student ID Card Now';
-        }
       }
     }
   }
@@ -361,73 +324,6 @@ export function initAuth(): void {
     });
   });
 
-  // Handle ID image file selection
-  function updateIdImagePreview(src: string, label: string): void {
-    if (!idImagePreview || !idImagePreviewWrap) return;
-    if (src) {
-      idImagePreview.src = src;
-      idImagePreviewWrap.classList.add('has-image');
-      if (idImageLabel && label) idImageLabel.textContent = label;
-      if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = false;
-    } else {
-      idImagePreview.removeAttribute('src');
-      idImagePreviewWrap.classList.remove('has-image');
-      if (idImageLabel) idImageLabel.textContent = 'Click or drag student ID card photo here';
-      if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = true;
-    }
-  }
-
-  function handleIdFile(file: File | undefined | null): void {
-    if (!file || !file.type.startsWith('image/')) {
-      window.alert('Unsupported file type. Choose a PNG, JPG, or WEBP photo of your student ID.');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      window.alert('This image is larger than 5 MB. Choose a smaller photo or crop it before uploading.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const res = ev.target?.result;
-      uploadedIdImageDataUrl = typeof res === 'string' ? res : '';
-      if (uploadedIdImageDataUrl) {
-        updateIdImagePreview(uploadedIdImageDataUrl, file.name);
-      }
-    };
-    reader.readAsDataURL(file);
-  }
-
-  idImageFile?.addEventListener('change', (e) => {
-    const input = e.target as HTMLInputElement;
-    handleIdFile(input.files?.[0]);
-  });
-
-  if (idImageDropzone) {
-    ['dragenter', 'dragover'].forEach((evt) => {
-      idImageDropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        idImageDropzone.classList.add('is-dragover');
-      });
-    });
-    ['dragleave', 'drop'].forEach((evt) => {
-      idImageDropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        idImageDropzone.classList.remove('is-dragover');
-      });
-    });
-    idImageDropzone.addEventListener('drop', (e) => {
-      const dragEvent = e as DragEvent;
-      handleIdFile(dragEvent.dataTransfer?.files?.[0]);
-    });
-  }
-
-  btnRemoveIdImage?.addEventListener('click', () => {
-    uploadedIdImageDataUrl = '';
-    if (idImageFile) idImageFile.value = '';
-    updateIdImagePreview('', '');
-  });
-
   btnLogin?.addEventListener('click', () => {
     setAuthTab('login');
     modalAuth?.classList.add('is-open');
@@ -444,7 +340,6 @@ export function initAuth(): void {
 
   tabLogin?.addEventListener('click', () => setAuthTab('login'));
   tabRegister?.addEventListener('click', () => setAuthTab('register'));
-  tabVerify?.addEventListener('click', () => setAuthTab('verify'));
   document.getElementById('link-goto-register')?.addEventListener('click', () => setAuthTab('register'));
 
   function handlePostAuthNavigation(user: AuthUser | null | undefined): void {
@@ -677,10 +572,6 @@ export function initAuth(): void {
     } finally {
       if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = false;
     }
-  });
-
-  btnReuploadId?.addEventListener('click', () => {
-    setAuthTab('upload-id');
   });
 
   btnCloseVerify?.addEventListener('click', () => {
