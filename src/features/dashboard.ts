@@ -134,7 +134,7 @@ export function initDashboard(options: DashboardOptions): void {
       if (dashWelcomeSubtitle) dashWelcomeSubtitle.textContent = 'Sign in to manage your campus listings and verification status';
       if (dashAccountAvatar) dashAccountAvatar.textContent = '?';
       if (dashAccountName) dashAccountName.textContent = 'Guest Student';
-      if (dashAccountEmail) dashAccountEmail.textContent = 'Sign in with your university email to sync your account';
+      if (dashAccountEmail) dashAccountEmail.textContent = 'Sign in to sync your campus account';
       if (dashVerifiedBadge) {
         dashVerifiedBadge.textContent = 'Not signed in';
         dashVerifiedBadge.style.background = '#efede6';
@@ -155,7 +155,7 @@ export function initDashboard(options: DashboardOptions): void {
     }
     if (dashVerifiedBadge) {
       if (user.status === 'APPROVED') {
-        dashVerifiedBadge.textContent = 'Verified Student ID';
+        dashVerifiedBadge.textContent = 'Verified Student';
         dashVerifiedBadge.style.background = '#efede6';
         dashVerifiedBadge.style.color = 'var(--emerald-700)';
       } else if (user.status === 'PENDING_APPROVAL') {
