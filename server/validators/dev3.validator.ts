@@ -4,13 +4,14 @@ export const uploadIdSchema = z
   .object({
     idDocument: z.string().optional(),
     idDocumentDataUrl: z.string().optional(),
-    studentId: z.string().optional(),
-    department: z.string().optional(),
-    academicYear: z.string().optional(),
+    fullName: z.string().trim().min(2, 'Full name is required').optional(),
+    studentId: z.string().trim().optional(),
+    department: z.string().trim().optional(),
+    academicYear: z.string().trim().optional(),
   })
-  .refine((data) => Boolean(data.idDocument || data.idDocumentDataUrl), {
-    message: 'Student ID document is required',
-    path: ['idDocument'],
+  .refine((data) => Boolean(data.idDocument || data.idDocumentDataUrl || (data.department && data.academicYear)), {
+    message: 'Student profile details or ID document are required',
+    path: ['department'],
   });
 
 export const createConversationSchema = z.object({

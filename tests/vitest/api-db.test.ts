@@ -439,26 +439,27 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
       expect(localLoginRes.status).toBe(401);
       expect(localLoginRes.body.error.code).toBe('GOOGLE_AUTH_ONLY');
 
-      // 6. Complete Student ID + profile upload -> PENDING_APPROVAL
-      const samplePng =
-        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      // 6. Complete student profile (without ID photo or optional studentId) -> PENDING_APPROVAL
       const uploadIdRes = await request(app)
         .post('/api/verification/upload-id')
         .set('Authorization', `Bearer ${googleToken}`)
         .send({
-          idDocumentDataUrl: samplePng,
-          studentId: 'UGR/7711/26',
+          fullName: 'Abebe Bekele',
           department: 'Computer Science',
           academicYear: '2nd Year',
         });
       expect(uploadIdRes.status).toBe(201);
       expect(uploadIdRes.body.data.status).toBe('PENDING_APPROVAL');
 
+      const updatedUser = await prisma.user.findUnique({ where: { id: dbUser!.id } });
+      expect(updatedUser?.fullName).toBe('Abebe Bekele');
+
       const updatedProfile = await prisma.studentProfile.findUnique({
         where: { userId: dbUser!.id },
       });
-      expect(updatedProfile?.studentId).toBe('UGR/7711/26');
       expect(updatedProfile?.department).toBe('Computer Science');
+      expect(updatedProfile?.academicYear).toBe('2nd Year');
+      expect(updatedProfile?.studentId).toBeTruthy();
     } finally {
       verifySpy.mockRestore();
     }

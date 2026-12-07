@@ -199,7 +199,7 @@ export const authService = {
       const current = getStoredAuthUser();
       const updatedUser: AuthUser = {
         id: current?.id || 'u-demo-1',
-        fullName: current?.fullName || 'Sara Bekele',
+        fullName: payload.fullName || current?.fullName || 'Sara Bekele',
         email: current?.email || 'sara.b@campus.edu',
         studentId: payload.studentId || current?.studentId || 'UGR/1402/14',
         department: payload.department || current?.department || 'Software Engineering',
@@ -207,7 +207,7 @@ export const authService = {
         verified: false,
         status: 'PENDING_APPROVAL',
         role: 'STUDENT',
-        idDocumentUploaded: true,
+        idDocumentUploaded: Boolean(payload.idDocumentDataUrl),
       };
       setStoredAuthUser(updatedUser);
       notifyAuthListeners(updatedUser);
@@ -221,9 +221,11 @@ export const authService = {
     }
 
     const body = {
-      idDocument: payload.idDocumentDataUrl,
-      idDocumentDataUrl: payload.idDocumentDataUrl,
-      fileName: payload.fileName,
+      ...(payload.idDocumentDataUrl
+        ? { idDocument: payload.idDocumentDataUrl, idDocumentDataUrl: payload.idDocumentDataUrl }
+        : {}),
+      ...(payload.fileName ? { fileName: payload.fileName } : {}),
+      ...(payload.fullName ? { fullName: payload.fullName } : {}),
       ...(payload.studentId ? { studentId: payload.studentId } : {}),
       ...(payload.department ? { department: payload.department } : {}),
       ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
@@ -236,11 +238,12 @@ export const authService = {
     if (current) {
       const updatedUser: AuthUser = {
         ...current,
+        ...(payload.fullName ? { fullName: payload.fullName } : {}),
         ...(payload.studentId ? { studentId: payload.studentId } : {}),
         ...(payload.department ? { department: payload.department } : {}),
         ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
         status: status?.status || 'PENDING_APPROVAL',
-        idDocumentUploaded: true,
+        idDocumentUploaded: Boolean(payload.idDocumentDataUrl),
       };
       setStoredAuthUser(updatedUser);
       notifyAuthListeners(updatedUser);
