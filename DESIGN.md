@@ -1,25 +1,26 @@
 ---
 name: tradeX Campus Marketplace
-description: Warm Studio & Soft Bento staff operations console and campus marketplace for Mekelle University.
+description: Midnight Obsidian & Electric Emerald staff operations console and campus marketplace for Mekelle University.
 colors:
-  studio-ground: "#F6F3EC"
-  studio-surface: "#FFFFFF"
-  studio-surface-subtle: "#FAF8F4"
-  studio-dock: "#0C231D"
-  studio-dock-active: "#163B31"
-  studio-dock-text: "#D7EBE4"
-  studio-dock-muted: "#93B8AC"
-  studio-ink: "#11241E"
-  studio-ink-muted: "#4E675F"
-  studio-border: "#E5E0D5"
-  studio-border-strong: "#D2CBB8"
+  studio-ground: "#090D16"
+  studio-surface: "#131B2E"
+  studio-surface-subtle: "#18223A"
+  studio-dock: "#0D1322"
+  studio-dock-active: "#1E293B"
+  studio-dock-text: "#F8FAFC"
+  studio-dock-muted: "#94A3B8"
+  studio-ink: "#F8FAFC"
+  studio-ink-muted: "#94A3B8"
+  studio-border: "#1E293B"
+  studio-border-strong: "#334155"
   studio-emerald: "#047857"
-  studio-emerald-hover: "#065F46"
-  studio-emerald-soft: "#D1FAE5"
-  studio-amber: "#D97706"
-  studio-amber-soft: "#FEF3C7"
-  studio-rose: "#E11D48"
-  studio-rose-soft: "#FFE4E6"
+  studio-emerald-hover: "#059669"
+  studio-emerald-text: "#34D399"
+  studio-emerald-soft: "rgba(16, 185, 129, 0.16)"
+  studio-amber: "#FBBF24"
+  studio-amber-soft: "rgba(245, 158, 11, 0.16)"
+  studio-rose: "#FB7185"
+  studio-rose-soft: "rgba(244, 63, 94, 0.18)"
 typography:
   display:
     fontFamily: "Plus Jakarta Sans, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"
@@ -56,14 +57,14 @@ spacing:
 
 ## Overview
 
-tradeX Admin Console uses a **Warm Studio & Soft Bento** architecture: a floating deep-emerald dock (`#0C231D`) paired with a warm linen data workspace (`#F6F3EC`) and crisp white bento cards (`#FFFFFF`).
+tradeX Admin Console uses a **Midnight Obsidian & Electric Emerald** architecture: a floating deep-slate dock (`#0D1322`) paired with an obsidian workspace (`#090D16`) and elevated slate-navy bento cards (`#131B2E`).
 
 ## Colors
 
-- **Dock (`--studio-dock` / `--studio-dock-active`)**: `#0C231D` and `#163B31`
-- **Workspace (`--studio-ground` / `--studio-surface` / `--studio-surface-subtle`)**: `#F6F3EC`, `#FFFFFF`, `#FAF8F4`
-- **Ink (`--studio-ink` / `--studio-ink-muted`)**: `#11241E` and `#4E675F`
-- **Actions & States**: Emerald `#047857` (WCAG AA >= 4.5:1 with `#FFFFFF`), Amber `#D97706`, Rose `#E11D48`
+- **Dock (`--studio-dock` / `--studio-dock-active`)**: `#0D1322` and `#1E293B`
+- **Workspace (`--studio-ground` / `--studio-surface` / `--studio-surface-subtle`)**: `#090D16`, `#131B2E`, `#18223A`
+- **Ink (`--studio-ink` / `--studio-ink-muted`)**: `#F8FAFC` and `#94A3B8`
+- **Actions & States**: Emerald `#047857` (button fill with `#FFFFFF` >= 4.5:1), Electric Emerald text `#34D399`, Amber `#FBBF24`, Rose `#FB7185`
 
 ## Typography
 
