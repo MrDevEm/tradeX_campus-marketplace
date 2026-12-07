@@ -1,8 +1,9 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import request from 'supertest';
+import { OAuth2Client } from 'google-auth-library';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Express } from 'express';
 import type { PrismaClient } from '@prisma/client';
@@ -35,6 +36,7 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     process.env.DATABASE_URL = dbUrl;
     process.env.NODE_ENV = 'test';
     process.env.JWT_SECRET = 'isolated-vitest-secret-key-2026';
+    process.env.GOOGLE_CLIENT_ID = 'test-google-client-id.apps.googleusercontent.com';
 
     execSync('npx prisma db push --skip-generate --accept-data-loss', {
       env: { ...process.env, DATABASE_URL: dbUrl },
@@ -356,5 +358,109 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     const publicFetch = await request(app).get(urlPath);
     // Security expectation: private student ID documents should NOT return 200 to unauthenticated callers
     expect([401, 403, 404]).toContain(publicFetch.status);
+  });
+
+  it('Google OAuth config and Gmail-only sign-in + onboarding flow works end-to-end', async () => {
+    const configRes = await request(app).get('/api/auth/google/config');
+    expect(configRes.status).toBe(200);
+    expect(configRes.body.data.enabled).toBe(true);
+    expect(configRes.body.data.clientId).toBe('test-google-client-id.apps.googleusercontent.com');
+    expect(configRes.body.data.allowedDomains).toEqual(['gmail.com', 'googlemail.com']);
+
+    const verifySpy = vi.spyOn(OAuth2Client.prototype, 'verifyIdToken');
+
+    try {
+      // 1. Reject non-Gmail Google account
+      verifySpy.mockResolvedValueOnce({
+        getPayload: () => ({
+          sub: 'google-sub-non-gmail',
+          email: 'student@yahoo.com',
+          email_verified: true,
+          name: 'Yahoo User',
+        }),
+      } as never);
+
+      const nonGmailRes = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'fake-non-gmail-token' });
+      expect(nonGmailRes.status).toBe(403);
+      expect(nonGmailRes.body.error.code).toBe('GMAIL_ONLY');
+
+      // 2. Reject unverified Gmail email
+      verifySpy.mockResolvedValueOnce({
+        getPayload: () => ({
+          sub: 'google-sub-unverified',
+          email: 'unverified@gmail.com',
+          email_verified: false,
+          name: 'Unverified Gmail',
+        }),
+      } as never);
+
+      const unverifiedRes = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'fake-unverified-token' });
+      expect(unverifiedRes.status).toBe(403);
+
+      // 3. Reject invalid/expired Google token
+      verifySpy.mockRejectedValueOnce(new Error('Token used too late'));
+      const invalidRes = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'expired-token' });
+      expect(invalidRes.status).toBe(401);
+
+      // 4. Create new Gmail user in PENDING_UPLOAD (skips OTP)
+      verifySpy.mockResolvedValueOnce({
+        getPayload: () => ({
+          sub: 'google-sub-abebe-123',
+          email: 'abebe.google@gmail.com',
+          email_verified: true,
+          name: 'Abebe Google',
+        }),
+      } as never);
+
+      const googleOk = await request(app)
+        .post('/api/auth/google')
+        .send({ idToken: 'valid-gmail-token' });
+      expect(googleOk.status).toBe(200);
+      expect(googleOk.body.data.user.email).toBe('abebe.google@gmail.com');
+      expect(googleOk.body.data.user.status).toBe('PENDING_UPLOAD');
+      const googleToken: string = googleOk.body.data.token;
+      expect(googleToken).toBeTruthy();
+
+      const dbUser = await prisma.user.findUnique({ where: { email: 'abebe.google@gmail.com' } });
+      expect(dbUser?.passwordHash).toBeNull();
+      expect(dbUser?.authProvider).toBe('GOOGLE');
+      expect(dbUser?.googleId).toBe('google-sub-abebe-123');
+
+      // 5. Local password login is blocked for Google-only accounts
+      const localLoginRes = await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'abebe.google@gmail.com', password: 'any-password' });
+      expect(localLoginRes.status).toBe(401);
+      expect(localLoginRes.body.error.code).toBe('GOOGLE_AUTH_ONLY');
+
+      // 6. Complete Student ID + profile upload -> PENDING_APPROVAL
+      const samplePng =
+        'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      const uploadIdRes = await request(app)
+        .post('/api/verification/upload-id')
+        .set('Authorization', `Bearer ${googleToken}`)
+        .send({
+          idDocumentDataUrl: samplePng,
+          studentId: 'UGR/7711/26',
+          department: 'Computer Science',
+          academicYear: '2nd Year',
+        });
+      expect(uploadIdRes.status).toBe(201);
+      expect(uploadIdRes.body.data.status).toBe('PENDING_APPROVAL');
+
+      const updatedProfile = await prisma.studentProfile.findUnique({
+        where: { userId: dbUser!.id },
+      });
+      expect(updatedProfile?.studentId).toBe('UGR/7711/26');
+      expect(updatedProfile?.department).toBe('Computer Science');
+    } finally {
+      verifySpy.mockRestore();
+    }
   });
 });

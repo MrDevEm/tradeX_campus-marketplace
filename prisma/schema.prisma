@@ -80,7 +80,9 @@ enum NotificationType {
 model User {
   id                String     @id @default(uuid())
   email             String     @unique
-  passwordHash      String
+  passwordHash      String?
+  googleId          String?    @unique
+  authProvider      String     @default("LOCAL")
   fullName          String
   role              UserRole   @default(STUDENT)
   status            UserStatus @default(PENDING_EMAIL_VERIFICATION)
