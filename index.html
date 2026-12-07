@@ -223,9 +223,9 @@
             </button>
             <div class="user-dropdown-card" id="user-dropdown-card">
               <div class="user-dropdown-header">
-                <div class="user-dropdown-name" id="user-dropdown-fullname">Dawit M.</div>
-                <div class="user-dropdown-email" id="user-dropdown-email">dawit.m@university.edu</div>
-                <div class="user-dropdown-badge" id="user-dropdown-badge">Verified Student</div>
+                <div class="user-dropdown-name" id="user-dropdown-fullname">Student</div>
+                <div class="user-dropdown-email" id="user-dropdown-email">Not signed in</div>
+                <div class="user-dropdown-badge" id="user-dropdown-badge">Student Account</div>
               </div>
               <div class="user-dropdown-divider"></div>
               <button type="button" class="user-dropdown-item" id="user-menu-profile">
@@ -842,11 +842,11 @@
                 </button>
                 <button type="button" class="chat-peer-trigger" id="btn-chat-open-info" aria-label="View Seller Profile and Shared Media">
                   <div class="chat-header-avatar-wrap">
-                    <div class="chat-header-avatar" id="active-chat-avatar">D</div>
+                    <div class="chat-header-avatar" id="active-chat-avatar">T</div>
                     <span class="chat-header-online-dot" aria-hidden="true"></span>
                   </div>
                   <div class="chat-peer-meta">
-                    <div class="chat-peer-name" id="active-chat-seller">Dawit M.</div>
+                    <div class="chat-peer-name" id="active-chat-seller">tradeX Chat</div>
                     <div class="chat-peer-status" id="active-chat-status">Online</div>
                   </div>
                 </button>
@@ -890,10 +890,10 @@
             <!-- Active Listing Context Strip (Pinned for Desktop & Mobile Parity) -->
             <div class="chat-listing-strip" id="chat-listing-strip">
               <div class="chat-listing-strip-info">
-                <img class="chat-listing-strip-thumb" id="chat-strip-img" src="/images/products/laptop.jpg" alt="" />
+                <img class="chat-listing-strip-thumb" id="chat-strip-img" src="" alt="" />
                 <div class="chat-listing-strip-text">
-                  <div class="chat-listing-strip-title" id="chat-strip-title">MacBook Pro 14&quot; M2</div>
-                  <div class="chat-listing-strip-price" id="chat-strip-price">88,000 ETB</div>
+                  <div class="chat-listing-strip-title" id="chat-strip-title">Select a conversation</div>
+                  <div class="chat-listing-strip-price" id="chat-strip-price"></div>
                 </div>
               </div>
               <button type="button" class="chat-listing-strip-btn" id="btn-chat-strip-view">
@@ -906,7 +906,7 @@
               <!-- Injected dynamically -->
             </div>
             <div class="chat-typing-indicator" id="chat-typing-indicator" style="display: none; margin: 0 16px 8px;">
-              <span class="chat-typing-name" id="chat-typing-name">Dawit M.</span> is typing
+              <span class="chat-typing-name" id="chat-typing-name">Peer</span> is typing
               <span class="chat-typing-dots"><span></span><span></span><span></span></span>
             </div>
 
@@ -979,9 +979,9 @@
 
             <div class="chat-info-scroll">
               <div class="chat-profile-hero">
-                <div class="chat-profile-avatar" id="chat-info-avatar">D</div>
-                <div class="chat-profile-name" id="chat-info-name">Dawit M.</div>
-                <div class="chat-profile-handle" id="chat-info-handle">@dawit_m</div>
+                <div class="chat-profile-avatar" id="chat-info-avatar">T</div>
+                <div class="chat-profile-name" id="chat-info-name">tradeX Inbox</div>
+                <div class="chat-profile-handle" id="chat-info-handle">No active conversation</div>
 
                 <div class="chat-profile-actions">
                   <button type="button" class="chat-profile-action-btn" id="btn-chat-flag" title="Report User" aria-label="Report User">
@@ -1007,32 +1007,7 @@
                 </div>
               </div>
 
-              <!-- Accordion 1: Shared Document / Handover Slip -->
-              <div class="chat-accordion" data-acc="doc">
-                <button type="button" class="chat-accordion-trigger">
-                  <span>Shared Document</span>
-                  <span class="chat-accordion-chevron">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </span>
-                </button>
-                <div class="chat-accordion-body">
-                  <div class="chat-accordion-inner">
-                    <div class="chat-accordion-pad">
-                      <div class="chat-shared-doc-item">
-                        <span class="chat-shared-doc-icon">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                        </span>
-                        <div style="min-width: 0; flex: 1;">
-                          <div style="font-weight: 600; color: #F2FDF9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="chat-doc-title">Campus_Handover_Pass.pdf</div>
-                          <div style="font-size: 11px; color: #7AA99A;">Verified Student Trade Note</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Accordion 2: Shared Media -->
+              <!-- Accordion 1: Shared Media -->
               <div class="chat-accordion is-open" data-acc="media">
                 <button type="button" class="chat-accordion-trigger">
                   <span>Shared Media</span>
@@ -1097,7 +1072,6 @@
           <div style="display: flex; gap: 8px; margin-bottom: 24px; background: #efede6; border: 1px solid var(--brand-border); padding: 4px; border-radius: 8px;">
             <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: #059669; color: #ffffff; font-family: var(--font-sans);" id="tab-login">Sign In</button>
             <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-register">Register</button>
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-verify">ID Status</button>
           </div>
 
           <!-- Continue with Google (Gmail accounts only) -->
@@ -1273,16 +1247,12 @@
                 <span id="verify-info-badge" style="color: var(--emerald-700); font-weight: 600;">Verified Student</span>
               </div>
               <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <span style="color: var(--brand-muted);">Email OTP:</span>
+                <span style="color: var(--brand-muted);">Email Verification:</span>
                 <span id="verify-info-otp" style="color: var(--emerald-700); font-weight: 600;">Confirmed</span>
               </div>
-              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <span style="color: var(--brand-muted);">ID Card Scan:</span>
-                <span id="verify-info-id" style="color: var(--emerald-700); font-weight: 600;">Approved</span>
-              </div>
               <div id="verify-rejection-row" style="display: none; margin-bottom: 6px; color: #dc2626;">
-                <span style="color: var(--brand-muted);">Rejection Note:</span>
-                <span id="verify-info-rejection" style="font-weight: 600;">Please re-upload a readable ID photo</span>
+                <span style="color: var(--brand-muted);">Note:</span>
+                <span id="verify-info-rejection" style="font-weight: 600;">Please update your student profile details</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--brand-muted);">Student Tier:</span>
@@ -1290,7 +1260,6 @@
               </div>
             </div>
             <div id="verify-actions-wrap" style="display: flex; flex-direction: column; gap: 8px;">
-              <button class="btn-submit-modal" id="btn-reupload-id" style="display: none;">Upload New Student ID Scan</button>
               <button class="btn-submit-modal" id="btn-close-verify-screen">Back to Marketplace</button>
             </div>
           </div>
@@ -1383,13 +1352,13 @@
         <div id="dash-profile-wrap">
           <div class="dash-account-card" id="dash-account-card">
             <div class="dash-account-identity">
-              <div class="dash-account-avatar" id="dash-account-avatar">D</div>
+              <div class="dash-account-avatar" id="dash-account-avatar">S</div>
               <div class="dash-account-meta">
                 <div class="dash-account-name-row">
-                  <span class="dash-account-name" id="dash-account-name">Dawit M.</span>
-                  <span class="dash-verified-badge" id="dash-verified-badge">Verified Student ID</span>
+                  <span class="dash-account-name" id="dash-account-name">Student</span>
+                  <span class="dash-verified-badge" id="dash-verified-badge">Student Account</span>
                 </div>
-                <div class="dash-account-sub" id="dash-account-email">dawit.m@university.edu · Computer Science &amp; Engineering</div>
+                <div class="dash-account-sub" id="dash-account-email">Campus Account</div>
               </div>
             </div>
             <div class="dash-account-actions">
