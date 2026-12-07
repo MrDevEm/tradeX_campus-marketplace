@@ -1,6 +1,6 @@
 import { isApiConfigured } from '../config/env';
 import { CATEGORIES_DATA, INITIAL_MARKETPLACE_LISTINGS } from '../data/marketplaceSeed';
-import { listingsService } from '../services/api';
+import { adminService, listingsService } from '../services/api';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 
@@ -525,6 +525,23 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   }
 
   if (isApiConfigured()) {
+    void adminService
+      .fetchBanner()
+      .then((banner) => {
+        if (!banner) return;
+        const badgeTextEl = document.querySelector<HTMLElement>('#badge .badge-text');
+        const h1 = document.getElementById('headline-line-1');
+        const h2 = document.getElementById('headline-line-2');
+        const sub = document.getElementById('subline');
+        if (badgeTextEl && banner.badgeText) badgeTextEl.textContent = banner.badgeText;
+        if (h1 && banner.headline1) h1.textContent = banner.headline1;
+        if (h2 && banner.headline2) h2.textContent = banner.headline2;
+        if (sub && banner.subline) sub.textContent = banner.subline;
+      })
+      .catch(() => {
+        // Keep default HTML banner if backend is unreachable.
+      });
+
     void listingsService
       .fetchListings()
       .then((remoteListings) => {

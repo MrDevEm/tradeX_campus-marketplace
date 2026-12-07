@@ -318,3 +318,14 @@ model RefreshToken {
   @@index([userId])
   @@index([tokenHash])
 }
+
+model HeroBanner {
+  id        String   @id @default("default")
+  badgeTag  String   @default("")
+  badgeText String   @default("University campus marketplace")
+  headline1 String   @default("Buy, sell, and swap")
+  headline2 String   @default("across your campus")
+  subline   String   @default("Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup")
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}

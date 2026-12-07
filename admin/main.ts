@@ -1,7 +1,6 @@
 import '../src/styles/index.css';
 import './admin.css';
 
-import { isApiConfigured } from '../src/config/env.ts';
 import { initAdmin } from '../src/features/admin.ts';
 import { authService } from '../src/services/api/auth.service.ts';
 import { listingsService } from '../src/services/api/listings.service.ts';
@@ -10,7 +9,7 @@ import type { Listing } from '../src/types/marketplace.ts';
 import type { MarketplaceController } from '../src/features/marketplace.ts';
 
 let adminInitialized = false;
-let listingsCache: Listing[] = isApiConfigured() ? [] : [...INITIAL_MARKETPLACE_LISTINGS];
+let listingsCache: Listing[] = [...INITIAL_MARKETPLACE_LISTINGS];
 const subscribers = new Set<() => void>();
 
 function notifySubscribers() {
@@ -56,7 +55,7 @@ const standaloneMarketplaceCtrl: MarketplaceController = {
 async function syncLiveListings() {
   try {
     const liveListings = await listingsService.fetchListings();
-    if (liveListings) {
+    if (liveListings && liveListings.length > 0) {
       listingsCache = liveListings;
       notifySubscribers();
     }
@@ -261,7 +260,7 @@ function setupAuthGate() {
         throw new Error('Authentication failed. Please check your credentials.');
       }
 
-      if (session.user.role !== 'ADMIN') {
+      if (session.user.role !== 'ADMIN' && session.user.role !== 'SUPERADMIN') {
         await authService.logout();
         throw new Error('Access denied: this account does not possess staff administrative privileges.');
       }
@@ -280,9 +279,9 @@ function setupAuthGate() {
     }
   });
 
-  // Check if existing session has ADMIN role
+  // Check if existing session has ADMIN or SUPERADMIN role
   const currentUser = authService.getCurrentUser();
-  if (currentUser && currentUser.role === 'ADMIN') {
+  if (currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'SUPERADMIN')) {
     launchAdminConsole();
   }
 }

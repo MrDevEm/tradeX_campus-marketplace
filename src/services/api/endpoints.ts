@@ -49,7 +49,9 @@ export const API_ENDPOINTS = {
     auditLogs: '/admin/audit-logs',
     settingsAdmins: '/admin/settings/admins',
     settingsCredentials: '/admin/settings/credentials',
+    banner: '/admin/banner',
   },
+  banner: '/banner',
   notifications: {
     list: '/notifications',
     markRead: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,

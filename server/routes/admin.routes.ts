@@ -9,6 +9,7 @@ import {
 } from '../validators/dev3.validator.ts';
 import {
   createAdminSchema,
+  updateBannerSchema,
   updateCredentialsSchema,
 } from '../validators/admin.validator.ts';
 
@@ -67,3 +68,7 @@ adminRouter.get('/audit-logs', adminController.getAuditLogs);
 adminRouter.get('/settings/admins', adminController.getAdmins);
 adminRouter.post('/settings/admins', validateBody(createAdminSchema), adminController.createAdmin);
 adminRouter.patch('/settings/credentials', validateBody(updateCredentialsSchema), adminController.updateCredentials);
+
+// Hero Banner
+adminRouter.get('/banner', adminController.getBanner);
+adminRouter.put('/banner', validateBody(updateBannerSchema), adminController.updateBanner);

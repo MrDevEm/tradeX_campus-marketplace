@@ -16,3 +16,11 @@ export const updateCredentialsSchema = z
   .refine((data) => Boolean(data.email || data.newPassword), {
     message: 'At least one field (email or newPassword) must be provided',
   });
+
+export const updateBannerSchema = z.object({
+  badgeTag: z.string().max(40).optional().default(''),
+  badgeText: z.string().trim().min(1, 'Badge text is required').max(120),
+  headline1: z.string().trim().min(1, 'Headline line 1 is required').max(120),
+  headline2: z.string().trim().min(1, 'Headline line 2 is required').max(120),
+  subline: z.string().trim().min(1, 'Subline is required').max(280),
+});

@@ -3,20 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/png" href="/images/brand/tradex-mark.png" />
-    <link rel="apple-touch-icon" href="/images/brand/tradex-mark.png" />
-    <title>tradeX Admin Dashboard — Staff Operations &amp; Moderation</title>
+    <title>tradeX Admin Console — Staff Operations &amp; Moderation</title>
     <meta name="description" content="tradeX Campus Marketplace Staff Admin Console." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
   </head>
   <body class="admin-standalone-body">
     <!-- SVG Defs for Brand Logo Recolor -->
-    <svg class=clip-defs xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0; overflow: hidden;">
+    <svg class="clip-defs" xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0; overflow: hidden;">
       <defs>
         <filter id="tx-emerald-recolor" color-interpolation-filters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
           <feColorMatrix
@@ -27,22 +25,23 @@
                     -0.538 -0.538 -0.538 0 1.484"
             result="alphaMask"
           />
-          <feFlood flood-color="#06D6A0" result="emeraldFill" />
+          <feFlood flood-color="#059669" result="emeraldFill" />
           <feComposite in="emeraldFill" in2="alphaMask" operator="in" />
         </filter>
       </defs>
     </svg>
+
     <!-- Dedicated Admin Login Gate Overlay -->
     <div id="admin-login-overlay" class="admin-auth-overlay">
       <div class="admin-auth-card">
         <div class="admin-auth-header">
-          <div class="admin-brand-logo-icon" style="width: 58px; height: 58px; margin: 0 auto 16px;">
+          <div class="admin-brand-logo-icon admin-auth-logo">
             <svg style="width: 100%; height: 100%; display: block;" viewBox="97 20 294 256" aria-hidden="true">
               <image href="/images/brand/tradex-mark.png" x="0" y="0" width="478" height="276" filter="url(#tx-emerald-recolor)" />
             </svg>
           </div>
-          <h1 class="admin-auth-title">trade<span style="color: #06D6A0;">X</span> Admin Console</h1>
-          <p class="admin-auth-desc">Secure Staff Portal for Student Verifications, Listing Moderation & Platform Analytics</p>
+          <h1 class="admin-auth-title">trade<span>X</span> Admin Console</h1>
+          <p class="admin-auth-desc">Staff portal for listing moderation, student management, and campus announcements.</p>
         </div>
 
         <form id="admin-login-form" class="admin-auth-form">
@@ -50,7 +49,7 @@
 
           <div class="admin-field-group">
             <label class="admin-input-label" for="admin-auth-email">Staff Admin Email</label>
-            <input type="email" id="admin-auth-email" class="admin-text-input" placeholder="admin@campus.edu.et" required autocomplete="username" />
+            <input type="email" id="admin-auth-email" class="admin-text-input" placeholder="admin@mu.edu.et" required autocomplete="username" />
           </div>
 
           <div class="admin-field-group" style="margin-top: 14px;">
@@ -76,996 +75,502 @@
 
           <div class="admin-auth-footer-links">
             <a href="https://tradex-campus.onrender.com" target="_blank" rel="noopener noreferrer" class="admin-back-link">
-              ← Open Public Campus Marketplace
+              &larr; Open Public Campus Marketplace
             </a>
           </div>
         </form>
       </div>
     </div>
-    <div class="admin-dashboard-container" id="admin-dashboard-container" role="dialog" aria-modal="true" aria-label="tradeX Campus Admin Console">
-      <aside class="admin-sidebar">
+
+    <!-- Warm Studio & Soft Bento Admin Dashboard -->
+    <div class="admin-dashboard-container" id="admin-dashboard-container" role="region" aria-label="tradeX Campus Admin Console">
+      <!-- Floating Dark-Emerald Dock -->
+      <aside class="admin-sidebar" aria-label="Admin Navigation">
         <div class="admin-sidebar-brand">
           <div class="admin-brand-logo-icon">
-            <svg style="width: 20px; height: 20px; display: block;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" stroke="#10B981" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
             </svg>
           </div>
           <div>
-            <div class="admin-brand-title">trade<span style="color: var(--admin-emerald);">X</span> Admin</div>
-            <span class="admin-brand-subtitle">Addis Ababa University</span>
-            <span class="admin-badge-role">Staff Console</span>
+            <div class="admin-brand-title">trade<span>X</span></div>
+            <span class="admin-brand-subtitle">Mekelle University</span>
           </div>
         </div>
 
-        <nav class="admin-sidebar-nav" aria-label="Admin Sections">
-          <div class="admin-nav-group-title">Operations</div>
-          <button type="button" class="admin-nav-tab is-active" data-admin-tab="overview" id="admin-tab-btn-overview">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="7" height="7" rx="1"></rect>
-                <rect x="14" y="3" width="7" height="7" rx="1"></rect>
-                <rect x="14" y="14" width="7" height="7" rx="1"></rect>
-                <rect x="3" y="14" width="7" height="7" rx="1"></rect>
-              </svg>
-              <span>Overview &amp; KPIs</span>
-            </div>
-          </button>
-          <button type="button" class="admin-nav-tab" data-admin-tab="products" id="admin-tab-btn-products">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-                <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
-                <line x1="12" y1="22.08" x2="12" y2="12"></line>
-              </svg>
-              <span>Manage Products</span>
-            </div>
-            <span class="admin-nav-pill-count" id="admin-nav-products-badge">12</span>
+        <nav class="admin-nav-list">
+          <button type="button" class="admin-nav-btn is-active" data-admin-tab="overview" id="admin-tab-btn-overview">
+            <span class="admin-nav-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+              <span>Overview</span>
+            </span>
           </button>
 
-          <div class="admin-nav-group-title">Trust &amp; Moderation</div>
-          <button type="button" class="admin-nav-tab" data-admin-tab="verifications" id="admin-tab-btn-verif">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-                <path d="M9 12l2 2 4-4"></path>
-              </svg>
-              <span>ID Verifications</span>
-            </div>
-            <span class="admin-nav-pill-count is-amber" id="admin-nav-verif-badge">3</span>
-          </button>
-          <button type="button" class="admin-nav-tab" data-admin-tab="reports" id="admin-tab-btn-reports">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                <line x1="12" y1="9" x2="12" y2="13"></line>
-                <line x1="12" y1="17" x2="12.01" y2="17"></line>
-              </svg>
-              <span>Listing Reports</span>
-            </div>
-            <span class="admin-nav-pill-count is-warning" id="admin-nav-reports-badge">2</span>
+          <button type="button" class="admin-nav-btn" data-admin-tab="reports" id="admin-tab-btn-reports">
+            <span class="admin-nav-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+              <span>Reports</span>
+            </span>
+            <span class="admin-nav-badge is-rose" id="admin-nav-reports-badge">0</span>
           </button>
 
-          <div class="admin-nav-group-title">Campus Community</div>
-          <button type="button" class="admin-nav-tab" data-admin-tab="students" id="admin-tab-btn-students">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                <circle cx="9" cy="7" r="4"></circle>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-              </svg>
-              <span>Student Directory</span>
-            </div>
-            <span class="admin-nav-pill-count" id="admin-nav-students-badge">4</span>
-          </button>
-          <button type="button" class="admin-nav-tab" data-admin-tab="banners" id="admin-tab-btn-banners">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                <polyline points="21 15 16 10 5 21"></polyline>
-              </svg>
-              <span>Hero &amp; Banners</span>
-            </div>
+          <button type="button" class="admin-nav-btn" data-admin-tab="products" id="admin-tab-btn-products">
+            <span class="admin-nav-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+              <span>Products</span>
+            </span>
+            <span class="admin-nav-badge" id="admin-nav-products-badge">0</span>
           </button>
 
-          <div class="admin-nav-group-title">System &amp; Policies</div>
-          <button type="button" class="admin-nav-tab" data-admin-tab="audit" id="admin-tab-btn-audit">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                <polyline points="14 2 14 8 20 8"></polyline>
-                <line x1="16" y1="13" x2="8" y2="13"></line>
-                <line x1="16" y1="17" x2="8" y2="17"></line>
-                <polyline points="10 9 9 9 8 9"></polyline>
-              </svg>
-              <span>Audit Trail</span>
-            </div>
+          <button type="button" class="admin-nav-btn" data-admin-tab="students" id="admin-tab-btn-students">
+            <span class="admin-nav-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>Students</span>
+            </span>
+            <span class="admin-nav-badge" id="admin-nav-students-badge">0</span>
           </button>
-          <button type="button" class="admin-nav-tab" data-admin-tab="settings" id="admin-tab-btn-settings">
-            <div class="admin-nav-tab-left">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-              </svg>
-              <span>Platform Settings</span>
-            </div>
+
+          <button type="button" class="admin-nav-btn" data-admin-tab="banners" id="admin-tab-btn-banners">
+            <span class="admin-nav-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+              <span>Banners</span>
+            </span>
+          </button>
+
+          <button type="button" class="admin-nav-btn" data-admin-tab="settings" id="admin-tab-btn-settings">
+            <span class="admin-nav-left">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+              <span>Settings</span>
+            </span>
           </button>
         </nav>
 
         <div class="admin-sidebar-footer">
-          <a href="https://tradex-campus.onrender.com" target="_blank" rel="noopener noreferrer" class="btn-exit-admin" id="btn-exit-admin">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-              <polyline points="15 3 21 3 21 9"></polyline>
-              <line x1="10" y1="14" x2="21" y2="3"></line>
-            </svg>
-            <span>Exit to Marketplace</span>
-          </a>
-          <button type="button" class="btn-exit-admin" id="btn-admin-signout" style="color: var(--admin-rose); border-color: var(--admin-rose-border);">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-              <polyline points="16 17 21 12 16 7"></polyline>
-              <line x1="21" y1="12" x2="9" y2="12"></line>
-            </svg>
-            <span>Sign Out</span>
-          </button>
+          <div class="admin-telemetry-pill">
+            <span class="admin-telemetry-dot"></span>
+            <span>API Live</span>
+            <span class="admin-telemetry-ms" id="admin-telemetry-latency">24ms</span>
+          </div>
+          <div class="admin-sidebar-actions">
+            <a href="https://tradex-campus.onrender.com" target="_blank" rel="noopener noreferrer" class="btn-admin-exit" id="btn-exit-admin">
+              Marketplace
+            </a>
+            <button type="button" class="btn-admin-signout" id="btn-admin-signout">Sign Out</button>
+          </div>
         </div>
       </aside>
 
+      <!-- Warm Linen Workspace -->
       <main class="admin-main">
-        <header class="admin-top-bar">
-          <div class="admin-top-left">
-            <button type="button" class="admin-mobile-menu-btn" id="btn-admin-mobile-exit" aria-label="Close Admin Console">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
-            </button>
-            <div class="admin-breadcrumb">
-              <span>tradeX Admin</span>
-              <span style="color: var(--admin-border-hover); font-size: 11px;">/</span>
-              <strong id="admin-breadcrumb-active">Overview &amp; KPIs</strong>
-            </div>
-            <div class="admin-top-search-wrap">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8"></circle>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-              </svg>
-              <input type="text" id="admin-global-search-input" class="admin-top-search-input" placeholder="Jump to student, listing, or tab..." />
-              <kbd class="admin-top-search-kbd">⌘K</kbd>
-            </div>
+        <!-- Mobile Header -->
+        <div class="admin-mobile-bar">
+          <div class="admin-mobile-brand">trade<span>X</span> Admin</div>
+          <button type="button" class="btn-admin-mobile-exit" id="btn-admin-mobile-exit">Sign Out</button>
+        </div>
+
+        <!-- Bento Top Command Bar -->
+        <header class="admin-topbar">
+          <div class="admin-topbar-left">
+            <span class="admin-breadcrumb-root">Staff Console</span>
+            <span class="admin-breadcrumb-sep">/</span>
+            <span class="admin-breadcrumb-active" id="admin-breadcrumb-active">Overview</span>
           </div>
 
-          <div class="admin-top-controls">
-            <div class="admin-telemetry-chip" title="Real-time Neon database connection latency">
-              <span class="admin-pulse-dot"></span>
-              <span>Neon AWS-EU</span>
-              <span style="color: var(--admin-border-hover);">•</span>
-              <span id="admin-telemetry-latency" style="color: var(--admin-emerald); font-weight: 600;">2ms</span>
+          <div class="admin-topbar-right">
+            <div class="admin-global-search-wrap">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="search" id="admin-global-search-input" class="admin-global-search-input" placeholder="Jump to student, listing, or report..." />
             </div>
 
-            <div class="admin-staff-dropdown-container">
-              <button type="button" class="admin-staff-chip" id="admin-staff-chip-btn" aria-haspopup="true" aria-expanded="false" title="Staff Profile Menu">
-                <div class="admin-staff-avatar" id="admin-staff-avatar">CA</div>
+            <div class="admin-staff-menu-wrap">
+              <button type="button" class="admin-staff-chip" id="admin-staff-chip-btn" aria-haspopup="true" aria-expanded="false">
+                <span class="admin-staff-avatar" id="admin-staff-avatar">CA</span>
                 <span class="admin-staff-email" id="admin-staff-email">admin@mu.edu.et</span>
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="admin-staff-chevron">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
               </button>
-
-              <div class="admin-staff-dropdown" id="admin-staff-dropdown" style="display: none;">
-                <div class="admin-staff-dropdown-header">
-                  <div class="admin-staff-dropdown-name" id="admin-dropdown-staff-name">Staff Administrator</div>
-                  <div class="admin-staff-dropdown-email" id="admin-dropdown-staff-email">admin@mu.edu.et</div>
-                  <div class="admin-staff-dropdown-badge">
-                    <span class="admin-pulse-dot" style="width: 5px; height: 5px;"></span>
-                    <span>Admin • Full Staff Privileges</span>
-                  </div>
+              <div class="admin-staff-dropdown" id="admin-staff-dropdown" role="menu">
+                <div class="admin-dropdown-header">
+                  <div class="admin-dropdown-name" id="admin-dropdown-staff-name">Campus Admin</div>
+                  <div class="admin-dropdown-email" id="admin-dropdown-staff-email">admin@mu.edu.et</div>
                 </div>
-                <div class="admin-staff-dropdown-divider"></div>
-                <a href="https://tradex-campus.onrender.com" target="_blank" rel="noopener noreferrer" class="admin-staff-dropdown-item">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                    <polyline points="15 3 21 3 21 9"></polyline>
-                    <line x1="10" y1="14" x2="21" y2="3"></line>
-                  </svg>
-                  <span>Open Public Marketplace</span>
-                </a>
-                <button type="button" class="admin-staff-dropdown-item is-logout" id="btn-admin-dropdown-signout">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                    <polyline points="16 17 21 12 16 7"></polyline>
-                    <line x1="21" y1="12" x2="9" y2="12"></line>
-                  </svg>
-                  <span>Sign Out</span>
-                </button>
+                <button type="button" class="admin-dropdown-item is-danger" id="btn-admin-dropdown-signout">Sign Out</button>
               </div>
             </div>
-          </div>
 
-          <!-- Hidden telemetry vault for backward-compatible script lookups -->
-          <div class="admin-hidden-telemetry-vault" aria-hidden="true">
-            <span id="admin-top-students-pill">4</span>
-            <span id="admin-top-products-pill">12</span>
-            <span id="admin-top-pending-pill">3</span>
-            <span id="admin-top-reports-pill">2</span>
-            <button id="btn-exit-admin-top"></button>
+            <button type="button" class="btn-admin-top-logout" id="btn-admin-top-logout" title="Sign Out">Sign Out</button>
           </div>
         </header>
 
-        <div class="admin-content-stage">
-          <!-- Pane 0: Marketplace Operations Overview & KPI Analytics -->
-          <section class="admin-tab-pane is-active" id="admin-pane-overview">
-            <div class="admin-pane-header">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
-                <div>
-                  <h2 class="admin-pane-title">Campus Operations &amp; KPIs</h2>
-                  <p class="admin-pane-desc">Real-time control room metrics, verified student directory health, and urgent moderation triage.</p>
+        <!-- Scrollable Workspace Body -->
+        <div class="admin-workspace-scroll">
+          <!-- PANE 0: OVERVIEW (Warm Sand Cards + Deep Teal Banner) -->
+          <section class="admin-pane is-active ov-matrix" id="admin-pane-overview">
+            <div class="ov-matrix-col">
+              <div class="ov-matrix-kpis">
+                <div class="bento-card">
+                  <div class="bento-kpi-label">Open Reports</div>
+                  <div class="bento-kpi-val is-amber" id="admin-kpi-reports-count">0</div>
+                  <div class="bento-kpi-foot">Flagged items &amp; chat</div>
                 </div>
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                  <button type="button" class="btn-admin-cta-primary" id="btn-overview-add-product">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                    <span>Add Product as Admin</span>
-                  </button>
-                  <button type="button" class="btn-admin-cta-secondary" id="btn-overview-edit-banner">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                    <span>Hero &amp; Banners</span>
-                  </button>
-                  <button type="button" class="btn-admin-cta-secondary" id="btn-overview-review-ids">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    <span>Verify IDs (<span id="admin-overview-verif-count" style="font-family: var(--font-mono);">3</span>)</span>
-                  </button>
+                <div class="bento-card">
+                  <div class="bento-kpi-label">Active Products</div>
+                  <div class="bento-kpi-val" id="admin-kpi-products-count">0</div>
+                  <div class="bento-kpi-foot">Live on marketplace</div>
                 </div>
+                <div class="bento-card">
+                  <div class="bento-kpi-label">Campus Students</div>
+                  <div class="bento-kpi-val is-emerald" id="admin-kpi-users-count">0</div>
+                  <div class="bento-kpi-foot">Registered accounts</div>
+                </div>
+                <div class="bento-card">
+                  <div class="bento-kpi-label">Est. Volume</div>
+                  <div class="bento-kpi-val is-mono" id="admin-kpi-volume-count" style="font-size: 22px;">0 ETB</div>
+                  <div class="bento-kpi-foot">Active listing value</div>
+                </div>
+              </div>
+
+              <div class="bento-card">
+                <div class="bento-card-head">
+                  <div>
+                    <h2 class="bento-card-title">Category Breakdown</h2>
+                    <span class="bento-card-sub">Live database listings by category</span>
+                  </div>
+                  <span class="bento-pill" id="admin-category-total-badge">0 Items</span>
+                </div>
+                <div class="bento-bars-list" id="admin-category-bars-list"></div>
               </div>
             </div>
 
-            <!-- KPI Metric Cards Grid -->
-            <div class="admin-kpi-grid">
-              <div class="admin-kpi-card">
-                <div class="admin-kpi-header">
-                  <span class="admin-kpi-label">Registered Campus Users</span>
-                  <div class="admin-kpi-icon-wrap" style="color: var(--admin-emerald); background: var(--admin-emerald-subtle);">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            <div class="ov-matrix-col">
+              <div class="bento-card bento-triage-card">
+                <div class="bento-card-head">
+                  <div>
+                    <h2 class="bento-card-title">Moderation Reports</h2>
+                    <span class="bento-card-sub">Flagged listings &amp; chat safety</span>
+                  </div>
+                  <div class="bento-head-actions">
+                    <span class="bento-pill is-rose" id="admin-overview-triage-reports-badge">0 Open</span>
+                    <button type="button" class="btn-bento-link" id="btn-overview-jump-reports">View All</button>
                   </div>
                 </div>
-                <div class="admin-kpi-val" id="admin-kpi-users-count">4</div>
-                <div class="admin-kpi-footer">
-                  <span class="admin-kpi-badge is-success">● Active Directory</span>
-                  <span class="admin-kpi-subtext">Verified university students</span>
-                </div>
+                <div class="bento-triage-list" id="admin-overview-reports-list"></div>
               </div>
 
-              <div class="admin-kpi-card">
-                <div class="admin-kpi-header">
-                  <span class="admin-kpi-label">Live Marketplace Items</span>
-                  <div class="admin-kpi-icon-wrap" style="color: var(--admin-sky); background: var(--admin-sky-subtle);">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
+              <div class="bento-card bento-card-teal">
+                <div class="bento-card-head">
+                  <div>
+                    <h2 class="bento-card-title">Active Hero Banner</h2>
+                    <span class="bento-card-sub">Public homepage announcement</span>
                   </div>
+                  <button type="button" class="btn-bento-link" id="btn-quick-jump-banner">Edit Banner</button>
                 </div>
-                <div class="admin-kpi-val" id="admin-kpi-products-count">12</div>
-                <div class="admin-kpi-footer">
-                  <span class="admin-kpi-badge is-info">● Live Inventory</span>
-                  <span class="admin-kpi-subtext">Published across AAU campus</span>
-                </div>
-              </div>
-
-              <div class="admin-kpi-card">
-                <div class="admin-kpi-header">
-                  <span class="admin-kpi-label">Estimated Platform Volume</span>
-                  <div class="admin-kpi-icon-wrap" style="color: var(--admin-amber); background: var(--admin-amber-subtle);">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path><line x1="12" y1="6" x2="12" y2="8"></line><line x1="12" y1="16" x2="12" y2="18"></line></svg>
-                  </div>
-                </div>
-                <div class="admin-kpi-val" id="admin-kpi-volume-count">ETB 148,250</div>
-                <div class="admin-kpi-footer">
-                  <span class="admin-kpi-badge is-gold">● Student Trade</span>
-                  <span class="admin-kpi-subtext">Zero platform commission fee</span>
-                </div>
-              </div>
-
-              <div class="admin-kpi-card">
-                <div class="admin-kpi-header">
-                  <span class="admin-kpi-label">Pending ID Verifications</span>
-                  <div class="admin-kpi-icon-wrap" style="color: var(--admin-rose); background: var(--admin-rose-subtle);">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                  </div>
-                </div>
-                <div class="admin-kpi-val" id="admin-kpi-verifs-count">3</div>
-                <div class="admin-kpi-footer">
-                  <span class="admin-kpi-badge is-danger">● Needs Staff Review</span>
-                  <span class="admin-kpi-subtext">Document queues pending</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- URGENT TRIAGE QUEUE (Live Side-by-Side Review Strip) -->
-            <div class="admin-triage-grid">
-              <!-- Urgent Student Verifications -->
-              <div class="admin-triage-panel" id="admin-overview-verif-card">
-                <div class="admin-triage-header">
-                  <div class="admin-triage-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--admin-amber);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    <span>Urgent ID Verifications</span>
-                    <span class="admin-triage-badge is-amber" id="admin-overview-triage-verif-badge">3 Queued</span>
-                  </div>
-                  <button type="button" class="btn-triage-all" id="btn-overview-jump-verifs">
-                    <span>Open Review Queue</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-                  </button>
-                </div>
-                <div class="admin-triage-list" id="admin-overview-verifs-list">
-                  <!-- Injected dynamically via admin.ts -->
-                </div>
-              </div>
-
-              <!-- Urgent Listing Reports -->
-              <div class="admin-triage-panel" id="admin-overview-reports-card">
-                <div class="admin-triage-header">
-                  <div class="admin-triage-title">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--admin-rose);"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                    <span>Listing Moderation Reports</span>
-                    <span class="admin-triage-badge is-rose" id="admin-overview-triage-reports-badge">2 Open</span>
-                  </div>
-                  <button type="button" class="btn-triage-all" id="btn-overview-jump-reports">
-                    <span>Open Moderation Hub</span>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-                  </button>
-                </div>
-                <div class="admin-triage-list" id="admin-overview-reports-list">
-                  <!-- Injected dynamically via admin.ts -->
-                </div>
-              </div>
-            </div>
-
-            <!-- Operations Breakdown & Infrastructure Status -->
-            <div class="admin-overview-columns">
-              <!-- Left Column: Category Inventory Breakdown -->
-              <div class="admin-overview-panel">
-                <div class="admin-panel-header">
-                  <h3 class="admin-panel-title">Marketplace Inventory by Category</h3>
-                  <span class="admin-panel-meta" id="admin-category-total-badge">12 Live Items</span>
-                </div>
-                <div class="admin-category-bars" id="admin-category-bars-list">
-                  <!-- Injected dynamically via JS with real percentages -->
-                </div>
-              </div>
-
-              <!-- Right Column: Quick Status & Campus Security Zones -->
-              <div class="admin-overview-panel">
-                <div class="admin-panel-header">
-                  <h3 class="admin-panel-title">Campus Operations &amp; Banner Status</h3>
-                  <span class="admin-panel-badge-live">● System Healthy</span>
-                </div>
-                <div class="admin-status-cards-list">
-                  <div class="admin-status-item">
-                    <div class="admin-status-icon" style="color: var(--admin-emerald); background: var(--admin-emerald-subtle);">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                    </div>
-                    <div class="admin-status-body" style="flex: 1; min-width: 0;">
-                      <div class="admin-status-title">Hero Banner Showcase</div>
-                      <div class="admin-status-sub" id="admin-overview-banner-preview">Headline: "Buy. Sell. Swap." • Subline: Active</div>
-                    </div>
-                    <button type="button" class="btn-triage-action" id="btn-quick-jump-banner">Edit</button>
-                  </div>
-
-                  <div class="admin-status-item">
-                    <div class="admin-status-icon" style="color: var(--admin-sky); background: var(--admin-sky-subtle);">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                    </div>
-                    <div class="admin-status-body" style="flex: 1; min-width: 0;">
-                      <div class="admin-status-title">4 Monitored Campus Meetup Safe Zones</div>
-                      <div class="admin-status-sub">AAU Main Library Plaza • Science Gate • Engineering Quad • Student Center</div>
-                    </div>
-                  </div>
-
-                  <div class="admin-status-item">
-                    <div class="admin-status-icon" style="color: var(--admin-amber); background: var(--admin-amber-subtle);">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    </div>
-                    <div class="admin-status-body" style="flex: 1; min-width: 0;">
-                      <div class="admin-status-title">Trust &amp; ID Safety Rating</div>
-                      <div class="admin-status-sub">100% of marketplace sellers must verify AAU student credentials</div>
-                    </div>
-                  </div>
-                </div>
+                <div class="bento-banner-snapshot" id="admin-overview-banner-preview"></div>
               </div>
             </div>
           </section>
 
-          <!-- Pane 1: Manage Products & Add Official Product -->
-          <section class="admin-tab-pane" id="admin-pane-products">
-            <div class="admin-pane-header">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
+          <!-- PANE 1: PRODUCTS MANAGER -->
+          <section class="admin-pane" id="admin-pane-products">
+            <div class="bento-card">
+              <div class="bento-card-head">
                 <div>
-                  <h2 class="admin-pane-title">Marketplace Product &amp; Inventory Management</h2>
-                  <p class="admin-pane-desc">Audit live listings, toggle sold status, remove flagged items, or publish official university products directly as Admin.</p>
+                  <h2 class="bento-card-title">Marketplace Products</h2>
+                  <span class="bento-card-sub">Manage live listings across the campus feed</span>
                 </div>
-                <button type="button" class="btn-admin-cta-primary" id="btn-admin-toggle-add-product">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                  Add Product as Admin
-                </button>
+                <div class="bento-head-actions">
+                  <span class="bento-pill" id="admin-product-count-badge">0 Items</span>
+                  <button type="button" class="btn-bento-primary" id="btn-admin-toggle-add-product">+ Add Product</button>
+                </div>
               </div>
-            </div>
 
-            <!-- Admin Add Product Drawer / Panel (Toggleable) -->
-            <div class="admin-add-product-panel" id="admin-add-product-panel" style="display: none;">
-              <div class="admin-form-card">
-                <div class="admin-form-header">
-                  <div>
-                    <h3 class="admin-form-title">Create &amp; Publish Official Campus Product</h3>
-                    <p class="admin-form-desc">This product will immediately appear in the marketplace catalog with official administrator verification.</p>
-                  </div>
-                  <button type="button" class="admin-close-btn" id="btn-admin-close-add-product" aria-label="Close add product form">✕</button>
+              <!-- Slide-down Add Product Form -->
+              <div class="bento-subpanel" id="admin-add-product-panel" style="display: none;">
+                <div class="bento-subpanel-head">
+                  <h3>Add New Marketplace Product</h3>
+                  <button type="button" class="btn-bento-ghost" id="btn-admin-close-add-product">&times;</button>
                 </div>
-
-                <form id="admin-add-product-form" class="admin-product-form-grid">
+                <form id="admin-add-product-form" class="bento-form-grid">
                   <div class="admin-field-group">
-                    <label class="admin-input-label" for="admin-new-title">Product Title <span style="color: var(--admin-emerald);">*</span></label>
-                    <input type="text" id="admin-new-title" class="admin-text-input" placeholder="e.g. Official AAU Campus Hoodie - Navy (Medium)" required />
+                    <label class="admin-input-label" for="admin-new-title">Title *</label>
+                    <input type="text" id="admin-new-title" class="admin-text-input" placeholder="e.g. Engineering Mathematics Textbook" required />
                   </div>
-
                   <div class="admin-field-group">
-                    <label class="admin-input-label" for="admin-new-price">Price in ETB <span style="color: var(--admin-emerald);">*</span></label>
-                    <input type="number" id="admin-new-price" class="admin-text-input" placeholder="e.g. 1200" min="0" step="10" required />
-                  </div>
-
-                  <div class="admin-field-group">
-                    <label class="admin-input-label" for="admin-new-category">Category</label>
-                    <select id="admin-new-category" class="admin-select-input">
-                      <option value="Campus Merch">Campus Merch &amp; Apparel</option>
-                      <option value="Electronics">Electronics &amp; Tech</option>
-                      <option value="Books">Textbooks &amp; Academic Guides</option>
-                      <option value="Dorm &amp; Living">Dorm &amp; Campus Living</option>
-                      <option value="Accessories">Accessories &amp; Gear</option>
-                      <option value="Free">Giveaway / Free</option>
+                    <label class="admin-input-label" for="admin-new-category">Category *</label>
+                    <select id="admin-new-category" class="admin-text-input">
+                      <option value="Books">Books &amp; Study</option>
+                      <option value="Electronics">Electronics</option>
+                      <option value="Fashion">Clothing &amp; Shoes</option>
+                      <option value="Accessories">Accessories</option>
+                      <option value="Other">Other</option>
+                      <option value="Free">Free Corner</option>
                     </select>
                   </div>
-
                   <div class="admin-field-group">
-                    <label class="admin-input-label" for="admin-new-type">Listing Type</label>
-                    <select id="admin-new-type" class="admin-select-input">
-                      <option value="Buy / Sell">Buy / Sell (Fixed Price)</option>
-                      <option value="Swap">Open to Campus Swap</option>
-                      <option value="Giveaway">Free Student Giveaway</option>
+                    <label class="admin-input-label" for="admin-new-type">Listing Type *</label>
+                    <select id="admin-new-type" class="admin-text-input">
+                      <option value="Buy / Sell">Buy / Sell</option>
+                      <option value="Swap">Swap</option>
+                      <option value="Giveaway">Giveaway</option>
                     </select>
                   </div>
-
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-new-price">Price (ETB)</label>
+                    <input type="number" id="admin-new-price" class="admin-text-input" placeholder="e.g. 450" min="0" />
+                  </div>
                   <div class="admin-field-group">
                     <label class="admin-input-label" for="admin-new-condition">Condition</label>
-                    <select id="admin-new-condition" class="admin-select-input">
-                      <option value="Brand New">Brand New (Official Campus Stock)</option>
-                      <option value="Like New">Like New (Mint Condition)</option>
-                      <option value="Good Condition">Good Condition</option>
+                    <select id="admin-new-condition" class="admin-text-input">
+                      <option value="New">New</option>
+                      <option value="Like New">Like New</option>
+                      <option value="Good">Good</option>
+                      <option value="Fair">Fair</option>
                     </select>
                   </div>
-
                   <div class="admin-field-group">
-                    <label class="admin-input-label" for="admin-new-spot">Designated Campus Meetup Spot</label>
-                    <select id="admin-new-spot" class="admin-select-input">
-                      <option value="Official Campus Store / Bookstore">Official Campus Store / Bookstore</option>
-                      <option value="AAU Main Library Plaza Safe Zone">AAU Main Library Plaza Safe Zone</option>
-                      <option value="Science Faculty Main Gate">Science Faculty Main Gate</option>
-                      <option value="Engineering Quad Center">Engineering Quad Center</option>
-                    </select>
+                    <label class="admin-input-label" for="admin-new-spot">Campus Pickup Spot</label>
+                    <input type="text" id="admin-new-spot" class="admin-text-input" placeholder="e.g. Main Library" />
                   </div>
-
-                  <div class="admin-field-group full-width">
-                    <label class="admin-input-label">Product Image Preset or URL</label>
-                    <div class="admin-image-presets-strip">
-                      <button type="button" class="admin-img-preset-btn is-selected" data-img="/images/listings/college-textbooks.jpg">📚 Textbooks</button>
-                      <button type="button" class="admin-img-preset-btn" data-img="/images/listings/citizen-watch.jpg">⌚ Accessories</button>
-                      <button type="button" class="admin-img-preset-btn" data-img="https://images.unsplash.com/photo-1556905055-8f358a7a47b2?auto=format&fit=crop&w=600&q=80">👕 Campus Hoodie</button>
-                      <button type="button" class="admin-img-preset-btn" data-img="https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=600&q=80">💻 Laptop / Tech</button>
-                      <button type="button" class="admin-img-preset-btn" data-img="/images/listings/chocolate-pack.jpg">🎁 Dorm / Snacks</button>
-                    </div>
-                    <input type="url" id="admin-new-img-url" class="admin-text-input" style="margin-top: 8px;" placeholder="Or paste custom image URL: https://..." value="/images/listings/college-textbooks.jpg" />
+                  <div class="admin-field-group bento-span-2">
+                    <label class="admin-input-label" for="admin-new-img-url">Image URL</label>
+                    <input type="text" id="admin-new-img-url" class="admin-text-input" placeholder="/images/products/book.png" />
                   </div>
-
-                  <div class="admin-field-group full-width">
-                    <label class="admin-input-label" for="admin-new-desc">Product Description</label>
-                    <textarea id="admin-new-desc" class="admin-textarea-input" rows="3" placeholder="Describe the item, features, and official pickup instructions..."></textarea>
+                  <div class="admin-field-group bento-span-2">
+                    <label class="admin-input-label" for="admin-new-desc">Description</label>
+                    <textarea id="admin-new-desc" class="admin-text-input" rows="2" placeholder="Item details..."></textarea>
                   </div>
-
-                  <div class="admin-form-actions full-width">
-                    <button type="submit" class="btn-admin-cta-primary" id="btn-admin-submit-product">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                      Publish to Marketplace Now
-                    </button>
-                    <button type="button" class="btn-table-action" id="btn-admin-cancel-product">Cancel</button>
+                  <div class="bento-form-actions bento-span-2">
+                    <button type="button" class="btn-bento-secondary" id="btn-admin-cancel-product">Cancel</button>
+                    <button type="submit" class="btn-bento-primary">Publish Product</button>
                   </div>
                 </form>
               </div>
-            </div>
 
-            <!-- Product Search and Filter Bar -->
-            <div class="admin-table-controls">
-              <div class="admin-search-wrap">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input type="search" class="admin-search-input" id="admin-product-search" placeholder="Search products by title, seller, or spot..." />
-              </div>
-              <select class="admin-filter-select" id="admin-product-filter-cat">
-                <option value="ALL">All Categories</option>
-                <option value="Electronics">Electronics</option>
-                <option value="Books">Textbooks &amp; Books</option>
-                <option value="Dorm &amp; Living">Dorm &amp; Living</option>
-                <option value="Campus Merch">Campus Merch</option>
-                <option value="Accessories">Accessories</option>
-                <option value="Free">Giveaways</option>
-              </select>
-              <select class="admin-filter-select" id="admin-product-filter-status">
-                <option value="ALL">All Statuses</option>
-                <option value="ACTIVE">Active Listings</option>
-                <option value="SOLD">Sold Listings</option>
-              </select>
-              <span id="admin-product-count-badge" class="admin-results-counter">Showing 11 listings</span>
-            </div>
-
-            <!-- Products Table -->
-            <div class="admin-table-wrap">
-              <table class="admin-table">
-                <thead>
-                  <tr>
-                    <th>Item &amp; Details</th>
-                    <th>Category</th>
-                    <th>Price</th>
-                    <th>Seller</th>
-                    <th>Campus Spot</th>
-                    <th>Status</th>
-                    <th style="text-align: right;">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-products-tbody"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Pane 2: Hero & Banner Announcement Manager -->
-          <section class="admin-tab-pane" id="admin-pane-banners">
-            <div class="admin-pane-header">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
-                <div>
-                  <h2 class="admin-pane-title">Hero Banner &amp; Campus Showcase Manager</h2>
-                  <p class="admin-pane-desc">Customize live hero headlines, announcement badges, subline copy, and promotional banners across the TradeX landing page.</p>
-                </div>
-                <div style="display: flex; gap: 10px;">
-                  <button type="button" class="btn-admin-cta-primary" id="btn-save-banner">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    Save &amp; Publish Live
-                  </button>
-                  <button type="button" class="btn-table-action" id="btn-reset-banner">Reset Defaults</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- Live Banner Preview Card -->
-            <div class="admin-banner-preview-wrapper">
-              <div class="admin-banner-preview-header">
-                <span>Real-Time Banner Preview</span>
-                <span class="admin-badge-live-pulse">● Live Landing View</span>
-              </div>
-              <div class="admin-banner-preview-canvas">
-                <div class="badge" id="admin-preview-badge" style="margin: 0 auto 12px; display: inline-flex;">
-                  <span class="badge-live-group">
-                    <span class="badge-dot" aria-hidden="true"></span>
-                    <span class="badge-live-tag" id="admin-preview-badge-tag">Live</span>
-                  </span>
-                  <span class="badge-text" id="admin-preview-badge-text">Built for the University Student Community.</span>
-                </div>
-                <div class="headline-container" style="margin-top: 10px; margin-bottom: 10px; text-align: center;">
-                  <div class="headline-line" id="admin-preview-line1" style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: var(--admin-text-primary); letter-spacing: -0.03em;">Buy. Sell. Swap.</div>
-                  <div class="headline-line" id="admin-preview-line2" style="font-family: var(--font-display); font-size: 28px; font-weight: 800; color: var(--admin-emerald); letter-spacing: -0.03em;">TradeX Makes It Better.</div>
-                </div>
-                <p class="subline" id="admin-preview-subline" style="font-size: 13.5px; max-width: 540px; margin: 0 auto; color: var(--admin-text-secondary); text-align: center;">
-                  Find what you need. Sell what you don't. Trade with your campus community.
-                </p>
-              </div>
-            </div>
-
-            <!-- Banner Inputs Form -->
-            <div class="admin-banner-edit-grid">
-              <div class="admin-panel-card">
-                <h3 class="admin-panel-title" style="margin-bottom: 16px;">Campus Badge &amp; Tag Settings</h3>
-                <div class="admin-field-group">
-                  <label class="admin-input-label" for="admin-input-badge-tag">Badge Live Tag</label>
-                  <input type="text" id="admin-input-badge-tag" class="admin-text-input" value="Live" placeholder="e.g. Live or New" />
-                </div>
-                <div class="admin-field-group" style="margin-top: 14px;">
-                  <label class="admin-input-label" for="admin-input-badge-text">Badge Message Text</label>
-                  <input type="text" id="admin-input-badge-text" class="admin-text-input" value="Built for the University Student Community." placeholder="Badge headline..." />
-                </div>
+              <!-- Filter Bar -->
+              <div class="bento-filter-bar">
+                <input type="search" id="admin-product-search" class="admin-text-input" placeholder="Search products by title or seller..." />
+                <select id="admin-product-filter-cat" class="admin-text-input">
+                  <option value="all">All Categories</option>
+                  <option value="Books">Books &amp; Study</option>
+                  <option value="Electronics">Electronics</option>
+                  <option value="Fashion">Clothing &amp; Shoes</option>
+                  <option value="Accessories">Accessories</option>
+                  <option value="Other">Other</option>
+                  <option value="Free">Free Corner</option>
+                </select>
+                <select id="admin-product-filter-status" class="admin-text-input">
+                  <option value="all">All Statuses</option>
+                  <option value="active">Active Only</option>
+                  <option value="sold">Sold Only</option>
+                </select>
               </div>
 
-              <div class="admin-panel-card">
-                <h3 class="admin-panel-title" style="margin-bottom: 16px;">Main Hero Headlines</h3>
-                <div class="admin-field-group">
-                  <label class="admin-input-label" for="admin-input-headline-1">Headline Line 1 (Main Header)</label>
-                  <input type="text" id="admin-input-headline-1" class="admin-text-input" value="Buy. Sell. Swap." placeholder="First line..." />
-                </div>
-                <div class="admin-field-group" style="margin-top: 14px;">
-                  <label class="admin-input-label" for="admin-input-headline-2">Headline Line 2 (Accent Header)</label>
-                  <input type="text" id="admin-input-headline-2" class="admin-text-input" value="TradeX Makes It Better." placeholder="Second line..." />
-                </div>
-              </div>
-
-              <div class="admin-panel-card full-width">
-                <h3 class="admin-panel-title" style="margin-bottom: 16px;">Subline &amp; Community Announcement Copy</h3>
-                <div class="admin-field-group">
-                  <label class="admin-input-label" for="admin-input-subline">Subline Description</label>
-                  <textarea id="admin-input-subline" class="admin-textarea-input" rows="3" placeholder="Enter campus marketplace intro copy...">Find what you need. Sell what you don't. Trade with your campus community.</textarea>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <!-- Pane 3: Verifications Queue (Split Review Console) -->
-          <section class="admin-tab-pane" id="admin-pane-verif">
-            <div class="admin-pane-header">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                <div>
-                  <h2 class="admin-pane-title">Student ID Verification Review</h2>
-                  <p class="admin-pane-desc">Compare submitted student document credentials against university identity enrollment.</p>
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                  <button type="button" class="btn-table-action" id="btn-queue-prev" title="Previous verification">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 3px; vertical-align: -1px;"><polyline points="15 18 9 12 15 6"></polyline></svg>
-                    Prev
-                  </button>
-                  <span class="admin-queue-counter-badge" id="admin-queue-counter">1 of 3 Queued</span>
-                  <button type="button" class="btn-table-action" id="btn-queue-next" title="Next verification">
-                    Next
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left: 3px; vertical-align: -1px;"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div class="admin-split-console" id="admin-split-console">
-              <!-- Left Column: Document Inspector -->
-              <div class="admin-doc-inspector-card">
-                <div class="admin-inspector-header">
-                  <div style="display: flex; align-items: center; gap: 8px;">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--admin-emerald);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    <span>Official Student ID Document Scan</span>
-                  </div>
-                  <div class="admin-inspector-tools">
-                    <button type="button" class="admin-tool-btn" id="btn-doc-zoom-out" title="Zoom Out">−</button>
-                    <button type="button" class="admin-tool-btn" id="btn-doc-reset" title="Reset Zoom">100%</button>
-                    <button type="button" class="admin-tool-btn" id="btn-doc-zoom-in" title="Zoom In">+</button>
-                    <button type="button" class="admin-tool-btn" id="btn-doc-rotate" title="Rotate Document">↻ Rotate</button>
-                  </div>
-                </div>
-                <div class="admin-doc-canvas" id="admin-doc-canvas"></div>
-                <div class="admin-doc-meta-strip">
-                  <span id="admin-doc-meta-file">Scan: PNG • High-Res Scan</span>
-                  <span id="admin-doc-meta-time">Uploaded 2 hours ago</span>
-                </div>
-              </div>
-
-              <!-- Right Column: Student Dossier & Decision -->
-              <div class="admin-dossier-card">
-                <div class="admin-dossier-student-top">
-                  <div class="admin-student-avatar" id="admin-student-avatar">SB</div>
-                  <div style="min-width: 0; flex: 1;">
-                    <div class="admin-student-name" id="admin-student-name">Sara Bekele</div>
-                    <div class="admin-student-email" id="admin-student-email">sara.b@aau.edu.et</div>
-                  </div>
-                  <span class="admin-triage-badge is-amber" style="margin-left: auto;">Pending Review</span>
-                </div>
-
-                <div class="admin-dossier-fields">
-                  <div class="admin-field-row">
-                    <span class="admin-field-label">Student ID #</span>
-                    <span class="admin-field-value" id="admin-dossier-id">UGR/1402/14</span>
-                  </div>
-                  <div class="admin-field-row">
-                    <span class="admin-field-label">University</span>
-                    <span class="admin-field-value" id="admin-dossier-uni">Addis Ababa University</span>
-                  </div>
-                  <div class="admin-field-row">
-                    <span class="admin-field-label">Department</span>
-                    <span class="admin-field-value" id="admin-dossier-dept">Software Engineering</span>
-                  </div>
-                  <div class="admin-field-row">
-                    <span class="admin-field-label">Academic Year</span>
-                    <span class="admin-field-value" id="admin-dossier-year">Year 3 (Class of 2026)</span>
-                  </div>
-                  <div class="admin-field-row">
-                    <span class="admin-field-label">Submitted On</span>
-                    <span class="admin-field-value" id="admin-dossier-submitted">Oct 24, 2024 at 14:32</span>
-                  </div>
-                </div>
-
-                <div class="admin-actions-group">
-                  <button type="button" class="btn-admin-approve" id="btn-admin-approve">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                    Approve Student ID
-                  </button>
-                  <button type="button" class="btn-admin-reject" id="btn-admin-reject-toggle">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                    Reject / Request Re-upload
-                  </button>
-
-                  <!-- Rejection Drawer -->
-                  <div class="admin-rejection-drawer" id="admin-rejection-drawer">
-                    <div class="admin-rejection-title">Select Preset Rejection Reason:</div>
-                    <div class="admin-preset-reasons" id="admin-preset-reasons">
-                      <button type="button" class="admin-preset-btn" data-reason="Image is blurry or student ID text is unreadable">Blurry or unreadable photo</button>
-                      <button type="button" class="admin-preset-btn" data-reason="Student ID has expired or has no valid academic year stamp">Expired student ID card</button>
-                      <button type="button" class="admin-preset-btn" data-reason="Name on ID card does not match student account profile">Name mismatch with profile</button>
-                      <button type="button" class="admin-preset-btn" data-reason="Document is not an official university student identification card">Not an official university ID</button>
-                    </div>
-                    <input type="text" class="admin-custom-reason-input" id="admin-custom-reason-input" placeholder="Or type a custom rejection note for the student..." />
-                    <div style="display: flex; gap: 8px;">
-                      <button type="button" class="btn-confirm-rejection" id="btn-confirm-rejection">Confirm Rejection</button>
-                      <button type="button" class="btn-table-action" id="btn-cancel-rejection" style="flex: 1; padding: 9px 14px;">Cancel</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Empty Queue State -->
-            <div id="admin-queue-empty" class="admin-queue-empty-card" style="display: none;">
-              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="margin: 0 auto 12px; color: var(--admin-emerald);"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-              <h3 class="admin-queue-empty-title">All ID Verifications Cleared!</h3>
-              <p class="admin-queue-empty-desc">No pending student identity verification requests currently waiting in the review queue.</p>
-            </div>
-          </section>
-
-          <!-- Pane 2: Student Directory -->
-          <section class="admin-tab-pane" id="admin-pane-students">
-            <div class="admin-pane-header">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                <div>
-                  <h2 class="admin-pane-title">University Students Directory</h2>
-                  <p class="admin-pane-desc">Audit registered campus students, manage account status, and enforce trust policies.</p>
-                </div>
-                <span class="admin-results-counter" id="admin-student-count-badge">Showing 5 students</span>
-              </div>
-            </div>
-            <div class="admin-table-controls">
-              <div class="admin-search-wrap">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="11" cy="11" r="8"></circle>
-                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <input type="search" class="admin-search-input" id="admin-student-search" placeholder="Search by student name, email, or ID..." />
-              </div>
-              <select class="admin-filter-select" id="admin-student-filter">
-                <option value="ALL">All Statuses</option>
-                <option value="APPROVED">Verified Students</option>
-                <option value="PENDING">Pending Review</option>
-                <option value="SUSPENDED">Suspended Accounts</option>
-              </select>
-            </div>
-            <div class="admin-table-wrap">
-              <table class="admin-table">
-                <thead>
-                  <tr>
-                    <th>Student</th>
-                    <th>Student ID</th>
-                    <th>Department &amp; Uni</th>
-                    <th>Status</th>
-                    <th>Registered</th>
-                    <th style="text-align: right;">Actions</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-students-tbody"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Pane 3: Reports Queue -->
-          <section class="admin-tab-pane" id="admin-pane-reports">
-            <div class="admin-pane-header">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                <div>
-                  <h2 class="admin-pane-title">Campus Moderation Reports</h2>
-                  <p class="admin-pane-desc">Review and triage peer-reported listings for policy violations, counterfeit goods, or scam attempts.</p>
-                </div>
-                <span class="admin-results-counter" id="admin-reports-count-badge">2 Open Reports</span>
-              </div>
-            </div>
-            <div class="admin-reports-grid" id="admin-reports-container"></div>
-          </section>
-
-          <!-- Pane 4: Audit Trail -->
-          <section class="admin-tab-pane" id="admin-pane-audit">
-            <div class="admin-pane-header">
-              <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
-                <div>
-                  <h2 class="admin-pane-title">Moderator Action Audit Trail</h2>
-                  <p class="admin-pane-desc">Immutable log of administrative actions, student approvals, suspensions, and moderation decisions.</p>
-                </div>
-                <span class="admin-results-counter" id="admin-audit-count-badge">5 Immutable Records</span>
-              </div>
-            </div>
-            <div class="admin-table-wrap">
-              <table class="admin-table">
-                <thead>
-                  <tr>
-                    <th>Timestamp</th>
-                    <th>Staff Moderator</th>
-                    <th>Action</th>
-                    <th>Target Subject</th>
-                    <th>Reason / Audit Notes</th>
-                  </tr>
-                </thead>
-                <tbody id="admin-audit-tbody"></tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Pane 5: Platform Settings & Security Administration -->
-          <section class="admin-tab-pane" id="admin-pane-settings">
-            <div class="admin-pane-header">
-              <h2 class="admin-pane-title">Platform &amp; Staff Security Settings</h2>
-              <p class="admin-pane-desc">Configure administrative security credentials, onboard campus staff admins, and enforce marketplace trust rules.</p>
-            </div>
-
-            <!-- Two Column Layout: Credentials & Add Admin -->
-            <div class="admin-overview-columns" style="margin-bottom: 24px;">
-              <!-- Left Column: Change Password & Email -->
-              <div class="admin-overview-panel">
-                <div class="admin-panel-header">
-                  <h3 class="admin-panel-title">Administrator Security Credentials</h3>
-                  <span class="admin-panel-badge-live">Active Staff Session</span>
-                </div>
-                <div style="padding: 20px;">
-                  <form id="admin-credentials-form">
-                    <div id="admin-cred-alert" style="display: none; padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 13px;"></div>
-
-                    <div class="admin-field-group">
-                      <label class="admin-input-label" for="settings-admin-email">Staff Admin Email</label>
-                      <input type="email" id="settings-admin-email" class="admin-text-input" value="admin@mu.edu.et" required />
-                    </div>
-
-                    <div class="admin-field-group" style="margin-top: 14px;">
-                      <label class="admin-input-label" for="settings-current-password">Current Password (Required for changes)</label>
-                      <input type="password" id="settings-current-password" class="admin-text-input" placeholder="Enter current password..." />
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;">
-                      <div class="admin-field-group">
-                        <label class="admin-input-label" for="settings-new-password">New Password</label>
-                        <input type="password" id="settings-new-password" class="admin-text-input" placeholder="New password..." />
-                      </div>
-                      <div class="admin-field-group">
-                        <label class="admin-input-label" for="settings-confirm-password">Confirm New</label>
-                        <input type="password" id="settings-confirm-password" class="admin-text-input" placeholder="Confirm password..." />
-                      </div>
-                    </div>
-
-                    <button type="submit" id="btn-save-credentials" class="btn-admin-cta-primary" style="width: 100%; margin-top: 20px; justify-content: center;">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                      Update Security Credentials
-                    </button>
-                  </form>
-                </div>
-              </div>
-
-              <!-- Right Column: Provision New Campus Admin -->
-              <div class="admin-overview-panel">
-                <div class="admin-panel-header">
-                  <h3 class="admin-panel-title">Add New Campus Administrator</h3>
-                  <span class="admin-panel-meta">Staff Privilege</span>
-                </div>
-                <div style="padding: 20px;">
-                  <form id="admin-add-admin-form">
-                    <div id="admin-new-admin-alert" style="display: none; padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 13px;"></div>
-
-                    <div class="admin-field-group">
-                      <label class="admin-input-label" for="new-admin-name">Full Name</label>
-                      <input type="text" id="new-admin-name" class="admin-text-input" placeholder="e.g. Dr. Abebe Kebede" required />
-                    </div>
-
-                    <div class="admin-field-group" style="margin-top: 14px;">
-                      <label class="admin-input-label" for="new-admin-email">Staff University Email</label>
-                      <input type="email" id="new-admin-email" class="admin-text-input" placeholder="e.g. abebe.k@mu.edu.et" required />
-                    </div>
-
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;">
-                      <div class="admin-field-group">
-                        <label class="admin-input-label" for="new-admin-role">Assigned Role</label>
-                        <select id="new-admin-role" class="admin-select-input">
-                          <option value="ADMIN">Campus Admin</option>
-                          <option value="SUPERADMIN">Super Administrator</option>
-                        </select>
-                      </div>
-                      <div class="admin-field-group">
-                        <label class="admin-input-label" for="new-admin-password">Initial Password</label>
-                        <input type="password" id="new-admin-password" class="admin-text-input" placeholder="Min. 6 chars..." required />
-                      </div>
-                    </div>
-
-                    <button type="submit" id="btn-create-admin" class="btn-admin-cta-primary" style="width: 100%; margin-top: 20px; justify-content: center;">
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                      Provision Admin Account
-                    </button>
-                  </form>
-                </div>
-              </div>
-            </div>
-
-            <!-- Full Width Panel: Active Admins Directory Table -->
-            <div class="admin-overview-panel" style="margin-bottom: 24px;">
-              <div class="admin-panel-header">
-                <h3 class="admin-panel-title">Active Staff Administrators Directory</h3>
-                <span class="admin-panel-meta" id="admin-staff-count-badge">1 Active Admin</span>
-              </div>
-              <div class="admin-table-wrap">
-                <table class="admin-table">
+              <div class="bento-table-wrap">
+                <table class="bento-table">
                   <thead>
                     <tr>
-                      <th>Administrator</th>
-                      <th>Email Address</th>
-                      <th>Assigned Role</th>
-                      <th>Account Status</th>
-                      <th>Created Date</th>
+                      <th>Product</th>
+                      <th>Category</th>
+                      <th>Type</th>
+                      <th>Price</th>
+                      <th>Status</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
-                  <tbody id="admin-staff-tbody">
-                    <!-- Populated dynamically via JS -->
-                  </tbody>
+                  <tbody id="admin-products-tbody"></tbody>
                 </table>
               </div>
             </div>
+          </section>
 
-            <!-- Full Width Panel: Campus Trust & Marketplace Safety Policies -->
-            <div class="admin-overview-panel">
-              <div class="admin-panel-header">
-                <h3 class="admin-panel-title">Campus Trust &amp; Safety Policy Controls</h3>
-                <span class="admin-panel-badge-live">● System Enforced</span>
-              </div>
-              <div style="padding: 20px;">
-                <form id="admin-policies-form">
-                  <div id="admin-policy-alert" style="display: none; padding: 12px; border-radius: 6px; margin-bottom: 16px; font-size: 13px;"></div>
-
-                  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
-                    <div class="admin-policy-toggle-card">
-                      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                        <strong style="color: var(--admin-text-primary); font-size: 13.5px;">Mandatory ID Verification</strong>
-                        <input type="checkbox" id="policy-mandatory-id" checked style="width: 17px; height: 17px; accent-color: var(--admin-emerald); cursor: pointer;" />
-                      </div>
-                      <p style="font-size: 12px; color: var(--admin-text-muted); margin: 0; line-height: 1.4;">
-                        Students must have an approved university ID card before their marketplace listings become visible.
-                      </p>
-                    </div>
-
-                    <div class="admin-policy-toggle-card">
-                      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                        <strong style="color: var(--admin-text-primary); font-size: 13.5px;">Strict Campus Email Domain</strong>
-                        <input type="checkbox" id="policy-strict-domain" checked style="width: 17px; height: 17px; accent-color: var(--admin-emerald); cursor: pointer;" />
-                      </div>
-                      <p style="font-size: 12px; color: var(--admin-text-muted); margin: 0; line-height: 1.4;">
-                        Restrict student signups strictly to recognized university email domains (.edu, .edu.et, @mu.edu.et).
-                      </p>
-                    </div>
-
-                    <div class="admin-policy-toggle-card">
-                      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
-                        <strong style="color: var(--admin-text-primary); font-size: 13.5px;">Monitored Meetup Zones</strong>
-                        <input type="checkbox" id="policy-safe-zones" checked style="width: 17px; height: 17px; accent-color: var(--admin-emerald); cursor: pointer;" />
-                      </div>
-                      <p style="font-size: 12px; color: var(--admin-text-muted); margin: 0; line-height: 1.4;">
-                        Enforce verified physical meetup locations (e.g. Library Plaza, Student Union) during student trade deals.
-                      </p>
-                    </div>
+          <!-- PANE 2: BANNERS & ANNOUNCEMENTS -->
+          <section class="admin-pane" id="admin-pane-banners">
+            <div class="bento-two-col">
+              <div class="bento-card">
+                <div class="bento-card-head">
+                  <div>
+                    <h2 class="bento-card-title">Hero Banner Configuration</h2>
+                    <span class="bento-card-sub">Customize the public marketplace headline</span>
                   </div>
-
-                  <div style="margin-top: 20px; display: flex; justify-content: flex-end;">
-                    <button type="submit" id="btn-save-policies" class="btn-admin-cta-primary">
-                      Save Security &amp; Trust Policies
-                    </button>
+                </div>
+                <form class="bento-stack-form">
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-input-badge-tag">Badge Tag</label>
+                    <input type="text" id="admin-input-badge-tag" class="admin-text-input" />
+                  </div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-input-badge-text">Badge Text</label>
+                    <input type="text" id="admin-input-badge-text" class="admin-text-input" />
+                  </div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-input-headline-1">Headline Line 1</label>
+                    <input type="text" id="admin-input-headline-1" class="admin-text-input" />
+                  </div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-input-headline-2">Headline Line 2</label>
+                    <input type="text" id="admin-input-headline-2" class="admin-text-input" />
+                  </div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-input-subline">Subline</label>
+                    <textarea id="admin-input-subline" class="admin-text-input" rows="3"></textarea>
+                  </div>
+                  <div class="bento-form-actions">
+                    <button type="button" class="btn-bento-secondary" id="btn-reset-banner">Reset Default</button>
+                    <button type="button" class="btn-bento-primary" id="btn-save-banner">Save Banner</button>
                   </div>
                 </form>
+              </div>
+
+              <div class="bento-card">
+                <div class="bento-card-head">
+                  <div>
+                    <h2 class="bento-card-title">Live Banner Preview</h2>
+                    <span class="bento-card-sub">How students see the hero</span>
+                  </div>
+                </div>
+                <div class="bento-banner-live-box">
+                  <div class="bento-preview-badge">
+                    <span id="admin-preview-badge-tag"></span>
+                    <span id="admin-preview-badge-text">University campus marketplace</span>
+                  </div>
+                  <h3 class="bento-preview-h1">
+                    <span id="admin-preview-line1">Buy, sell, and swap</span><br />
+                    <span id="admin-preview-line2" style="color: #047857;">across your campus</span>
+                  </h3>
+                  <p class="bento-preview-sub" id="admin-preview-subline">Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup</p>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANE 4: STUDENT DIRECTORY -->
+          <section class="admin-pane" id="admin-pane-students">
+            <div class="bento-card">
+              <div class="bento-card-head">
+                <div>
+                  <h2 class="bento-card-title">Student Directory</h2>
+                  <span class="bento-card-sub">Search and manage registered student accounts</span>
+                </div>
+                <span class="bento-pill" id="admin-student-count-badge">0 Students</span>
+              </div>
+              <div class="bento-filter-bar">
+                <input type="search" id="admin-student-search" class="admin-text-input" placeholder="Search by name, email, or student ID..." />
+                <select id="admin-student-filter" class="admin-text-input">
+                  <option value="all">All Statuses</option>
+                  <option value="APPROVED">Approved</option>
+                  <option value="PENDING_APPROVAL">Pending Approval</option>
+                  <option value="SUSPENDED">Suspended</option>
+                  <option value="REJECTED">Rejected</option>
+                </select>
+              </div>
+              <div class="bento-table-wrap">
+                <table class="bento-table">
+                  <thead>
+                    <tr>
+                      <th>Student</th>
+                      <th>Student ID</th>
+                      <th>Department</th>
+                      <th>Status</th>
+                      <th>Listings</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-students-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- PANE 5: MODERATION REPORTS -->
+          <section class="admin-pane" id="admin-pane-reports">
+            <div class="bento-card">
+              <div class="bento-card-head">
+                <div>
+                  <h2 class="bento-card-title">Moderation &amp; Safety Reports</h2>
+                  <span class="bento-card-sub">Review flagged listings and student safety reports</span>
+                </div>
+                <span class="bento-pill is-rose" id="admin-reports-count-badge">0 Open</span>
+              </div>
+              <div class="bento-reports-list" id="admin-reports-container"></div>
+            </div>
+          </section>
+
+          <!-- PANE 7: SETTINGS -->
+          <section class="admin-pane" id="admin-pane-settings">
+            <div class="bento-two-col">
+              <div class="bento-card">
+                <div class="bento-card-head">
+                  <div>
+                    <h2 class="bento-card-title">Admin Account Security</h2>
+                    <span class="bento-card-sub">Update your staff credentials</span>
+                  </div>
+                </div>
+                <form id="admin-credentials-form" class="bento-stack-form">
+                  <div id="admin-cred-alert" class="admin-form-alert" style="display: none;"></div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="settings-admin-email">Staff Email</label>
+                    <input type="email" id="settings-admin-email" class="admin-text-input" value="admin@mu.edu.et" required />
+                  </div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="settings-current-password">Current Password</label>
+                    <input type="password" id="settings-current-password" class="admin-text-input" />
+                  </div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="settings-new-password">New Password</label>
+                    <input type="password" id="settings-new-password" class="admin-text-input" />
+                  </div>
+                  <div class="admin-field-group">
+                    <label class="admin-input-label" for="settings-confirm-password">Confirm Password</label>
+                    <input type="password" id="settings-confirm-password" class="admin-text-input" />
+                  </div>
+                  <button type="submit" class="btn-bento-primary">Update Credentials</button>
+                </form>
+              </div>
+
+              <div class="bento-card">
+                <div class="bento-card-head">
+                  <div>
+                    <h2 class="bento-card-title">Staff Directory &amp; Policies</h2>
+                    <span class="bento-card-sub" id="admin-staff-count-badge">1 Staff</span>
+                  </div>
+                </div>
+                <form id="admin-add-admin-form" class="bento-stack-form">
+                  <div id="admin-new-admin-alert" class="admin-form-alert" style="display: none;"></div>
+                  <div class="bento-form-grid">
+                    <div class="admin-field-group">
+                      <label class="admin-input-label" for="new-admin-name">Full Name</label>
+                      <input type="text" id="new-admin-name" class="admin-text-input" required />
+                    </div>
+                    <div class="admin-field-group">
+                      <label class="admin-input-label" for="new-admin-email">Email</label>
+                      <input type="email" id="new-admin-email" class="admin-text-input" required />
+                    </div>
+                    <div class="admin-field-group">
+                      <label class="admin-input-label" for="new-admin-role">Role</label>
+                      <select id="new-admin-role" class="admin-text-input">
+                        <option value="ADMIN">ADMIN</option>
+                        <option value="SUPERADMIN">SUPERADMIN</option>
+                      </select>
+                    </div>
+                    <div class="admin-field-group">
+                      <label class="admin-input-label" for="new-admin-password">Temp Password</label>
+                      <input type="password" id="new-admin-password" class="admin-text-input" required />
+                    </div>
+                  </div>
+                  <button type="submit" class="btn-bento-secondary">Add Staff Member</button>
+                </form>
+
+                <div class="bento-table-wrap" style="margin-top: 16px;">
+                  <table class="bento-table">
+                    <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+                    <tbody id="admin-staff-tbody"></tbody>
+                  </table>
+                </div>
               </div>
             </div>
           </section>
         </div>
       </main>
     </div>
+
     <script type="module" src="./main.ts"></script>
   </body>
 </html>
