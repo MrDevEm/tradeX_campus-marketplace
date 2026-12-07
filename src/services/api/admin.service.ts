@@ -421,4 +421,35 @@ export const adminService = {
       body: payload,
     });
   },
+
+  async fetchBanner(): Promise<{
+    badgeTag: string;
+    badgeText: string;
+    headline1: string;
+    headline2: string;
+    subline: string;
+  } | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest(API_ENDPOINTS.banner);
+  },
+
+  async saveBanner(payload: {
+    badgeTag: string;
+    badgeText: string;
+    headline1: string;
+    headline2: string;
+    subline: string;
+  }): Promise<{
+    badgeTag: string;
+    badgeText: string;
+    headline1: string;
+    headline2: string;
+    subline: string;
+  } | null> {
+    if (!isApiConfigured()) return payload;
+    return apiRequest(API_ENDPOINTS.admin.banner, {
+      method: 'PUT',
+      body: payload,
+    });
+  },
 };

@@ -464,4 +464,41 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
       verifySpy.mockRestore();
     }
   });
+
+  it('persists HeroBanner updates from Admin and serves them publicly via GET /api/banner', async () => {
+    const initial = await request(app).get('/api/banner');
+    expect(initial.status).toBe(200);
+    expect(initial.body.data.headline1).toBeTruthy();
+
+    const studentAttempt = await request(app)
+      .put('/api/admin/banner')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({
+        badgeTag: 'MU',
+        badgeText: 'Campus Deal Week',
+        headline1: 'Trade textbooks fast',
+        headline2: 'at Mekelle University',
+        subline: 'Zero commission peer exchange on campus.',
+      });
+    expect(studentAttempt.status).toBe(403);
+
+    const adminUpdate = await request(app)
+      .put('/api/admin/banner')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        badgeTag: 'MU',
+        badgeText: 'Campus Deal Week',
+        headline1: 'Trade textbooks fast',
+        headline2: 'at Mekelle University',
+        subline: 'Zero commission peer exchange on campus.',
+      });
+    expect(adminUpdate.status).toBe(200);
+    expect(adminUpdate.body.data.headline1).toBe('Trade textbooks fast');
+
+    const publicAfter = await request(app).get('/api/banner');
+    expect(publicAfter.status).toBe(200);
+    expect(publicAfter.body.data.badgeText).toBe('Campus Deal Week');
+    expect(publicAfter.body.data.headline1).toBe('Trade textbooks fast');
+    expect(publicAfter.body.data.headline2).toBe('at Mekelle University');
+  });
 });

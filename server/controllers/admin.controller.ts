@@ -476,4 +476,66 @@ export const adminController = {
       next(err);
     }
   },
+
+  async getBanner(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const banner = await prisma.heroBanner.findUnique({ where: { id: 'default' } });
+      const payload = banner || {
+        id: 'default',
+        badgeTag: '',
+        badgeText: 'University campus marketplace',
+        headline1: 'Buy, sell, and swap',
+        headline2: 'across your campus',
+        subline: 'Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup',
+      };
+      return sendSuccess(res, payload, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateBanner(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { badgeTag = '', badgeText, headline1, headline2, subline } = req.body;
+      const actorId = req.user?.id || null;
+
+      const updated = await prisma.heroBanner.upsert({
+        where: { id: 'default' },
+        create: {
+          id: 'default',
+          badgeTag: String(badgeTag || ''),
+          badgeText: String(badgeText),
+          headline1: String(headline1),
+          headline2: String(headline2),
+          subline: String(subline),
+          updatedBy: actorId,
+        },
+        update: {
+          badgeTag: String(badgeTag || ''),
+          badgeText: String(badgeText),
+          headline1: String(headline1),
+          headline2: String(headline2),
+          subline: String(subline),
+          updatedBy: actorId,
+        },
+      });
+
+      if (actorId) {
+        await prisma.auditLog.create({
+          data: {
+            actorId,
+            actorName: req.user?.email || 'Campus Admin',
+            action: 'HERO_BANNER_UPDATED',
+            targetType: 'HERO_BANNER',
+            targetName: updated.headline1,
+            notes: `Updated hero banner: "${updated.headline1} ${updated.headline2}"`,
+          },
+        });
+      }
+
+      return sendSuccess(res, updated, 200, { message: 'Hero banner saved to database.' });
+    } catch (err) {
+      next(err);
+    }
+  },
 };

@@ -63,6 +63,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const kpiProductsCount = document.getElementById('admin-kpi-products-count');
   const kpiVolumeCount = document.getElementById('admin-kpi-volume-count');
   const kpiVerifsCount = document.getElementById('admin-kpi-verifs-count');
+  const kpiReportsCount = document.getElementById('admin-kpi-reports-count');
   const overviewVerifCount = document.getElementById('admin-overview-verif-count');
   const categoryBarsList = document.getElementById('admin-category-bars-list');
   const categoryTotalBadge = document.getElementById('admin-category-total-badge');
@@ -264,12 +265,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   // Data Loading & Syncing
   async function refreshAllData(): Promise<void> {
     try {
-      const [verifs, students, reps, logs, sum] = await Promise.all([
+      const [verifs, students, reps, logs, sum, remoteBanner] = await Promise.all([
         adminService.fetchVerifications(),
         adminService.fetchStudents(),
         adminService.fetchReports(),
         adminService.fetchAuditLogs(),
         adminService.fetchSummary(),
+        adminService.fetchBanner().catch(() => null),
       ]);
 
       verificationQueue = verifs.filter((v) => v.status === 'PENDING_APPROVAL');
@@ -277,6 +279,15 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       reportsList = reps;
       auditLogs = logs;
       summary = sum;
+      if (remoteBanner) {
+        saveBannerConfig({
+          badgeTag: remoteBanner.badgeTag ?? '',
+          badgeText: remoteBanner.badgeText || DEFAULT_BANNER.badgeText,
+          headline1: remoteBanner.headline1 || DEFAULT_BANNER.headline1,
+          headline2: remoteBanner.headline2 || DEFAULT_BANNER.headline2,
+          subline: remoteBanner.subline || DEFAULT_BANNER.subline,
+        });
+      }
 
       updateSummaryCounts();
       renderOverview();
@@ -321,6 +332,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     if (kpiProductsCount) kpiProductsCount.textContent = String(productsCount);
     if (kpiVolumeCount) kpiVolumeCount.textContent = `ETB ${totalVolume.toLocaleString()}`;
     if (kpiVerifsCount) kpiVerifsCount.textContent = String(pendingCount);
+    if (kpiReportsCount) kpiReportsCount.textContent = String(reportsList.filter((r) => r.status === 'OPEN').length);
     if (overviewVerifCount) overviewVerifCount.textContent = String(pendingCount);
 
     if (categoryTotalBadge) categoryTotalBadge.textContent = `${productsCount} Live Items`;
@@ -341,7 +353,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             <div class="admin-cat-bar-item">
               <div class="admin-cat-bar-header">
                 <span>${escapeHtml(cat)}</span>
-                <span style="color: #06D6A0;">${count} items (${pct}%)</span>
+                <span style="color: var(--studio-emerald, #047857);">${count} items (${pct}%)</span>
               </div>
               <div class="admin-cat-bar-track">
                 <div class="admin-cat-bar-fill" style="width: ${pct}%;"></div>
@@ -776,7 +788,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       el?.addEventListener('input', updatePreview);
     });
 
-    btnSaveBanner?.addEventListener('click', () => {
+    btnSaveBanner?.addEventListener('click', async () => {
       const config: BannerConfig = {
         badgeTag: inputBadgeTag?.value.trim() || DEFAULT_BANNER.badgeTag,
         badgeText: inputBadgeText?.value.trim() || DEFAULT_BANNER.badgeText,
@@ -785,20 +797,33 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         subline: inputSubline?.value.trim() || DEFAULT_BANNER.subline,
       };
 
-      saveBannerConfig(config);
-      applyBannerToHomepage(config);
-
-      alert('Hero banner and campus announcements are now live on tradeX.');
-      renderOverview();
+      try {
+        if (isApiConfigured()) {
+          await adminService.saveBanner(config);
+        }
+        saveBannerConfig(config);
+        applyBannerToHomepage(config);
+        alert('Hero banner and campus announcements are now live on tradeX.');
+        renderOverview();
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'Failed to save hero banner to database.');
+      }
     });
 
-    btnResetBanner?.addEventListener('click', () => {
+    btnResetBanner?.addEventListener('click', async () => {
       if (confirm('Reset the hero banner headlines and badge to their default text? This overwrites your current edits.')) {
-        saveBannerConfig(DEFAULT_BANNER);
-        applyBannerToHomepage(DEFAULT_BANNER);
-        renderBannerManager();
-        alert('Hero banner reset to default text.');
-        renderOverview();
+        try {
+          if (isApiConfigured()) {
+            await adminService.saveBanner(DEFAULT_BANNER);
+          }
+          saveBannerConfig(DEFAULT_BANNER);
+          applyBannerToHomepage(DEFAULT_BANNER);
+          renderBannerManager();
+          alert('Hero banner reset to default text.');
+          renderOverview();
+        } catch (err) {
+          alert(err instanceof Error ? err.message : 'Failed to reset hero banner.');
+        }
       }
     });
   }

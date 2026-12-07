@@ -3,6 +3,7 @@ import express from 'express';
 import cors from 'cors';
 import { ENV } from './config/env.ts';
 import { authRouter } from './routes/auth.routes.ts';
+import { adminController } from './controllers/admin.controller.ts';
 import { healthRouter } from './routes/health.routes.ts';
 import { categoryRouter } from './routes/category.routes.ts';
 import { listingRouter } from './routes/listing.routes.ts';
@@ -96,6 +97,7 @@ export function createApp() {
   app.get('/', (req, res) => {
     res.redirect('/api');
   });
+  app.get('/api/banner', adminController.getBanner);
   app.use('/api', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/categories', categoryRouter);
