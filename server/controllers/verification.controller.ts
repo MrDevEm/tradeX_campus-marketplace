@@ -31,22 +31,27 @@ export const verificationController = {
         });
       }
 
-      // Create a pending verification request
+      // Profile-only completion (no manual ID photo) auto-approves the student immediately
+      // since Google Auth students no longer require manual admin approval.
+      const nextStatus = documentUrl ? 'PENDING_APPROVAL' : 'APPROVED';
+      const isAutoApproved = nextStatus === 'APPROVED';
+
+      // Create verification request record
       const verification = await prisma.verificationRequest.create({
         data: {
           userId: req.user.id,
           idDocumentUrl: documentUrl || 'PROFILE_SUBMITTED',
-          status: 'PENDING_APPROVAL',
+          status: nextStatus,
         },
       });
 
-      // Update user profile & status to PENDING_APPROVAL
+      // Update user profile & status
       await prisma.user.update({
         where: { id: req.user.id },
         data: {
           ...(fullName ? { fullName } : {}),
-          status: 'PENDING_APPROVAL',
-          studentIdVerified: false,
+          status: nextStatus,
+          studentIdVerified: isAutoApproved,
           rejectionReason: null,
         },
       });
@@ -56,8 +61,8 @@ export const verificationController = {
         {
           id: verification.id,
           userId: verification.userId,
-          status: 'PENDING_APPROVAL',
-          badge: 'Pending Review',
+          status: nextStatus,
+          badge: isAutoApproved ? 'Verified Student' : 'Pending Review',
           emailConfirmed: true,
           idDocumentUploaded: Boolean(documentUrl),
           rejectionReason: null,
@@ -66,7 +71,7 @@ export const verificationController = {
           idDocumentUrl: verification.idDocumentUrl,
           message: documentUrl
             ? 'Student ID uploaded successfully. Awaiting campus admin approval.'
-            : 'Student profile submitted successfully. Awaiting campus admin approval.',
+            : 'Student profile completed and verified.',
         },
         201
       );

@@ -348,7 +348,7 @@
               <div class="bento-filter-bar">
                 <input type="search" id="admin-product-search" class="admin-text-input" placeholder="Search products by title or seller..." />
                 <select id="admin-product-filter-cat" class="admin-text-input">
-                  <option value="all">All Categories</option>
+                  <option value="ALL">All Categories</option>
                   <option value="Books">Books &amp; Study</option>
                   <option value="Electronics">Electronics</option>
                   <option value="Fashion">Clothing &amp; Shoes</option>
@@ -357,9 +357,9 @@
                   <option value="Free">Free Corner</option>
                 </select>
                 <select id="admin-product-filter-status" class="admin-text-input">
-                  <option value="all">All Statuses</option>
-                  <option value="active">Active Only</option>
-                  <option value="sold">Sold Only</option>
+                  <option value="ALL">All Statuses</option>
+                  <option value="ACTIVE">Active Only</option>
+                  <option value="SOLD">Sold Only</option>
                 </select>
               </div>
 
@@ -369,8 +369,9 @@
                     <tr>
                       <th>Product</th>
                       <th>Category</th>
-                      <th>Type</th>
                       <th>Price</th>
+                      <th>Seller</th>
+                      <th>Pickup Spot</th>
                       <th>Status</th>
                       <th>Actions</th>
                     </tr>
@@ -454,8 +455,9 @@
               <div class="bento-filter-bar">
                 <input type="search" id="admin-student-search" class="admin-text-input" placeholder="Search by name, email, or student ID..." />
                 <select id="admin-student-filter" class="admin-text-input">
-                  <option value="all">All Statuses</option>
+                  <option value="ALL">All Statuses</option>
                   <option value="APPROVED">Approved</option>
+                  <option value="PENDING_UPLOAD">Pending Profile</option>
                   <option value="PENDING_APPROVAL">Pending Approval</option>
                   <option value="SUSPENDED">Suspended</option>
                   <option value="REJECTED">Rejected</option>
@@ -469,7 +471,7 @@
                       <th>Student ID</th>
                       <th>Department</th>
                       <th>Status</th>
-                      <th>Listings</th>
+                      <th>Joined</th>
                       <th>Actions</th>
                     </tr>
                   </thead>

@@ -439,7 +439,7 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
       expect(localLoginRes.status).toBe(401);
       expect(localLoginRes.body.error.code).toBe('GOOGLE_AUTH_ONLY');
 
-      // 6. Complete student profile (without ID photo or optional studentId) -> PENDING_APPROVAL
+      // 6. Complete student profile (without ID photo or optional studentId) -> APPROVED
       const uploadIdRes = await request(app)
         .post('/api/verification/upload-id')
         .set('Authorization', `Bearer ${googleToken}`)
@@ -449,7 +449,7 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
           academicYear: '2nd Year',
         });
       expect(uploadIdRes.status).toBe(201);
-      expect(uploadIdRes.body.data.status).toBe('PENDING_APPROVAL');
+      expect(uploadIdRes.body.data.status).toBe('APPROVED');
 
       const updatedUser = await prisma.user.findUnique({ where: { id: dbUser!.id } });
       expect(updatedUser?.fullName).toBe('Abebe Bekele');

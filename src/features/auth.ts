@@ -343,7 +343,7 @@ export function initAuth(): void {
   document.getElementById('link-goto-register')?.addEventListener('click', () => setAuthTab('register'));
 
   function handlePostAuthNavigation(user: AuthUser | null | undefined): void {
-    if (user?.status === 'PENDING_UPLOAD') {
+    if (user?.status === 'PENDING_UPLOAD' && !user.department) {
       setAuthTab('upload-id');
       modalAuth?.classList.add('is-open');
       return;

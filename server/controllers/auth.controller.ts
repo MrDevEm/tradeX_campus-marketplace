@@ -474,18 +474,34 @@ export const authController = {
           );
         }
 
-        const nextStatus =
-          user.status === UserStatus.PENDING_EMAIL_VERIFICATION
-            ? UserStatus.PENDING_UPLOAD
-            : user.status;
+        const hasCompletedProfile = Boolean(user.studentProfile);
+        const isPendingOnboarding =
+          user.status === UserStatus.PENDING_EMAIL_VERIFICATION ||
+          user.status === UserStatus.PENDING_UPLOAD ||
+          user.status === UserStatus.PENDING_APPROVAL;
 
-        if (!user.googleId || !user.emailVerified || nextStatus !== user.status) {
+        const nextStatus =
+          hasCompletedProfile && isPendingOnboarding
+            ? UserStatus.APPROVED
+            : user.status === UserStatus.PENDING_EMAIL_VERIFICATION
+              ? UserStatus.PENDING_UPLOAD
+              : user.status;
+
+        const shouldVerifyStudentId = hasCompletedProfile && isPendingOnboarding ? true : user.studentIdVerified;
+
+        if (
+          !user.googleId ||
+          !user.emailVerified ||
+          nextStatus !== user.status ||
+          shouldVerifyStudentId !== user.studentIdVerified
+        ) {
           user = await prisma.user.update({
             where: { id: user.id },
             data: {
               googleId: payload.sub,
               emailVerified: true,
               status: nextStatus,
+              studentIdVerified: shouldVerifyStudentId,
               authProvider: user.passwordHash ? 'LOCAL_AND_GOOGLE' : 'GOOGLE',
             },
             include: {

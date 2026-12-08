@@ -477,7 +477,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     const query = productSearchInput?.value.trim().toLowerCase() || '';
     const catFilter = productFilterCat?.value || 'ALL';
-    const statusFilter = productFilterStatus?.value || 'ALL';
+    const statusFilter = (productFilterStatus?.value || 'ALL').toUpperCase();
 
     if (query) {
       listings = listings.filter((item) =>
@@ -488,7 +488,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       );
     }
 
-    if (catFilter !== 'ALL') {
+    if (catFilter.toUpperCase() !== 'ALL') {
       listings = listings.filter((item) => item.category === catFilter);
     }
 
@@ -959,14 +959,14 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     let filtered = [...studentsList];
     const query = studentSearchInput?.value.trim().toLowerCase() || '';
-    const statusFilter = studentFilterSelect?.value || 'ALL';
+    const statusFilter = (studentFilterSelect?.value || 'ALL').toUpperCase();
 
     if (query) {
       filtered = filtered.filter(
         (s) =>
-          s.fullName.toLowerCase().includes(query) ||
-          s.email.toLowerCase().includes(query) ||
-          s.studentId.toLowerCase().includes(query)
+          (s.fullName || '').toLowerCase().includes(query) ||
+          (s.email || '').toLowerCase().includes(query) ||
+          (s.studentId || '').toLowerCase().includes(query)
       );
     }
 
@@ -1025,8 +1025,8 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             </td>
             <td style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--admin-text-primary);">${escapeHtml(student.studentId)}</td>
             <td>
-              <div style="font-size: 12.5px; font-weight: 500; color: var(--admin-text-primary);">${escapeHtml(student.department)}</div>
-              <div style="font-size: 11px; color: var(--admin-text-muted);">${escapeHtml(student.academicYear)} • Addis Ababa University</div>
+              <div style="font-size: 12.5px; font-weight: 500; color: var(--admin-text-primary);">${escapeHtml(student.department || 'General Studies')}</div>
+              <div style="font-size: 11px; color: var(--admin-text-muted);">${escapeHtml(student.academicYear || 'Student')} • Mekelle University</div>
             </td>
             <td>${statusBadge}</td>
             <td style="font-size: 12px; font-family: var(--font-mono); color: var(--admin-text-muted);">${student.joinedAt}</td>
