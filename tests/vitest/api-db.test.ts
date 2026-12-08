@@ -607,7 +607,15 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
 
     const publicAfterSwap = await request(app).get('/api/listings');
     expect(publicAfterSwap.status).toBe(200);
-    expect((publicAfterSwap.body.data as Array<{ id: string }>).some((l) => l.id === listingId)).toBe(false);
+    const publicSwapped = (publicAfterSwap.body.data as Array<{ id: string; status: string; sold: boolean }>).find(
+      (l) => l.id === listingId
+    );
+    expect(publicSwapped?.status).toBe('SWAPPED');
+    expect(publicSwapped?.sold).toBe(true);
+
+    const activeOnlyFeed = await request(app).get('/api/listings?status=ACTIVE');
+    expect(activeOnlyFeed.status).toBe(200);
+    expect((activeOnlyFeed.body.data as Array<{ id: string }>).some((l) => l.id === listingId)).toBe(false);
 
     const dashRes = await request(app)
       .get('/api/dashboard/listings')

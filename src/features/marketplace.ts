@@ -222,7 +222,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (!listingsGrid) return;
 
     const filtered = marketplaceListings.filter((item) => {
-      if (item.sold || (item.status && item.status !== 'ACTIVE')) return false;
+      if (item.status === 'REMOVED') return false;
       if (currentCategory !== 'all') {
         if (currentCategory === 'Books' && item.category !== 'Books') return false;
         if (currentCategory === 'Electronics' && item.category !== 'Electronics') return false;
@@ -284,12 +284,15 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     }
 
     listingsGrid.innerHTML = filtered
-      .map(
-        (item) => `
-      <div class="listing-card" data-id="${escapeHtml(item.id)}">
+      .map((item) => {
+        const isUnavailable = Boolean(item.sold || (item.status && item.status !== 'ACTIVE'));
+        const badgeLabel = isUnavailable ? getUnavailableLabel(item) : item.type;
+        const badgeClass = isUnavailable ? 'is-unavailable' : item.typeClass;
+        return `
+      <div class="listing-card${isUnavailable ? ' is-unavailable' : ''}" data-id="${escapeHtml(item.id)}">
         <div class="listing-img-wrap">
           <img class="listing-img" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
-          <span class="listing-badge-type ${escapeHtml(item.typeClass)}">${escapeHtml(item.type)}</span>
+          <span class="listing-badge-type ${escapeHtml(badgeClass)}">${escapeHtml(badgeLabel)}</span>
           <span class="listing-badge-condition">${escapeHtml(item.condition)}</span>
         </div>
         <div class="listing-body">
@@ -315,7 +318,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
               </div>
             </div>
             <div class="listing-actions">
-              <button class="btn-chat-listing btn-chat-post" data-id="${escapeHtml(item.id)}" aria-label="Chat with ${escapeHtml(item.seller)}">
+              <button class="btn-chat-listing btn-chat-post${isUnavailable ? ' is-unavailable' : ''}" data-id="${escapeHtml(item.id)}" aria-label="Chat with ${escapeHtml(item.seller)}"${isUnavailable ? ' aria-disabled="true"' : ''}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                 </svg>
@@ -326,8 +329,8 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
           </div>
         </div>
       </div>
-    `
-      )
+    `;
+      })
       .join('');
 
     listingsGrid.querySelectorAll('.btn-chat-post').forEach((btn) => {
@@ -336,7 +339,11 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         const item = marketplaceListings.find((l) => l.id === id);
         if (!item) return;
         if (item.sold || (item.status && item.status !== 'ACTIVE')) {
-          showToast('This item is no longer available.', 'warning');
+          const statusLabel = getUnavailableLabel(item);
+          showToast(
+            `This listing has already been ${statusLabel} and is no longer accepting new chats.`,
+            'warning'
+          );
           return;
         }
         options.onOpenChatForListing(item);
@@ -913,12 +920,11 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         }
       } else if (evt.type === 'listing-updated') {
         const updated = evt.listing;
-        const isAvailable = !updated.sold && (!updated.status || updated.status === 'ACTIVE');
         if (modalDetails?.classList.contains('is-open') && selectedListingForChat?.id === updated.id) {
           selectedListingForChat = updated;
           applyDetailsAvailabilityState(updated);
         }
-        if (!isAvailable) {
+        if (updated.status === 'REMOVED') {
           marketplaceListings = marketplaceListings.filter((item) => item.id !== updated.id);
         } else if (marketplaceListings.some((item) => item.id === updated.id)) {
           marketplaceListings = marketplaceListings.map((item) =>

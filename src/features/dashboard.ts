@@ -87,16 +87,21 @@ export function initDashboard(options: DashboardOptions): void {
   }
 
   function syncListingAvailabilityWithMarketplace(updatedItem: Listing): void {
-    const isAvailable = !updatedItem.sold && (!updatedItem.status || updatedItem.status === 'ACTIVE');
-    if (!isAvailable) {
+    if (updatedItem.status === 'REMOVED') {
       options.deleteListing?.(updatedItem.id);
+      return;
+    }
+    const isAvailable = !updatedItem.sold && (!updatedItem.status || updatedItem.status === 'ACTIVE');
+    const normalizedItem: Listing = {
+      ...updatedItem,
+      sold: !isAvailable,
+      status: updatedItem.status ?? (isAvailable ? 'ACTIVE' : 'SOLD'),
+    };
+    const existsInFeed = (options.getListings?.() ?? []).some((l) => l.id === updatedItem.id);
+    if (existsInFeed) {
+      options.updateListing?.(updatedItem.id, normalizedItem);
     } else {
-      const existsInFeed = (options.getListings?.() ?? []).some((l) => l.id === updatedItem.id);
-      if (existsInFeed) {
-        options.updateListing?.(updatedItem.id, { ...updatedItem, sold: false, status: 'ACTIVE' });
-      } else {
-        options.addListing?.({ ...updatedItem, sold: false, status: 'ACTIVE' });
-      }
+      options.addListing?.(normalizedItem);
     }
   }
 

@@ -148,16 +148,23 @@ export const listingController = {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const where: any = {};
 
-      // Status filter (default ACTIVE unless explicitly specified)
+      // Status filter: include ACTIVE plus completed statuses (SOLD, SWAPPED, GIVEN_AWAY) by default;
+      // exclude WITHDRAWN and REMOVED unless explicitly requested.
       if (status && status !== 'ALL') {
         const upperStatus = String(status).toUpperCase();
         if (Object.values(ListingStatus).includes(upperStatus as ListingStatus)) {
           where.status = upperStatus as ListingStatus;
         } else {
-          where.status = ListingStatus.ACTIVE;
+          where.status = {
+            in: [ListingStatus.ACTIVE, ListingStatus.SOLD, ListingStatus.SWAPPED, ListingStatus.GIVEN_AWAY],
+          };
         }
-      } else if (!status) {
-        where.status = ListingStatus.ACTIVE;
+      } else if (status === 'ALL') {
+        where.status = { not: ListingStatus.REMOVED };
+      } else {
+        where.status = {
+          in: [ListingStatus.ACTIVE, ListingStatus.SOLD, ListingStatus.SWAPPED, ListingStatus.GIVEN_AWAY],
+        };
       }
 
       // Category filter

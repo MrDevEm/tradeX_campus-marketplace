@@ -1247,6 +1247,25 @@ a {
   font-weight: 500;
 }
 
+.listing-badge-type.is-unavailable {
+  background: #dc2626;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.listing-card.is-unavailable .listing-img {
+  opacity: 0.78;
+  filter: grayscale(20%);
+}
+
+.btn-chat-listing.is-unavailable {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
 .listing-badge-condition {
   position: absolute;
   top: 12px;
