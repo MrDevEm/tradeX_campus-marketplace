@@ -22,6 +22,7 @@ import * as imageUploadUtils from '../../src/utils/imageUpload.ts';
 import { initHistoryNavigation } from '../../src/utils/historyNav.ts';
 import { messagingService } from '../../src/services/api/messaging.service.ts';
 import { chatService } from '../../src/services/api/chat.service.ts';
+import { notificationService } from '../../src/services/api/notification.service.ts';
 
 function loadBodyFromHtml(relativeHtmlPath: string) {
   const html = fs.readFileSync(path.resolve(process.cwd(), relativeHtmlPath), 'utf8');
@@ -753,6 +754,92 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(document.querySelectorAll('#listings-grid .listing-card').length).toBe(0);
 
     apiSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('closes notification dropdown on notification click, profile open, outside click, and Escape', async () => {
+    vi.spyOn(authService, 'getCurrentUser').mockReturnValue({
+      id: 'user-notif-1',
+      email: 'notif@student.edu',
+      fullName: 'Notif Student',
+      studentId: 'STU-N1',
+      campus: 'Main Campus',
+      role: 'STUDENT',
+      status: 'APPROVED',
+      trustScore: 100,
+    });
+    vi.spyOn(notificationService, 'fetchNotifications').mockResolvedValue(undefined);
+    vi.spyOn(notificationService, 'markAsRead').mockImplementation(
+      () => new Promise((resolve) => setTimeout(resolve, 30))
+    );
+
+    initNavbar();
+    initDashboard({
+      openCreateListingModal: () => {},
+      openInboxModal: () => {},
+    });
+
+    notificationService.pushNotification({
+      id: 'notif-dom-1',
+      type: 'CHAT',
+      title: 'New Message',
+      message: 'Buyer sent an offer',
+      timestamp: 'Just now',
+      read: false,
+    });
+
+    const btnNotifBell = document.getElementById('btn-notif-bell') as HTMLButtonElement;
+    const notifDrawer = document.getElementById('notif-drawer-card') as HTMLElement;
+    const btnUserSession = document.getElementById('btn-user-session') as HTMLButtonElement;
+    const userDropdown = document.getElementById('user-dropdown-card') as HTMLElement;
+    const btnProfileNav = document.getElementById('btn-profile-nav') as HTMLButtonElement;
+
+    // 1. Open notification drawer
+    btnNotifBell.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(true);
+    expect(btnNotifBell.getAttribute('aria-expanded')).toBe('true');
+    expect(userDropdown.classList.contains('is-open')).toBe(false);
+
+    // 2. Clicking profile menu button closes notification drawer and opens profile dropdown
+    btnUserSession.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(false);
+    expect(btnNotifBell.getAttribute('aria-expanded')).toBe('false');
+    expect(userDropdown.classList.contains('is-open')).toBe(true);
+
+    // 3. Re-opening notification drawer closes profile dropdown
+    btnNotifBell.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(true);
+    expect(userDropdown.classList.contains('is-open')).toBe(false);
+
+    // 4. Clicking a notification item closes notification drawer immediately (even before async markAsRead finishes)
+    const notifItem = document.querySelector('#notif-list .notif-item') as HTMLElement;
+    expect(notifItem).not.toBeNull();
+    notifItem.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(false);
+    expect(btnNotifBell.getAttribute('aria-expanded')).toBe('false');
+
+    // 5. Clicking outside (even on an element calling stopPropagation) closes notification drawer
+    btnNotifBell.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(true);
+    const stopPropEl = document.createElement('button');
+    stopPropEl.addEventListener('click', (e) => e.stopPropagation());
+    document.body.appendChild(stopPropEl);
+    stopPropEl.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(false);
+    stopPropEl.remove();
+
+    // 6. Opening profile dashboard via nav button closes notification drawer
+    btnNotifBell.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(true);
+    btnProfileNav.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(false);
+
+    // 7. Pressing Escape closes notification drawer
+    btnNotifBell.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(true);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(notifDrawer.classList.contains('is-open')).toBe(false);
+
     vi.restoreAllMocks();
   });
 });

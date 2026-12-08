@@ -2,7 +2,19 @@ import { authService, notificationService } from '../services/api';
 import type { AuthUser, CampusNotification } from '../types/marketplace';
 import { showToast } from '../utils/feedback';
 
+export type NavbarOverlay = 'none' | 'notifications' | 'profile' | 'mobile-menu';
+
+let closeAllNavbarOverlays: () => void = () => {};
+let navbarListenersController: AbortController | null = null;
+
+export function closeNavbarOverlays(): void {
+  closeAllNavbarOverlays();
+}
+
 export function initNavbar(): void {
+  navbarListenersController?.abort();
+  navbarListenersController = new AbortController();
+  const { signal } = navbarListenersController;
   const topNavbarEl = document.getElementById('top-navbar');
   const navLinksEl = document.getElementById('nav-links');
   const navWaveSvg = document.getElementById('nav-wave-svg') as SVGSVGElement | null;
@@ -43,6 +55,39 @@ export function initNavbar(): void {
   const notifUnreadCount = document.getElementById('notif-unread-count');
   const btnNotifMarkRead = document.getElementById('btn-notif-mark-read');
   const notifList = document.getElementById('notif-list');
+
+  let activeOverlay: NavbarOverlay = 'none';
+
+  const setActiveOverlay = (next: NavbarOverlay): void => {
+    activeOverlay = next;
+
+    const isNotifOpen = next === 'notifications';
+    if (notifDrawerCard) {
+      notifDrawerCard.classList.toggle('is-open', isNotifOpen);
+      notifDrawerCard.setAttribute('aria-hidden', isNotifOpen ? 'false' : 'true');
+    }
+    btnNotifBell?.setAttribute('aria-expanded', isNotifOpen ? 'true' : 'false');
+
+    const isProfileOpen = next === 'profile';
+    if (userDropdownCard) {
+      userDropdownCard.classList.toggle('is-open', isProfileOpen);
+      userDropdownCard.setAttribute('aria-hidden', isProfileOpen ? 'false' : 'true');
+    }
+    btnUserSession?.setAttribute('aria-expanded', isProfileOpen ? 'true' : 'false');
+
+    const isMobileMenuOpen = next === 'mobile-menu';
+    if (mobileNavDrawer) {
+      mobileNavDrawer.classList.toggle('is-open', isMobileMenuOpen);
+      mobileNavDrawer.setAttribute('aria-hidden', isMobileMenuOpen ? 'false' : 'true');
+    }
+    mobileMenuBtn?.setAttribute('aria-expanded', isMobileMenuOpen ? 'true' : 'false');
+  };
+
+  closeAllNavbarOverlays = () => {
+    setActiveOverlay('none');
+  };
+
+  setActiveOverlay('none');
 
   function renderNotifications(notifs: CampusNotification[]): void {
     if (!notifList || !navNotifBadge || !notifUnreadCount) return;
@@ -147,7 +192,7 @@ export function initNavbar(): void {
       if (btnLogin) btnLogin.style.display = 'inline-flex';
       if (btnSignup) btnSignup.style.display = 'inline-flex';
       if (navUserMenu) navUserMenu.style.display = 'none';
-      if (userDropdownCard) userDropdownCard.classList.remove('is-open');
+      setActiveOverlay('none');
 
       if (mobileBtnLogin) mobileBtnLogin.style.display = 'flex';
       if (mobileBtnLogout) mobileBtnLogout.style.display = 'none';
@@ -161,87 +206,121 @@ export function initNavbar(): void {
 
   // Notification Bell & Drawer Handlers
   if (btnNotifBell && notifDrawerCard) {
-    btnNotifBell.addEventListener('click', (e) => {
-      e.stopPropagation();
-      userDropdownCard?.classList.remove('is-open');
-      const open = notifDrawerCard.classList.toggle('is-open');
-      btnNotifBell.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+    btnNotifBell.addEventListener(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        setActiveOverlay(activeOverlay === 'notifications' ? 'none' : 'notifications');
+      },
+      { signal }
+    );
 
-    btnNotifMarkRead?.addEventListener('click', async (e) => {
-      e.stopPropagation();
-      await notificationService.markAllAsRead();
-    });
+    btnNotifMarkRead?.addEventListener(
+      'click',
+      async (e) => {
+        e.stopPropagation();
+        await notificationService.markAllAsRead();
+      },
+      { signal }
+    );
 
-    notifList?.addEventListener('click', async (e) => {
-      const target = e.target as HTMLElement | null;
-      const itemEl = target?.closest<HTMLElement>('.notif-item');
-      if (!itemEl) return;
+    notifList?.addEventListener(
+      'click',
+      async (e) => {
+        const target = e.target as HTMLElement | null;
+        const itemEl = target?.closest<HTMLElement>('.notif-item');
+        if (!itemEl) return;
 
-      const notifId = itemEl.getAttribute('data-notif-id');
-      if (!notifId) return;
+        const notifId = itemEl.getAttribute('data-notif-id');
+        if (!notifId) return;
 
-      await notificationService.markAsRead(notifId);
-      const allNotifs = notificationService.getNotifications();
-      const notif = allNotifs.find((n) => n.id === notifId);
+        // Close immediately on click before async API/navigation work
+        setActiveOverlay('none');
 
-      notifDrawerCard.classList.remove('is-open');
-      btnNotifBell.setAttribute('aria-expanded', 'false');
+        await notificationService.markAsRead(notifId);
+        const allNotifs = notificationService.getNotifications();
+        const notif = allNotifs.find((n) => n.id === notifId);
 
-      if (notif?.type === 'CHAT') {
-        const openInboxFn = (window as unknown as { openInboxModal?: () => void }).openInboxModal;
-        if (typeof openInboxFn === 'function') openInboxFn();
-      } else if (notif?.type === 'VERIFICATION') {
-        const openStatusFn = (window as unknown as { openIdVerificationModal?: () => void }).openIdVerificationModal;
-        if (typeof openStatusFn === 'function') openStatusFn();
-      }
-    });
-
-    document.addEventListener('click', (e) => {
-      const target = e.target as Node | null;
-      if (target && !notifDrawerCard.contains(target) && !btnNotifBell.contains(target)) {
-        notifDrawerCard.classList.remove('is-open');
-        btnNotifBell.setAttribute('aria-expanded', 'false');
-      }
-    });
+        if (notif?.type === 'CHAT') {
+          const openInboxFn = (window as unknown as { openInboxModal?: () => void }).openInboxModal;
+          if (typeof openInboxFn === 'function') openInboxFn();
+        } else if (notif?.type === 'VERIFICATION') {
+          const openStatusFn = (window as unknown as { openIdVerificationModal?: () => void }).openIdVerificationModal;
+          if (typeof openStatusFn === 'function') openStatusFn();
+        }
+      },
+      { signal }
+    );
   }
 
   if (btnUserSession && userDropdownCard) {
-    btnUserSession.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const open = userDropdownCard.classList.toggle('is-open');
-      btnUserSession.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-
-    document.addEventListener('click', (e) => {
-      const target = e.target as Node | null;
-      if (target && !userDropdownCard.contains(target) && !btnUserSession.contains(target)) {
-        userDropdownCard.classList.remove('is-open');
-        btnUserSession.setAttribute('aria-expanded', 'false');
-      }
-    });
+    btnUserSession.addEventListener(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        setActiveOverlay(activeOverlay === 'profile' ? 'none' : 'profile');
+      },
+      { signal }
+    );
   }
 
-  userMenuProfile?.addEventListener('click', () => {
-    userDropdownCard?.classList.remove('is-open');
-    btnUserSession?.setAttribute('aria-expanded', 'false');
-  });
+  const handleOutsideInteraction = (e: Event): void => {
+    if (activeOverlay === 'none') return;
+    const target = e.target as Node | null;
+    if (!target) return;
 
-  userMenuAdmin?.addEventListener('click', () => {
-    userDropdownCard?.classList.remove('is-open');
-    const openAdminFn = (window as unknown as { openAdminDashboard?: () => void }).openAdminDashboard;
-    if (typeof openAdminFn === 'function') openAdminFn();
-  });
+    if (activeOverlay === 'notifications') {
+      if (notifDrawerCard?.contains(target) || btnNotifBell?.contains(target)) return;
+      setActiveOverlay('none');
+    } else if (activeOverlay === 'profile') {
+      if (userDropdownCard?.contains(target) || btnUserSession?.contains(target)) return;
+      setActiveOverlay('none');
+    } else if (activeOverlay === 'mobile-menu') {
+      if (mobileNavDrawer?.contains(target) || mobileMenuBtn?.contains(target)) return;
+      setActiveOverlay('none');
+    }
+  };
+
+  // Capture phase ensures outside clicks close overlays even if a target calls stopPropagation()
+  document.addEventListener('pointerdown', handleOutsideInteraction, { capture: true, signal });
+  document.addEventListener('click', handleOutsideInteraction, { capture: true, signal });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && activeOverlay !== 'none') {
+        setActiveOverlay('none');
+      }
+    },
+    { signal }
+  );
+  window.addEventListener('popstate', () => setActiveOverlay('none'), { signal });
+
+  userMenuProfile?.addEventListener(
+    'click',
+    () => {
+      setActiveOverlay('none');
+    },
+    { signal }
+  );
+
+  userMenuAdmin?.addEventListener(
+    'click',
+    () => {
+      setActiveOverlay('none');
+      const openAdminFn = (window as unknown as { openAdminDashboard?: () => void }).openAdminDashboard;
+      if (typeof openAdminFn === 'function') openAdminFn();
+    },
+    { signal }
+  );
 
   const handleLogout = async () => {
-    userDropdownCard?.classList.remove('is-open');
-    setMobileMenuOpen(false);
+    setActiveOverlay('none');
     await authService.logout();
     showToast('You have been signed out successfully', 'success');
   };
 
-  btnLogout?.addEventListener('click', handleLogout);
-  mobileBtnLogout?.addEventListener('click', handleLogout);
+  btnLogout?.addEventListener('click', handleLogout, { signal });
+  mobileBtnLogout?.addEventListener('click', handleLogout, { signal });
 
   if (topNavbarEl) {
     topNavbarEl.addEventListener('mousemove', (e) => {
@@ -252,35 +331,18 @@ export function initNavbar(): void {
   }
 
   const setMobileMenuOpen = (open: boolean): void => {
-    if (!mobileMenuBtn || !mobileNavDrawer) return;
-    mobileNavDrawer.classList.toggle('is-open', open);
-    mobileMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    mobileNavDrawer.setAttribute('aria-hidden', open ? 'false' : 'true');
+    setActiveOverlay(open ? 'mobile-menu' : 'none');
   };
 
   if (mobileMenuBtn && mobileNavDrawer) {
-    mobileMenuBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      setMobileMenuOpen(!mobileNavDrawer.classList.contains('is-open'));
-    });
-
-    document.addEventListener('click', (e) => {
-      const target = e.target as Node | null;
-      if (
-        mobileNavDrawer.classList.contains('is-open') &&
-        target &&
-        !mobileNavDrawer.contains(target) &&
-        !mobileMenuBtn.contains(target)
-      ) {
-        setMobileMenuOpen(false);
-      }
-    });
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && mobileNavDrawer.classList.contains('is-open')) {
-        setMobileMenuOpen(false);
-      }
-    });
+    mobileMenuBtn.addEventListener(
+      'click',
+      (e) => {
+        e.stopPropagation();
+        setActiveOverlay(activeOverlay === 'mobile-menu' ? 'none' : 'mobile-menu');
+      },
+      { signal }
+    );
   }
 
   if (mobileBtnDash) {

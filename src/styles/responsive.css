@@ -474,6 +474,22 @@
 
 /* Small Mobile Refinement (<= 640px) */
 @media (max-width: 640px) {
+  .notif-drawer-card {
+    position: fixed;
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    z-index: 130;
+  }
+
+  .user-dropdown-card {
+    right: 0;
+    max-width: calc(100vw - 24px);
+    z-index: 125;
+  }
+
   .stage {
     padding: 76px 16px 40px;
   }
