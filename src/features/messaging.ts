@@ -3,6 +3,7 @@ import { INITIAL_CONVERSATIONS } from '../data/marketplaceSeed';
 import { authService, messagingService, chatService, CAMPUS_MEETUP_SPOTS } from '../services/api';
 import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listing } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
+import { showToast } from '../utils/feedback';
 
 export interface MessagingController {
   openChatForListing: (item: Listing) => void;
@@ -652,7 +653,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     const currentUser = requireLoggedInForChat();
     if (!currentUser) return;
     if (item.sellerId && item.sellerId === currentUser.id) {
-      window.alert('You cannot start a buyer chat on your own listing.');
+      showToast('You cannot start a buyer chat on your own listing.', 'warning');
       return;
     }
     chatReturnToDetailsId = modalDetails && modalDetails.classList.contains('is-open') ? item.id : null;
@@ -689,7 +690,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
           err instanceof Error
             ? err.message
             : 'Could not open conversation with the seller. Please try again.';
-        window.alert(msg);
+        showToast(msg, 'error');
         return;
       }
     }

@@ -9,6 +9,7 @@ import type {
   VerificationQueueItem,
 } from '../types/marketplace';
 import type { MarketplaceController } from './marketplace';
+import { showConfirmDialog, showPromptDialog, showToast } from '../utils/feedback';
 
 interface BannerConfig {
   badgeTag: string;
@@ -628,7 +629,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       const desc = inputNewDesc?.value.trim() || 'Official university campus product verified by TradeX.';
 
       if (title.length < 3) {
-        alert('Enter a product title (at least 3 characters) before publishing.');
+        showToast('Enter a product title (at least 3 characters) before publishing.', 'warning');
         return;
       }
 
@@ -698,7 +699,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         };
         auditLogs.unshift(logEntry);
 
-        alert(`"${newListing.title}" is now live on the campus marketplace.`);
+        showToast(`"${newListing.title}" is now live on the campus marketplace.`, 'success');
 
         adminPublishKey = null;
         addProductForm.reset();
@@ -708,7 +709,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         renderOverview();
         renderProductsTable();
       } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to publish product to the database.');
+        showToast(err instanceof Error ? err.message : 'Failed to publish product to the database.', 'error');
       } finally {
         isAdminPublishing = false;
         if (submitBtn) {
@@ -734,7 +735,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       if (!prodId) return;
 
       if (action === 'delete-product') {
-        if (confirm('Remove this product from the campus marketplace? Students will no longer see it.')) {
+        const confirmed = await showConfirmDialog({
+          title: 'Remove Product',
+          message: 'Remove this product from the campus marketplace? Students will no longer see it.',
+          confirmLabel: 'Remove',
+          danger: true,
+        });
+        if (confirmed) {
           const originalHtml = btn.innerHTML;
           btn.disabled = true;
           btn.textContent = 'Deleting...';
@@ -753,12 +760,12 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             updateSummaryCounts();
             renderOverview();
             renderProductsTable();
-            alert('Product removed from the campus marketplace.');
+            showToast('Product removed from the campus marketplace.', 'success');
           } catch (err) {
             btn.disabled = false;
             btn.innerHTML = originalHtml;
             const msg = err instanceof Error ? err.message : 'Failed to delete product from server.';
-            alert(msg);
+            showToast(msg, 'error');
           }
         }
       } else if (action === 'toggle-sold') {
@@ -774,7 +781,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             renderProductsTable();
           } catch (err) {
             const msg = err instanceof Error ? err.message : 'Failed to update product status.';
-            alert(msg);
+            showToast(msg, 'error');
           }
         }
       }
@@ -863,15 +870,21 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         }
         saveBannerConfig(config);
         applyBannerToHomepage(config);
-        alert('Hero banner and campus announcements are now live on tradeX.');
+        showToast('Hero banner and campus announcements are now live on tradeX.', 'success');
         renderOverview();
       } catch (err) {
-        alert(err instanceof Error ? err.message : 'Failed to save hero banner to database.');
+        showToast(err instanceof Error ? err.message : 'Failed to save hero banner to database.', 'error');
       }
     });
 
     btnResetBanner?.addEventListener('click', async () => {
-      if (confirm('Reset the hero banner headlines and badge to their default text? This overwrites your current edits.')) {
+      const confirmed = await showConfirmDialog({
+        title: 'Reset Hero Banner',
+        message: 'Reset the hero banner headlines and badge to their default text? This overwrites your current edits.',
+        confirmLabel: 'Reset',
+        danger: true,
+      });
+      if (confirmed) {
         try {
           if (isApiConfigured()) {
             await adminService.saveBanner(DEFAULT_BANNER);
@@ -879,10 +892,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
           saveBannerConfig(DEFAULT_BANNER);
           applyBannerToHomepage(DEFAULT_BANNER);
           renderBannerManager();
-          alert('Hero banner reset to default text.');
+          showToast('Hero banner reset to default text.', 'info');
           renderOverview();
         } catch (err) {
-          alert(err instanceof Error ? err.message : 'Failed to reset hero banner.');
+          showToast(err instanceof Error ? err.message : 'Failed to reset hero banner.', 'error');
         }
       }
     });
@@ -973,10 +986,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Approved student account for ${item.studentName}. They now have full marketplace access.`);
+      showToast(`Approved student account for ${item.studentName}. They now have full marketplace access.`, 'success');
     } catch (err) {
       console.error('[Admin] Failed to approve verification:', err);
-      window.alert('Could not approve this verification. Check your connection and try again.');
+      showToast('Could not approve this verification. Check your connection and try again.', 'error');
     }
   }
 
@@ -993,10 +1006,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Rejected student account for ${item.studentName}. They have been notified.`);
+      showToast(`Rejected student account for ${item.studentName}. They have been notified.`, 'info');
     } catch (err) {
       console.error('[Admin] Failed to reject verification:', err);
-      window.alert('Could not reject this verification. Check your connection and try again.');
+      showToast('Could not reject this verification. Check your connection and try again.', 'error');
     }
   }
 
@@ -1104,24 +1117,29 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   async function handleStudentAction(action: 'suspend' | 'reactivate', studentId: string): Promise<void> {
     try {
       if (action === 'suspend') {
-        const promptInput = window.prompt('Enter a reason for suspending this student account (shared in their account notice):');
+        const promptInput = await showPromptDialog({
+          title: 'Suspend Student Account',
+          message: 'Enter a reason for suspending this student account (shared in their account notice):',
+          placeholder: 'e.g. Policy violation',
+          confirmLabel: 'Suspend',
+        });
         if (promptInput === null) return;
         const reason = promptInput.trim() || 'Policy violation';
         await adminService.updateStudentStatus(studentId, 'SUSPENDED', reason);
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'SUSPENDED';
-        window.alert('Student account suspended. They can no longer post listings or send messages.');
+        showToast('Student account suspended. They can no longer post listings or send messages.', 'warning');
       } else {
         await adminService.updateStudentStatus(studentId, 'APPROVED', 'Reactivated by staff');
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'APPROVED';
-        window.alert('Student account reactivated. Their marketplace access is restored.');
+        showToast('Student account reactivated. Their marketplace access is restored.', 'success');
       }
       renderStudentsDirectory();
       updateSummaryCounts();
     } catch (err) {
       console.error('[Admin] Error performing student action:', err);
-      window.alert('Could not update the student account status. Check your connection and try again.');
+      showToast('Could not update the student account status. Check your connection and try again.', 'error');
     }
   }
 
@@ -1195,10 +1213,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderReportsQueue();
       renderOverview();
-      window.alert(actionMessages[action]);
+      showToast(actionMessages[action], 'success');
     } catch (err) {
       console.error('[Admin] Error resolving report:', err);
-      window.alert('Could not resolve this report. Check your connection and try again.');
+      showToast('Could not resolve this report. Check your connection and try again.', 'error');
     }
   }
 
@@ -1571,7 +1589,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     const customReason = customReasonInput?.value.trim() || '';
     const finalReason = customReason || selectedPresetReason;
     if (!finalReason) {
-      window.alert('Select a preset reason or enter a custom note so the student knows what to fix.');
+      showToast('Select a preset reason or enter a custom note so the student knows what to fix.', 'warning');
       return;
     }
     handleReject(finalReason);

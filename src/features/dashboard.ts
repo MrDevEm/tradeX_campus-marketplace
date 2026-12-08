@@ -2,6 +2,7 @@ import { isApiConfigured } from '../config/env';
 import { authService, dashboardService, listingsService } from '../services/api';
 import type { AuthUser, Listing, ListingAvailabilityStatus } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
+import { showConfirmDialog, showToast } from '../utils/feedback';
 
 interface DashboardOptions {
   openCreateListingModal: () => void;
@@ -56,30 +57,7 @@ export function initDashboard(options: DashboardOptions): void {
   }
 
   function showDashboardToast(message: string, variant: 'success' | 'error'): void {
-    const existing = document.getElementById('tradex-dash-toast');
-    if (existing) existing.remove();
-    const toast = document.createElement('div');
-    toast.id = 'tradex-dash-toast';
-    toast.setAttribute('role', 'status');
-    toast.setAttribute('aria-live', 'polite');
-    toast.textContent = message;
-    toast.style.cssText = [
-      'position:fixed',
-      'top:20px',
-      'right:20px',
-      'z-index:10050',
-      'max-width:360px',
-      'padding:11px 16px',
-      'border-radius:10px',
-      'font-size:13.5px',
-      'font-weight:600',
-      'box-shadow:0 10px 26px rgba(0,0,0,0.2)',
-      variant === 'success'
-        ? 'background:#047857;color:#FFFFFF;border:1px solid #10B981;'
-        : 'background:#9F1239;color:#FFFFFF;border:1px solid #FB7185;',
-    ].join(';');
-    document.body.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 3500);
+    showToast(message, variant);
   }
 
   function getStatusMeta(item: Listing): { code: ListingAvailabilityStatus; label: string; style: string } {
@@ -224,7 +202,13 @@ export function initDashboard(options: DashboardOptions): void {
         const item = myListingsCache.find((l) => l.id === id);
         if (!id || !item) return;
 
-        if (!confirm(`Delete "${item.title}" permanently? Students will no longer see it.`)) {
+        const confirmed = await showConfirmDialog({
+          title: 'Delete Listing',
+          message: `Delete "${item.title}" permanently? Students will no longer see it.`,
+          confirmLabel: 'Delete',
+          danger: true,
+        });
+        if (!confirmed) {
           return;
         }
 

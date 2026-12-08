@@ -1,6 +1,7 @@
 import { isApiConfigured } from '../config/env';
 import { authService } from '../services/api';
 import type { AuthTab, AuthUser, UserStatus } from '../types/marketplace';
+import { showToast } from '../utils/feedback';
 
 interface GoogleCredentialResponse {
   credential?: string;
@@ -357,7 +358,7 @@ export function initAuth(): void {
     }
     modalAuth?.classList.remove('is-open');
     const name = user?.fullName || 'Student';
-    window.alert(`Welcome back, ${name}! You are signed in.`);
+    showToast(`Welcome back, ${name}! You are signed in.`, 'success');
   }
 
   let googleClientIdConfigured = '';
@@ -421,7 +422,7 @@ export function initAuth(): void {
       client_id: clientId,
       callback: async (response) => {
         if (!response?.credential) {
-          window.alert('Google sign-in did not return a credential. Please try again.');
+          showToast('Google sign-in did not return a credential. Please try again.', 'error');
           return;
         }
         try {
@@ -432,7 +433,7 @@ export function initAuth(): void {
             err instanceof Error
               ? err.message
               : 'Google sign-in failed. Only verified @gmail.com accounts are allowed.';
-          window.alert(message);
+          showToast(message, 'error');
         }
       },
     });
@@ -452,7 +453,7 @@ export function initAuth(): void {
 
   btnGoogleFallback?.addEventListener('click', () => {
     if (!googleClientIdConfigured) {
-      window.alert('Google Sign-In is not configured yet. Ask the admin to set GOOGLE_CLIENT_ID on the server.');
+      showToast('Google Sign-In is not configured yet. Ask the admin to set GOOGLE_CLIENT_ID on the server.', 'warning');
       return;
     }
     (window as GoogleAccountsWindow).google?.accounts?.id?.prompt();
@@ -479,7 +480,7 @@ export function initAuth(): void {
         err instanceof Error
           ? err.message
           : 'Could not sign in. Check your university email and password, or try again in a moment.';
-      window.alert(message);
+      showToast(message, 'error');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -500,7 +501,7 @@ export function initAuth(): void {
 
     // University email validation
     if (!email.toLowerCase().includes('.edu') && !email.toLowerCase().includes('@mu.edu.et')) {
-      window.alert('Use your official university email address (for example, name@university.edu or @mu.edu.et).');
+      showToast('Use your official university email address (for example, name@university.edu or @mu.edu.et).', 'warning');
       return;
     }
 
@@ -521,7 +522,7 @@ export function initAuth(): void {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Could not create your account. Check your connection and try again.';
-      window.alert(message);
+      showToast(message, 'error');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -531,7 +532,7 @@ export function initAuth(): void {
     e.preventDefault();
     const otpCode = otpInputs.map((i) => i.value).join('');
     if (otpCode.length < 6) {
-      window.alert('Enter all 6 digits from your campus email to verify.');
+      showToast('Enter all 6 digits from your campus email to verify.', 'warning');
       return;
     }
 
@@ -549,7 +550,7 @@ export function initAuth(): void {
         err instanceof Error
           ? err.message
           : 'That verification code is incorrect or expired. Check your email or request a new code.';
-      window.alert(message);
+      showToast(message, 'error');
     } finally {
       if (submitBtn) submitBtn.disabled = false;
     }
@@ -560,9 +561,9 @@ export function initAuth(): void {
     try {
       const res = await authService.resendOtp(pendingRegistrationEmail);
       startOtpTimers();
-      window.alert(res.message);
+      showToast(res.message, 'info');
     } catch {
-      window.alert('Could not resend the verification code. Wait a moment and try again.');
+      showToast('Could not resend the verification code. Wait a moment and try again.', 'error');
     }
   });
 
@@ -578,7 +579,7 @@ export function initAuth(): void {
     const academicYear = uploadAcademicYearSelect?.value ?? '1st Year';
 
     if (!fullName || !department || !academicYear) {
-      window.alert('Enter your Full Name, Academic Year, and Department before submitting.');
+      showToast('Enter your Full Name, Academic Year, and Department before submitting.', 'warning');
       return;
     }
 
@@ -594,7 +595,7 @@ export function initAuth(): void {
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Could not submit your student profile. Check your connection and try again.';
-      window.alert(message);
+      showToast(message, 'error');
     } finally {
       if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = false;
     }

@@ -1,5 +1,6 @@
 import { authService, notificationService } from '../services/api';
 import type { AuthUser, CampusNotification } from '../types/marketplace';
+import { showToast } from '../utils/feedback';
 
 export function initNavbar(): void {
   const topNavbarEl = document.getElementById('top-navbar');
@@ -236,7 +237,7 @@ export function initNavbar(): void {
     userDropdownCard?.classList.remove('is-open');
     setMobileMenuOpen(false);
     await authService.logout();
-    window.alert('You have been signed out.');
+    showToast('You have been signed out successfully', 'success');
   };
 
   btnLogout?.addEventListener('click', handleLogout);
