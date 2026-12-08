@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/images/brand/tradex-favicon.png" />
+    <link rel="apple-touch-icon" href="/images/brand/tradex-favicon.png" />
     <title>tradeX Admin Console — Staff Operations &amp; Moderation</title>
     <meta name="description" content="tradeX Campus Marketplace Staff Admin Console." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -347,7 +349,7 @@
               <!-- Filter Bar -->
               <div class="bento-filter-bar">
                 <input type="search" id="admin-product-search" class="admin-text-input" placeholder="Search products by title or seller..." />
-                <select id="admin-product-filter-cat" class="admin-text-input">
+                <select id="admin-product-filter-cat" class="admin-text-input" aria-label="Filter products by category">
                   <option value="ALL">All Categories</option>
                   <option value="Books">Books &amp; Study</option>
                   <option value="Electronics">Electronics</option>
@@ -356,14 +358,14 @@
                   <option value="Other">Other</option>
                   <option value="Free">Free Corner</option>
                 </select>
-                <select id="admin-product-filter-status" class="admin-text-input">
+                <select id="admin-product-filter-status" class="admin-text-input" aria-label="Filter products by status">
                   <option value="ALL">All Statuses</option>
                   <option value="ACTIVE">Active Only</option>
                   <option value="SOLD">Sold Only</option>
                 </select>
               </div>
 
-              <div class="bento-table-wrap">
+              <div class="bento-table-wrap" tabindex="0" role="region" aria-label="Marketplace listings table">
                 <table class="bento-table">
                   <thead>
                     <tr>
@@ -454,7 +456,7 @@
               </div>
               <div class="bento-filter-bar">
                 <input type="search" id="admin-student-search" class="admin-text-input" placeholder="Search by name, email, or student ID..." />
-                <select id="admin-student-filter" class="admin-text-input">
+                <select id="admin-student-filter" class="admin-text-input" aria-label="Filter students by status">
                   <option value="ALL">All Statuses</option>
                   <option value="APPROVED">Approved</option>
                   <option value="PENDING_UPLOAD">Pending Profile</option>
@@ -463,7 +465,7 @@
                   <option value="REJECTED">Rejected</option>
                 </select>
               </div>
-              <div class="bento-table-wrap">
+              <div class="bento-table-wrap" tabindex="0" role="region" aria-label="Student directory table">
                 <table class="bento-table">
                   <thead>
                     <tr>
@@ -560,7 +562,7 @@
                   <button type="submit" class="btn-bento-secondary">Add Staff Member</button>
                 </form>
 
-                <div class="bento-table-wrap" style="margin-top: 16px;">
+                <div class="bento-table-wrap" style="margin-top: 16px;" tabindex="0" role="region" aria-label="Admin staff directory table">
                   <table class="bento-table">
                     <thead><tr><th>Name</th><th>Email</th><th>Role</th></tr></thead>
                     <tbody id="admin-staff-tbody"></tbody>

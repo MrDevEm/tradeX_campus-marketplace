@@ -10,12 +10,76 @@ test.describe('Public Marketplace E2E, Responsive & Accessibility', () => {
         if (
           text.includes('tradex-backend-rw51.onrender.com') ||
           text.includes('Failed to load resource') ||
-          text.includes('Error refreshing admin dashboard data')
+          text.includes('Error refreshing admin dashboard data') ||
+          text.includes('[GSI_LOGGER]') ||
+          text.includes('accounts.google.com') ||
+          text.includes('ssl.gstatic.com')
         ) {
           return;
         }
         consoleErrors.push(text);
       }
+    });
+
+    await page.route('**/api/auth/**', async (route) => {
+      await route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({ data: null, error: { code: 'UNAUTHORIZED', message: 'Not signed in' } }),
+      });
+    });
+
+    await page.route('**/api/listings**', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          data: [
+            {
+              id: 'e2e-listing-1',
+              title: 'MacBook Pro 14 M2',
+              price: 45000,
+              priceLabel: '45,000 ETB',
+              type: 'Buy/Sell',
+              typeClass: 'badge-sell',
+              category: 'Electronics',
+              condition: 'Like New',
+              seller: 'Dawit M.',
+              sellerId: 'e2e-seller-1',
+              dept: 'Computer Science',
+              spot: 'Main Campus',
+              time: 'Just now',
+              desc: 'Clean campus laptop in great condition.',
+              img: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+              sold: false,
+              status: 'ACTIVE',
+              createdAt: '2026-12-08T10:00:00Z',
+            },
+            {
+              id: 'e2e-listing-2',
+              title: 'Calculus III Textbook',
+              price: 450,
+              priceLabel: '450 ETB',
+              type: 'Buy/Sell',
+              typeClass: 'badge-sell',
+              category: 'Books',
+              condition: 'Good',
+              seller: 'Sara B.',
+              sellerId: 'e2e-seller-2',
+              dept: 'Mathematics',
+              spot: 'Science Library',
+              time: '1h ago',
+              desc: 'Annotated study guide.',
+              img: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==',
+              sold: false,
+              status: 'ACTIVE',
+              createdAt: '2026-12-08T09:00:00Z',
+            },
+          ],
+          error: null,
+          meta: { total: 2 },
+        }),
+      });
     });
 
     await page.goto('/');
@@ -83,8 +147,8 @@ test.describe('Admin Dashboard E2E, Auth Gate, Tabs & Accessibility', () => {
     await page.locator('#admin-tab-btn-products').click();
     await expect(page.locator('#admin-pane-products')).toHaveClass(/is-active/);
 
-    await page.locator('#admin-tab-btn-verif').click();
-    await expect(page.locator('#admin-pane-verif')).toHaveClass(/is-active/);
+    await page.locator('#admin-tab-btn-students').click();
+    await expect(page.locator('#admin-pane-students')).toHaveClass(/is-active/);
 
     // Accessibility audit via axe-core on Admin Dashboard
     const a11yResults = await new AxeBuilder({ page })
@@ -96,8 +160,7 @@ test.describe('Admin Dashboard E2E, Auth Gate, Tabs & Accessibility', () => {
     await page.locator('#admin-staff-chip-btn').click();
     await expect(page.locator('#admin-staff-dropdown')).toBeVisible();
     await page.locator('#btn-admin-dropdown-signout').click();
-    await page.waitForLoadState('load');
-    const token = await page.evaluate(() => localStorage.getItem('tradex_auth_token'));
-    expect(token).toBeNull();
+    await page.waitForFunction(() => localStorage.getItem('tradex_auth_token') === null);
+    await expect(page.locator('#admin-login-overlay')).toBeVisible();
   });
 });

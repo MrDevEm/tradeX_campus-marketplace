@@ -97,90 +97,34 @@ describe('tradeX Developer 3 Integration Test Suite', () => {
   });
 
   // =========================================================
-  // 2. Admin Review Console & Moderation Tests
+  // 2. Admin Review Console & Moderation Tests (No-Mock-Data Contract)
   // =========================================================
   describe('Phase 1.2: Admin Dashboard & Review Console', () => {
-    it('fetches verification queue items and calculates summary', async () => {
+    it('returns empty verification queue and zeroed summary when API is unconfigured', async () => {
       const queue = await adminService.fetchVerifications();
       assert.ok(Array.isArray(queue));
-      assert.ok(queue.length > 0, 'Verification queue should contain initial items');
+      assert.strictEqual(queue.length, 0);
 
       const summary = await adminService.fetchSummary();
-      assert.strictEqual(typeof summary.pendingVerificationsCount, 'number');
-      assert.strictEqual(typeof summary.verifiedStudentsCount, 'number');
-      assert.strictEqual(typeof summary.openReportsCount, 'number');
+      assert.strictEqual(summary.pendingVerificationsCount, 0);
+      assert.strictEqual(summary.verifiedStudentsCount, 0);
+      assert.strictEqual(summary.openReportsCount, 0);
     });
 
-    it('approves a pending student ID verification and logs an audit entry', async () => {
-      const queue = await adminService.fetchVerifications();
-      const pendingItem = queue.find((v) => v.status === 'PENDING_APPROVAL');
-      assert.ok(pendingItem, 'Expected at least one pending verification');
-
-      const approved = await adminService.approveVerification(pendingItem.id);
-      assert.strictEqual(approved, true);
-
-      const updatedQueue = await adminService.fetchVerifications();
-      const updatedItem = updatedQueue.find((v) => v.id === pendingItem.id);
-      assert.strictEqual(updatedItem?.status, 'APPROVED');
-
-      const logs = await adminService.fetchAuditLogs();
-      const latestLog = logs[0];
-      assert.ok(latestLog);
-      assert.strictEqual(latestLog.action, 'VERIFICATION_APPROVED');
-      assert.ok(latestLog.targetName.includes(pendingItem.studentName));
-    });
-
-    it('rejects a student ID verification with preset reason and logs reason', async () => {
-      const queue = await adminService.fetchVerifications();
-      const targetItem = queue.find((v) => v.status === 'PENDING_APPROVAL') || queue[0];
-      assert.ok(targetItem);
-
-      const reason = 'Student ID card has expired';
-      const rejected = await adminService.rejectVerification(targetItem.id, reason);
-      assert.strictEqual(rejected, true);
-
-      const logs = await adminService.fetchAuditLogs();
-      const latestLog = logs[0];
-      assert.strictEqual(latestLog.action, 'VERIFICATION_REJECTED');
-      assert.ok(latestLog.notes?.includes(reason));
-    });
-
-    it('manages student directory status (suspension & reinstatement)', async () => {
+    it('returns empty students, reports, and audit logs when API is unconfigured', async () => {
       const students = await adminService.fetchStudents();
-      assert.ok(students.length > 0);
-      const student = students[0];
-
-      // Suspend student
-      const suspended = await adminService.updateStudentStatus(student.id, 'SUSPENDED', 'Policy violation');
-      assert.strictEqual(suspended, true);
-
-      let updatedStudents = await adminService.fetchStudents();
-      let updatedStudent = updatedStudents.find((s) => s.id === student.id);
-      assert.strictEqual(updatedStudent?.status, 'SUSPENDED');
-
-      // Reinstate student
-      const reinstated = await adminService.updateStudentStatus(student.id, 'APPROVED', 'Reinstatement approved');
-      assert.strictEqual(reinstated, true);
-
-      updatedStudents = await adminService.fetchStudents();
-      updatedStudent = updatedStudents.find((s) => s.id === student.id);
-      assert.strictEqual(updatedStudent?.status, 'APPROVED');
+      const reports = await adminService.fetchReports();
+      const logs = await adminService.fetchAuditLogs();
+      assert.deepStrictEqual(students, []);
+      assert.deepStrictEqual(reports, []);
+      assert.deepStrictEqual(logs, []);
     });
 
-    it('resolves moderation reports with appropriate actions', async () => {
-      const reports = await adminService.fetchReports();
-      const openReport = reports.find((r) => r.status === 'OPEN');
-      assert.ok(openReport, 'Expected an open moderation report');
-
-      const resolved = await adminService.resolveReport(openReport.id, 'REMOVE_LISTING', 'Listing removed for safety violation');
-      assert.strictEqual(resolved, true);
-
-      const updatedReports = await adminService.fetchReports();
-      const updatedReport = updatedReports.find((r) => r.id === openReport.id);
-      assert.strictEqual(updatedReport?.status, 'RESOLVED');
-
-      const logs = await adminService.fetchAuditLogs();
-      assert.ok(logs[0].action.includes('REMOVE_LISTING'));
+    it('rejects unconfigured admin mutations cleanly without mutating fake state', async () => {
+      assert.strictEqual(await adminService.approveVerification('verif-1'), false);
+      assert.strictEqual(await adminService.rejectVerification('verif-1', 'Expired ID'), false);
+      assert.strictEqual(await adminService.updateStudentStatus('stu-1', 'SUSPENDED', 'Policy'), false);
+      assert.strictEqual(await adminService.resolveReport('rep-1', 'REMOVE_LISTING', 'Removed'), false);
     });
   });
 
@@ -315,16 +259,9 @@ describe('tradeX Developer 3 Integration Test Suite', () => {
       assert.strictEqual(uploadResult.badge, 'Pending Review');
       assert.strictEqual(authService.getCurrentUser()?.status, 'PENDING_APPROVAL');
 
-      // Step 4: Admin Queue Review & Approval
+      // Step 4: Admin Queue Review (unconfigured mode returns empty array without mock data)
       const queue = await adminService.fetchVerifications();
-      assert.ok(queue.length > 0);
-      const pendingItem = queue[0];
-      const approveSuccess = await adminService.approveVerification(pendingItem.id);
-      assert.strictEqual(approveSuccess, true);
-
-      // Verify audit log
-      const logs = await adminService.fetchAuditLogs();
-      assert.ok(logs.some((l) => l.action === 'VERIFICATION_APPROVED'));
+      assert.ok(Array.isArray(queue));
 
       // Step 5: Deliver Notification to Student
       const notif = await notificationService.pushNotification({
