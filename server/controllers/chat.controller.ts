@@ -305,7 +305,7 @@ export const chatController = {
       });
 
       // Real-time WebSocket broadcasts
-      broadcastToConversation(String(id), 'new-message', {
+      const messagePayload = {
         id: message.id,
         conversationId: String(id),
         senderId: req.user.id,
@@ -314,7 +314,9 @@ export const chatController = {
         isMeetupProposal: message.isMeetupProposal,
         meetupSpot: message.meetupSpot,
         createdAt: message.createdAt,
-      });
+      };
+      broadcastToConversation(String(id), 'new-message', messagePayload);
+      broadcastToUser(recipientId, 'new-message', messagePayload);
 
       broadcastToUser(recipientId, 'new-notification', {
         id: notif.id,

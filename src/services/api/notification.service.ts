@@ -78,17 +78,22 @@ export const notificationService = {
         : res && typeof res === 'object' && 'notifications' in res && Array.isArray((res as { notifications: unknown }).notifications)
           ? (res as { notifications: unknown[] }).notifications
           : [];
-      const serverNotifs: CampusNotification[] = rawList.map((raw) => {
-        const item = raw as CampusNotification & { createdAt?: string };
-        return {
+      const seenIds = new Set<string>();
+      const serverNotifs: CampusNotification[] = [];
+      for (const raw of rawList) {
+        const item = raw as CampusNotification & { createdAt?: string; entityId?: string | null };
+        if (!item.id || seenIds.has(item.id)) continue;
+        seenIds.add(item.id);
+        serverNotifs.push({
           ...item,
+          data: item.data ?? (item.entityId ? { entityId: item.entityId } : undefined),
           timestamp:
             item.timestamp ||
             (item.createdAt
               ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : 'Just now'),
-        };
-      });
+        });
+      }
       activeNotifications = serverNotifs;
       saveStoredNotifications(activeNotifications);
       notifyListeners();
@@ -142,15 +147,47 @@ export const notificationService = {
     }
   },
 
+  async dismissNotification(notificationId: string): Promise<void> {
+    const idx = activeNotifications.findIndex((n) => n.id === notificationId);
+    if (idx === -1) return;
+
+    activeNotifications = activeNotifications.filter((n) => n.id !== notificationId);
+    saveStoredNotifications(activeNotifications);
+    notifyListeners();
+
+    if (isApiConfigured()) {
+      await apiRequest<void>(API_ENDPOINTS.notifications.dismiss(notificationId), {
+        method: 'DELETE',
+      }).catch((e) => console.warn('[NotificationService] Server dismiss failed:', e));
+    }
+  },
+
+  async markConversationNotificationsRead(conversationId: string): Promise<void> {
+    const matching = activeNotifications.filter(
+      (n) => !n.read && n.type === 'CHAT' && n.data?.entityId === conversationId
+    );
+    if (matching.length === 0) return;
+
+    await Promise.all(matching.map((n) => this.markAsRead(n.id)));
+  },
+
   async pushNotification(payload: {
+    id?: string;
     type: NotificationType;
     title: string;
     message: string;
     userId?: string;
     data?: CampusNotification['data'];
   }): Promise<CampusNotification> {
+    if (payload.id) {
+      const existing = activeNotifications.find((n) => n.id === payload.id);
+      if (existing) {
+        return existing;
+      }
+    }
+
     const newNotif: CampusNotification = {
-      id: 'notif-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
+      id: payload.id || 'notif-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
       userId: payload.userId || 'u-demo-1',
       type: payload.type,
       title: payload.title,

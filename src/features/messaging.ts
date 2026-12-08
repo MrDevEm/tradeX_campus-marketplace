@@ -1,6 +1,6 @@
 import { isApiConfigured } from '../config/env';
 import { INITIAL_CONVERSATIONS } from '../data/marketplaceSeed';
-import { authService, messagingService, chatService, CAMPUS_MEETUP_SPOTS } from '../services/api';
+import { authService, messagingService, chatService, notificationService, CAMPUS_MEETUP_SPOTS } from '../services/api';
 import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listing } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 import { showToast } from '../utils/feedback';
@@ -286,7 +286,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     } else {
       chatThread.appendChild(el);
     }
-    chatThread.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+    if (typeof chatThread.scrollTo === 'function') {
+      chatThread.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+    } else {
+      chatThread.scrollTop = chatThread.scrollHeight;
+    }
   }
 
   function deleteConversationById(cid: string | null): void {
@@ -628,6 +632,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
 
   async function loadConversationMessages(convId: string): Promise<void> {
     if (!isApiConfigured()) return;
+    chatService.subscribeConversation(convId);
+    void notificationService.markConversationNotificationsRead(convId);
     try {
       const msgs = await messagingService.fetchMessages(convId);
       const target = activeConversations.find((c) => c.id === convId);
@@ -641,11 +647,6 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     } catch (err) {
       console.warn('[Messaging] Could not load conversation messages:', err);
     }
-  }
-
-  function buildSuggestedChatDraft(item: Listing): string {
-    const ownerName = (item.seller || 'there').trim();
-    return `Hi ${ownerName}, is "${item.title}" still available to meet on campus?`;
   }
 
   async function openChatForListing(item: Listing): Promise<void> {
@@ -713,6 +714,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
 
     currentConv = found;
+    chatService.subscribeConversation(found.id);
+    void notificationService.markConversationNotificationsRead(found.id);
     showAllMediaFlag = false;
     setChatMobileView('chat');
     renderConversations();
@@ -720,10 +723,9 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     renderChatInfoPanel();
     openChatModal();
 
-    if (chatMsgInput && found.messages.length === 0) {
-      chatMsgInput.value = buildSuggestedChatDraft(item);
+    if (chatMsgInput) {
+      chatMsgInput.value = '';
       chatMsgInput.focus();
-      chatMsgInput.setSelectionRange(chatMsgInput.value.length, chatMsgInput.value.length);
     }
   }
 
@@ -735,6 +737,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     renderChatMessages();
     renderChatInfoPanel();
     openChatModal();
+    if (currentConv && isApiConfigured()) {
+      void loadConversationMessages(currentConv.id);
+    } else if (isApiConfigured()) {
+      refreshRemoteConversations();
+    }
   }
 
   ['btn-close-msg', 'btn-close-msg-inbox', 'btn-close-msg-info', 'btn-close-msg-mobile'].forEach((id) => {
@@ -931,25 +938,26 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       el.id = 'chat-send-feedback';
       el.setAttribute('role', variant === 'error' ? 'alert' : 'status');
       el.setAttribute('aria-live', 'polite');
-      if (formSendMessage && formSendMessage.parentNode === chatComposerWrap) {
-        chatComposerWrap.insertBefore(el, formSendMessage);
-      } else {
-        chatComposerWrap.appendChild(el);
-      }
+      // Place feedback below the composer form so it never covers or pushes over messages
+      chatComposerWrap.appendChild(el);
     }
     if (!el) return;
     el.textContent = message;
     el.style.cssText = [
       'display:block',
-      'margin:0 0 8px',
-      'padding:7px 11px',
-      'border-radius:8px',
-      'font-size:12.5px',
+      'margin:6px 0 0',
+      'padding:4px 10px',
+      'border-radius:6px',
+      'font-size:12px',
       'font-weight:600',
       variant === 'success'
-        ? 'background:rgba(16,185,129,0.16);color:#34D399;border:1px solid rgba(52,211,153,0.35);'
+        ? 'background:rgba(16,185,129,0.14);color:#34D399;border:1px solid rgba(52,211,153,0.3);'
         : 'background:rgba(244,63,94,0.18);color:#FDA4AF;border:1px solid rgba(251,113,133,0.4);',
     ].join(';');
+
+    if (chatThread) {
+      chatThread.scrollTop = chatThread.scrollHeight;
+    }
 
     if (variant === 'success') {
       chatFeedbackTimer = window.setTimeout(() => {
@@ -966,7 +974,16 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     if (!text || !currentConv) return false;
     const convId = currentConv.id;
     try {
-      await chatService.sendMessage(convId, { text, meetupDetails, idempotencyKey });
+      const sentMsg = await chatService.sendMessage(convId, { text, meetupDetails, idempotencyKey });
+      if (sentMsg && currentConv && currentConv.id === convId) {
+        const alreadyExists = currentConv.messages.some((m) => m.id === sentMsg.id);
+        if (!alreadyExists) {
+          currentConv.messages.push(sentMsg);
+          currentConv.lastTime = sentMsg.time;
+          appendMessageToThread(sentMsg);
+          renderConversations();
+        }
+      }
       setChatSendFeedback('Message sent', 'success');
       return true;
     } catch (err) {
@@ -979,7 +996,12 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   // Subscribe to real-time chat service events
   chatService.onMessage((msg, convId) => {
     const convTarget = activeConversations.find((c) => c.id === convId);
-    if (!convTarget) return;
+    if (!convTarget) {
+      if (isApiConfigured() && authService.getCurrentUser()) {
+        refreshRemoteConversations();
+      }
+      return;
+    }
 
     const alreadyExists = convTarget.messages.some((m) => m.id === msg.id);
     if (!alreadyExists) {
@@ -997,7 +1019,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       if (isTyping) {
         if (chatTypingName) chatTypingName.textContent = sender;
         chatTypingIndicator.style.display = 'flex';
-        chatThread?.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+        if (typeof chatThread?.scrollTo === 'function') {
+          chatThread.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+        } else if (chatThread) {
+          chatThread.scrollTop = chatThread.scrollHeight;
+        }
       } else {
         chatTypingIndicator.style.display = 'none';
       }
@@ -1122,8 +1148,13 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       .fetchConversations()
       .then((remoteConvs) => {
         if (remoteConvs) {
+          const prevActiveId = currentConv?.id;
           activeConversations = remoteConvs;
-          currentConv = activeConversations[0] || null;
+          currentConv =
+            (prevActiveId ? activeConversations.find((c) => c.id === prevActiveId) : null) ||
+            activeConversations[0] ||
+            null;
+          remoteConvs.forEach((c) => chatService.subscribeConversation(c.id));
           renderConversations();
           renderChatMessages();
           renderChatInfoPanel();

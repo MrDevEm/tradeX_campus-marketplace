@@ -53,7 +53,11 @@ export const notificationController = {
         data: { read: true },
       });
 
-      return sendSuccess(res, { success: true, id: String(id) });
+      const unreadCount = await prisma.campusNotification.count({
+        where: { userId: req.user.id, read: false },
+      });
+
+      return sendSuccess(res, { success: true, id: String(id), unreadCount });
     } catch (err) {
       next(err);
     }
@@ -73,7 +77,32 @@ export const notificationController = {
         data: { read: true },
       });
 
-      return sendSuccess(res, { success: true, message: 'All notifications marked as read.' });
+      return sendSuccess(res, { success: true, unreadCount: 0, message: 'All notifications marked as read.' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async dismissNotification(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) {
+        throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+      }
+
+      const { id } = req.params;
+      const deleted = await prisma.campusNotification.deleteMany({
+        where: { id: String(id), userId: req.user.id },
+      });
+
+      if (deleted.count === 0) {
+        throw new AppError('Notification not found.', 404, 'NOT_FOUND');
+      }
+
+      const unreadCount = await prisma.campusNotification.count({
+        where: { userId: req.user.id, read: false },
+      });
+
+      return sendSuccess(res, { success: true, id: String(id), unreadCount });
     } catch (err) {
       next(err);
     }

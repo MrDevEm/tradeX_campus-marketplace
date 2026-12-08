@@ -59,6 +59,7 @@ const marketplaceEventListeners = new Set<MarketplaceEventListener>();
 let connectionStatus: 'connected' | 'connecting' | 'disconnected' = 'connected';
 let socket: WebSocket | null = null;
 let reconnectTimer: number | null = null;
+const subscribedConversations = new Set<string>();
 
 function notifyConnectionChange(status: 'connected' | 'connecting' | 'disconnected'): void {
   connectionStatus = status;
@@ -92,6 +93,9 @@ export const chatService = {
     if (socket && socket.readyState === WebSocket.OPEN) {
       if (token) {
         socket.send(JSON.stringify({ type: 'auth', token }));
+        subscribedConversations.forEach((convId) => {
+          socket?.send(JSON.stringify({ type: 'subscribe', channel: `private-chat-${convId}` }));
+        });
       }
       return;
     }
@@ -108,9 +112,13 @@ export const chatService = {
 
       socket.onopen = () => {
         notifyConnectionChange('connected');
-        if (token) {
-          socket?.send(JSON.stringify({ type: 'auth', token }));
+        const authToken = token || getStoredAuthToken() || undefined;
+        if (authToken) {
+          socket?.send(JSON.stringify({ type: 'auth', token: authToken }));
         }
+        subscribedConversations.forEach((convId) => {
+          socket?.send(JSON.stringify({ type: 'subscribe', channel: `private-chat-${convId}` }));
+        });
       };
 
       socket.onmessage = (event) => {
@@ -139,7 +147,8 @@ export const chatService = {
             );
           } else if (eventName === 'new-notification' && data) {
             playNotificationSound();
-            notificationService.pushNotification({
+            void notificationService.pushNotification({
+              id: data.id ? String(data.id) : undefined,
               type: data.type || 'CHAT',
               title: data.title || 'Campus Alert',
               message: data.message || '',
@@ -196,6 +205,8 @@ export const chatService = {
   },
 
   subscribeConversation(conversationId: string): void {
+    if (!conversationId) return;
+    subscribedConversations.add(conversationId);
     if (socket && socket.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify({ type: 'subscribe', channel: `private-chat-${conversationId}` }));
     }

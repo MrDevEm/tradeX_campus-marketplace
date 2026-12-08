@@ -58,5 +58,6 @@ export const API_ENDPOINTS = {
     list: '/notifications',
     markRead: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
     markAllRead: '/notifications/read-all',
+    dismiss: (id: string) => `/notifications/${encodeURIComponent(id)}`,
   },
 } as const;
