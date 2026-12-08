@@ -369,14 +369,22 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     fireEvent.click(document.getElementById('user-menu-profile')!);
     await new Promise((r) => setTimeout(r, 25));
 
-    // Mark as SOLD -> persisted to backend and removed from active marketplace feed
+    // Mark as SOLD -> persisted to backend, remains visible on marketplace with SOLD badge, and blocks chat with UI toast
     const statusSelect = document.querySelector('.dash-status-select[data-id="own-lst-1"]') as HTMLSelectElement;
     expect(statusSelect).not.toBeNull();
     fireEvent.change(statusSelect, { target: { value: 'SOLD' } });
     await new Promise((r) => setTimeout(r, 25));
 
     expect(updateSpy).toHaveBeenCalledWith('own-lst-1', { status: 'SOLD' });
-    expect(document.querySelectorAll('#listings-grid .listing-card').length).toBe(0);
+    const soldCard = document.querySelector('#listings-grid .listing-card[data-id="own-lst-1"]') as HTMLElement;
+    expect(soldCard).not.toBeNull();
+    expect(soldCard.classList.contains('is-unavailable')).toBe(true);
+    const soldBadge = soldCard.querySelector('.listing-badge-type') as HTMLElement;
+    expect(soldBadge.textContent).toBe('SOLD');
+    expect(soldBadge.classList.contains('is-unavailable')).toBe(true);
+    const chatBtn = soldCard.querySelector('.btn-chat-post') as HTMLButtonElement;
+    fireEvent.click(chatBtn);
+    expect(document.body.textContent).toContain('SOLD');
 
     // Delete listing -> opens in-app confirmation dialog and calls DELETE /api/listings/:id
     const delBtn = document.querySelector('.dash-delete-btn[data-id="own-lst-1"]') as HTMLButtonElement;
@@ -751,7 +759,8 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
 
     expect(typeBadge.textContent).toBe('SWAPPED');
     expect(bkmkBtn.disabled).toBe(true);
-    expect(document.querySelectorAll('#listings-grid .listing-card').length).toBe(0);
+    const cardBadge = document.querySelector('#listings-grid .listing-card[data-id="swap-rt-1"] .listing-badge-type');
+    expect(cardBadge?.textContent).toBe('SWAPPED');
 
     apiSpy.mockRestore();
     vi.restoreAllMocks();
