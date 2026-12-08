@@ -4,6 +4,7 @@ import { adminService, authService, chatService, listingsService } from '../serv
 import { getStoredAuthToken } from '../services/api/client';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
+import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
 
 export interface MarketplaceController {
   openItemDetails: (id: string) => void;
@@ -54,6 +55,8 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   let currentType = 'all';
   let currentSort: ListingSortOrder = 'newest';
   let uploadedCreateImageDataUrl = '';
+  let isUploadingCreateImage = false;
+  let createObjectPreviewUrl: string | null = null;
 
   function setActiveCategoryFilter(catId: string): void {
     currentCategory = catId;
@@ -253,7 +256,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         (item) => `
       <div class="listing-card" data-id="${escapeHtml(item.id)}">
         <div class="listing-img-wrap">
-          <img class="listing-img" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+          <img class="listing-img" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
           <span class="listing-badge-type ${escapeHtml(item.typeClass)}">${escapeHtml(item.type)}</span>
           <span class="listing-badge-condition">${escapeHtml(item.condition)}</span>
         </div>
@@ -337,6 +340,55 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     modalDetails?.classList.remove('is-open');
   });
 
+  function setCreateUploadProgress(
+    percent: number | null,
+    statusText: string,
+    variant: 'uploading' | 'success' | 'error' | null
+  ): void {
+    if (!createImagePreviewWrap) return;
+    let wrap = document.getElementById('create-upload-progress-wrap');
+    if (!variant) {
+      if (wrap) wrap.style.display = 'none';
+      return;
+    }
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'create-upload-progress-wrap';
+      wrap.style.cssText = 'margin-top:10px;width:100%;';
+      wrap.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;margin-bottom:5px;">
+          <span id="create-upload-status" role="status" aria-live="polite"></span>
+          <span id="create-upload-pct"></span>
+        </div>
+        <div style="width:100%;height:6px;background:rgba(15,23,42,0.12);border-radius:999px;overflow:hidden;">
+          <div id="create-upload-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="height:100%;width:0%;background:#047857;transition:width 150ms ease;"></div>
+        </div>
+      `;
+      createImagePreviewWrap.appendChild(wrap);
+    }
+    wrap.style.display = 'block';
+    const statusEl = document.getElementById('create-upload-status');
+    const pctEl = document.getElementById('create-upload-pct');
+    const barEl = document.getElementById('create-upload-progress-bar');
+
+    const pctValue = percent !== null ? Math.max(0, Math.min(100, Math.round(percent))) : 0;
+    if (statusEl) {
+      statusEl.textContent = statusText;
+      statusEl.style.color =
+        variant === 'error' ? '#be123c' : variant === 'success' ? '#047857' : '#334155';
+    }
+    if (pctEl) {
+      pctEl.textContent = percent !== null ? `${pctValue}%` : '';
+      pctEl.style.color = variant === 'error' ? '#be123c' : '#475569';
+    }
+    if (barEl) {
+      barEl.style.width = `${pctValue}%`;
+      barEl.style.background =
+        variant === 'error' ? '#e11d48' : variant === 'success' ? '#10b981' : '#047857';
+      barEl.setAttribute('aria-valuenow', String(pctValue));
+    }
+  }
+
   function updateCreateImagePreview(src: string, labelText: string): void {
     if (!createImagePreviewImg || !createImagePreviewWrap) return;
     if (src) {
@@ -354,23 +406,65 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     }
   }
 
-  function handleCreateImageFile(file: File | undefined | null): void {
+  async function handleCreateImageFile(file: File | undefined | null): Promise<void> {
     if (!file || !file.type.startsWith('image/')) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const result = ev.target?.result;
-      uploadedCreateImageDataUrl = typeof result === 'string' ? result : '';
-      if (uploadedCreateImageDataUrl) {
-        updateCreateImagePreview(uploadedCreateImageDataUrl, file.name);
+
+    if (createObjectPreviewUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(createObjectPreviewUrl);
+      createObjectPreviewUrl = null;
+    }
+
+    // Show immediate preview without waiting for compression or upload
+    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+      createObjectPreviewUrl = URL.createObjectURL(file);
+      updateCreateImagePreview(createObjectPreviewUrl, file.name);
+    }
+
+    const submitBtn = formCreate?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const originalSubmitText = submitBtn?.textContent || 'Publish Listing';
+    isUploadingCreateImage = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Uploading Photo…';
+    }
+    setCreateUploadProgress(5, 'Optimizing image…', 'uploading');
+
+    try {
+      const compressed = await compressImageFile(file, { maxDimension: 1280, quality: 0.82 });
+      if (!createObjectPreviewUrl) {
+        updateCreateImagePreview(compressed.dataUrl, file.name);
       }
-    };
-    reader.readAsDataURL(file);
+      setCreateUploadProgress(15, 'Uploading image…', 'uploading');
+
+      const finalUrl = await uploadOptimizedImage(compressed, 'listings', (pct) => {
+        setCreateUploadProgress(pct, pct < 100 ? 'Uploading image…' : 'Finalizing…', 'uploading');
+      });
+
+      uploadedCreateImageDataUrl = finalUrl;
+      const sizeKb = Math.max(1, Math.round(compressed.compressedBytes / 1024));
+      setCreateUploadProgress(100, `Uploaded & optimized (${sizeKb} KB)`, 'success');
+    } catch (err) {
+      uploadedCreateImageDataUrl = '';
+      const msg = err instanceof Error ? err.message : 'Image upload failed. Please try again.';
+      setCreateUploadProgress(0, msg, 'error');
+    } finally {
+      isUploadingCreateImage = false;
+      if (submitBtn && !isPublishingListing) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalSubmitText;
+      }
+    }
   }
 
   function clearCreateImageSelection(): void {
+    if (createObjectPreviewUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(createObjectPreviewUrl);
+      createObjectPreviewUrl = null;
+    }
     uploadedCreateImageDataUrl = '';
     if (createImageFileInput) createImageFileInput.value = '';
     updateCreateImagePreview('', '');
+    setCreateUploadProgress(null, '', null);
   }
 
   createImageFileInput?.addEventListener('change', (e) => {
@@ -475,14 +569,19 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   }
 
   function openCreateListingModal(): void {
+    const wasEditing = Boolean(editingListingId);
     editingListingId = null;
-    pendingPublishKey = generateIdempotencyKey();
+    if (!pendingPublishKey) {
+      pendingPublishKey = generateIdempotencyKey();
+    }
     const modalTitle = modalCreate?.querySelector('.modal-title');
     if (modalTitle) modalTitle.textContent = 'Post a Listing';
     const submitBtn = formCreate?.querySelector<HTMLButtonElement>('button[type="submit"]');
     if (submitBtn) submitBtn.textContent = 'Publish Listing';
-    formCreate?.reset();
-    clearCreateImageSelection();
+    if (wasEditing) {
+      formCreate?.reset();
+      clearCreateImageSelection();
+    }
     setCreateFormFeedback('', null);
     modalCreate?.classList.add('is-open');
   }
@@ -534,7 +633,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
 
   formCreate?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (isPublishingListing) return;
+    if (isPublishingListing || isUploadingCreateImage) return;
 
     const titleEl = document.getElementById('create-title') as HTMLInputElement | null;
     const categoryEl = document.getElementById('create-category') as HTMLSelectElement | null;
@@ -618,6 +717,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         };
 
         if (isApiConfigured()) {
+          const isDataUri = uploadedCreateImageDataUrl.startsWith('data:image/');
           const updated = await listingsService.updateListing(editingListingId, {
             title,
             category,
@@ -625,7 +725,11 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
             price,
             condition,
             desc,
-            ...(uploadedCreateImageDataUrl ? { imageDataUrl: uploadedCreateImageDataUrl } : {}),
+            ...(uploadedCreateImageDataUrl
+              ? isDataUri
+                ? { imageDataUrl: uploadedCreateImageDataUrl }
+                : { img: uploadedCreateImageDataUrl }
+              : {}),
           });
           if (!updated) {
             throw new Error('Could not confirm listing update with the server.');
@@ -651,6 +755,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         showPublishToast(`"${updatedListing.title}" updated!`, 'success');
       } else {
         if (isApiConfigured()) {
+          const isDataUri = uploadedCreateImageDataUrl.startsWith('data:image/');
           const created = await listingsService.createListing({
             title,
             category,
@@ -658,7 +763,11 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
             price,
             condition,
             desc,
-            imageDataUrl: uploadedCreateImageDataUrl || undefined,
+            ...(uploadedCreateImageDataUrl
+              ? isDataUri
+                ? { imageDataUrl: uploadedCreateImageDataUrl }
+                : { img: uploadedCreateImageDataUrl }
+              : {}),
             idempotencyKey: pendingPublishKey,
           });
           if (!created) {

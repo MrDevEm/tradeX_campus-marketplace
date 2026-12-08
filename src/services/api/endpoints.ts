@@ -13,6 +13,8 @@ export const API_ENDPOINTS = {
     resendOtp: '/auth/resend-otp',
     uploadStudentId: '/verification/upload-id',
     logout: '/auth/logout',
+    session: '/auth/session',
+    refresh: '/auth/refresh',
     verificationStatus: '/auth/verification-status',
   },
   listings: {

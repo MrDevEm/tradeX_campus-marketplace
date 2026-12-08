@@ -144,6 +144,8 @@ export interface AuthUser {
 
 export interface AuthSession {
   token: string;
+  accessToken?: string;
+  refreshToken?: string;
   user: AuthUser;
 }
 

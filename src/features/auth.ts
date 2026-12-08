@@ -327,11 +327,13 @@ export function initAuth(): void {
   btnLogin?.addEventListener('click', () => {
     setAuthTab('login');
     modalAuth?.classList.add('is-open');
+    window.requestAnimationFrame(() => renderResponsiveGoogleButton());
   });
 
   btnSignup?.addEventListener('click', () => {
     setAuthTab('register');
     modalAuth?.classList.add('is-open');
+    window.requestAnimationFrame(() => renderResponsiveGoogleButton());
   });
 
   btnCloseAuth?.addEventListener('click', () => {
@@ -359,6 +361,30 @@ export function initAuth(): void {
   }
 
   let googleClientIdConfigured = '';
+
+  function renderResponsiveGoogleButton(): void {
+    const gsiId = (window as GoogleAccountsWindow).google?.accounts?.id;
+    if (!gsiId || !googleBtnWrap || !googleClientIdConfigured) return;
+
+    const containerWidth =
+      googleBtnWrap.clientWidth ||
+      googleAuthSection?.clientWidth ||
+      Math.min(360, (typeof window !== 'undefined' ? window.innerWidth : 375) - 64);
+    const buttonWidth = Math.max(220, Math.min(380, containerWidth));
+
+    googleBtnWrap.innerHTML = '';
+    googleBtnWrap.style.display = 'flex';
+    googleBtnWrap.style.width = '100%';
+    googleBtnWrap.style.maxWidth = '100%';
+    googleBtnWrap.style.justifyContent = 'center';
+    gsiId.renderButton(googleBtnWrap, {
+      theme: 'outline',
+      size: 'large',
+      width: buttonWidth,
+      text: 'continue_with',
+      shape: 'rectangular',
+    });
+  }
 
   async function initGoogleSignIn(): Promise<void> {
     if (!googleAuthSection || !googleBtnWrap) return;
@@ -411,19 +437,18 @@ export function initAuth(): void {
       },
     });
 
-    googleBtnWrap.innerHTML = '';
-    googleBtnWrap.style.display = 'flex';
-    gsiId.renderButton(googleBtnWrap, {
-      theme: 'outline',
-      size: 'large',
-      width: 420,
-      text: 'continue_with',
-      shape: 'rectangular',
-    });
+  renderResponsiveGoogleButton();
     if (btnGoogleFallback) {
       btnGoogleFallback.style.display = 'none';
     }
   }
+
+  let googleResizeTimer: number | null = null;
+  window.addEventListener('resize', () => {
+    if (!modalAuth?.classList.contains('is-open')) return;
+    window.clearTimeout(googleResizeTimer ?? undefined);
+    googleResizeTimer = window.setTimeout(() => renderResponsiveGoogleButton(), 150);
+  });
 
   btnGoogleFallback?.addEventListener('click', () => {
     if (!googleClientIdConfigured) {
@@ -434,6 +459,7 @@ export function initAuth(): void {
   });
 
   void initGoogleSignIn();
+  void authService.restoreSession();
 
   formLogin?.addEventListener('submit', async (e) => {
     e.preventDefault();

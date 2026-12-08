@@ -7,6 +7,7 @@ import { initDashboard } from './features/dashboard';
 import { initMarketplace } from './features/marketplace';
 import { initMessaging } from './features/messaging';
 import { initNavbar } from './features/navbar';
+import { initHistoryNavigation } from './utils/historyNav';
 import type { Listing } from './types/marketplace';
 
 function bootstrapTradeX(): void {
@@ -46,6 +47,44 @@ function bootstrapTradeX(): void {
   const modalCreate = document.getElementById('modal-create-listing');
   const modalAuth = document.getElementById('modal-auth');
   const modalMsg = messagingCtrl.modalMsg;
+  const dashContainer = document.getElementById('dashboard-view-container');
+  const btnProfileNav = document.getElementById('btn-profile-nav');
+
+  initHistoryNavigation([
+    {
+      id: 'dashboard',
+      element: dashContainer!,
+      activeClass: 'is-active',
+      onClose: () => {
+        dashContainer?.classList.remove('is-active');
+        btnProfileNav?.classList.remove('is-active');
+      },
+    },
+    {
+      id: 'details',
+      element: modalDetails!,
+      activeClass: 'is-open',
+      onClose: () => modalDetails?.classList.remove('is-open'),
+    },
+    {
+      id: 'create-listing',
+      element: modalCreate!,
+      activeClass: 'is-open',
+      onClose: () => modalCreate?.classList.remove('is-open'),
+    },
+    {
+      id: 'auth',
+      element: modalAuth!,
+      activeClass: 'is-open',
+      onClose: () => modalAuth?.classList.remove('is-open'),
+    },
+    {
+      id: 'messaging',
+      element: modalMsg!,
+      activeClass: 'is-open',
+      onClose: () => messagingCtrl?.closeChatModal(),
+    },
+  ]);
 
   [modalDetails, modalCreate, modalMsg, modalAuth].forEach((m) => {
     if (!m) return;

@@ -41,6 +41,14 @@ export class StorageService {
     return this.s3Client !== null;
   }
 
+  private resolveLocalBaseUrl(requestOrigin?: string): string {
+    const configured = (process.env.PUBLIC_API_URL || process.env.RENDER_EXTERNAL_URL || '').trim();
+    if (configured) return configured.replace(/\/$/, '');
+    if (requestOrigin) return requestOrigin.replace(/\/$/, '');
+    if (process.env.NODE_ENV === 'production') return '';
+    return `http://localhost:${ENV.PORT}`;
+  }
+
   /**
    * Generates a presigned S3 PUT URL for direct browser-to-bucket upload.
    */
@@ -48,6 +56,7 @@ export class StorageService {
     folder?: string;
     filename: string;
     contentType: string;
+    requestOrigin?: string;
   }) {
     const folder = (options.folder || 'listings').trim();
     if (!ALLOWED_UPLOAD_FOLDERS.has(folder)) {
@@ -80,8 +89,8 @@ export class StorageService {
       };
     }
 
-    // Fallback for local development when S3 credentials are not set
-    const baseUrl = `http://localhost:${ENV.PORT}`;
+    // Fallback for local/Render disk storage when S3 credentials are not set
+    const baseUrl = this.resolveLocalBaseUrl(options.requestOrigin);
     const fileUrl = `${baseUrl}/uploads/${key}`;
     const uploadUrl = `${baseUrl}/api/upload/direct`;
 
@@ -98,7 +107,7 @@ export class StorageService {
    * Offloads a Base64 encoded image string to S3 or local disk storage,
    * returning a clean URL to store in PostgreSQL.
    */
-  async uploadBase64Image(base64Str: string, folder = 'listings'): Promise<string> {
+  async uploadBase64Image(base64Str: string, folder = 'listings', requestOrigin?: string): Promise<string> {
     const normalizedFolder = folder.trim();
     if (!ALLOWED_UPLOAD_FOLDERS.has(normalizedFolder)) {
       throw new AppError('Invalid upload folder.', 400, 'VALIDATION_ERROR');
@@ -154,7 +163,7 @@ export class StorageService {
     }
     fs.writeFileSync(filePath, buffer);
 
-    const baseUrl = `http://localhost:${ENV.PORT}`;
+    const baseUrl = this.resolveLocalBaseUrl(requestOrigin);
     return `${baseUrl}/uploads/${key}`;
   }
 }

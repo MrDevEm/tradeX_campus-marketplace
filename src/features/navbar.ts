@@ -285,14 +285,23 @@ export function initNavbar(): void {
   if (mobileBtnDash) {
     mobileBtnDash.addEventListener('click', () => {
       setMobileMenuOpen(false);
-      btnToggleDash?.click();
+      if (authService.getCurrentUser()) {
+        if (userMenuProfile) userMenuProfile.click();
+        else btnToggleDash?.click();
+      } else {
+        document.getElementById('modal-auth')?.classList.add('is-open');
+      }
     });
   }
 
   if (mobileBtnLogin) {
     mobileBtnLogin.addEventListener('click', () => {
       setMobileMenuOpen(false);
-      btnLogin?.click();
+      if (btnLogin) {
+        btnLogin.click();
+      } else {
+        document.getElementById('modal-auth')?.classList.add('is-open');
+      }
     });
   }
 

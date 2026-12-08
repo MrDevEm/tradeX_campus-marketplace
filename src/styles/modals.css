@@ -256,12 +256,34 @@
    ========================================================= */
 body.chat-modal-open {
   overflow: hidden;
-  overscroll-behavior: none;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-y: contain;
+}
+
+#google-auth-section,
+#google-signin-btn-wrap {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+#google-signin-btn-wrap > div,
+#google-signin-btn-wrap iframe {
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+
+#btn-google-fallback {
+  min-height: 44px;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 #modal-messaging {
   padding: 18px;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-y: contain;
 }
 
 .chat-modal-shell {
@@ -840,7 +862,8 @@ body.chat-modal-open {
   overflow-x: hidden;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: auto;
+  overscroll-behavior-y: contain;
   touch-action: pan-y;
   scrollbar-width: none;
   -ms-overflow-style: none;

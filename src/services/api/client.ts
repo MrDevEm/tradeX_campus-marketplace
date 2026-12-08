@@ -2,6 +2,7 @@ import { ENV, isApiConfigured } from '../../config/env.ts';
 import type { AuthUser } from '../../types/marketplace.ts';
 
 const AUTH_TOKEN_STORAGE_KEY = 'tradex_auth_token';
+const AUTH_REFRESH_STORAGE_KEY = 'tradex_refresh_token';
 const AUTH_USER_STORAGE_KEY = 'tradex_auth_user';
 
 export class ApiError extends Error {
@@ -36,6 +37,26 @@ export function setStoredAuthToken(token: string | null): void {
   }
 }
 
+export function getStoredRefreshToken(): string | null {
+  try {
+    return window.localStorage.getItem(AUTH_REFRESH_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredRefreshToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_REFRESH_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_REFRESH_STORAGE_KEY);
+    }
+  } catch {
+    // Storage access may be restricted in sandboxed contexts.
+  }
+}
+
 export function getStoredAuthUser(): AuthUser | null {
   try {
     const raw = window.localStorage.getItem(AUTH_USER_STORAGE_KEY);
@@ -57,12 +78,55 @@ export function setStoredAuthUser(user: AuthUser | null): void {
   }
 }
 
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function attemptTokenRefresh(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+  const refreshToken = getStoredRefreshToken();
+  if (!refreshToken || !isApiConfigured()) return false;
+
+  refreshInFlight = (async () => {
+    try {
+      const res = await fetch(`${ENV.apiBaseUrl}/auth/refresh`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ refreshToken }),
+      });
+      if (!res.ok) {
+        setStoredAuthToken(null);
+        setStoredRefreshToken(null);
+        setStoredAuthUser(null);
+        return false;
+      }
+      const payload = await res.json().catch(() => null);
+      const data = payload?.data || payload;
+      const nextToken = data?.token || data?.accessToken;
+      const nextRefresh = data?.refreshToken;
+      const nextUser = data?.user;
+      if (nextToken) setStoredAuthToken(nextToken);
+      if (nextRefresh) setStoredRefreshToken(nextRefresh);
+      if (nextUser) setStoredAuthUser(nextUser);
+      return Boolean(nextToken);
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
   timeoutMs?: number;
+  skipAuthRefresh?: boolean;
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -112,6 +176,19 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       : await response.text().catch(() => null);
 
     if (!response.ok) {
+      const isAuthEndpoint =
+        path.startsWith('/auth/login') ||
+        path.startsWith('/auth/register') ||
+        path.startsWith('/auth/google') ||
+        path.startsWith('/auth/refresh');
+
+      if (response.status === 401 && !options.skipAuthRefresh && !isAuthEndpoint) {
+        const refreshed = await attemptTokenRefresh();
+        if (refreshed) {
+          return apiRequest<T>(path, { ...options, skipAuthRefresh: true });
+        }
+      }
+
       const errorMessage =
         (payload && typeof payload === 'object' && 'message' in payload && String(payload.message)) ||
         (payload &&

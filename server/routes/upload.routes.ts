@@ -21,10 +21,13 @@ uploadRouter.post('/presigned-url', async (req: Request, res: Response, next: Ne
       throw new AppError('Filename and contentType are required.', 400, 'VALIDATION_ERROR');
     }
 
+    const host = req.get('host');
+    const requestOrigin = host ? `${req.protocol}://${host}` : undefined;
     const payload = await storageService.getPresignedUploadUrl({
       filename,
       contentType,
       folder: folder || 'listings',
+      requestOrigin,
     });
 
     return sendSuccess(res, payload, 200);
@@ -45,7 +48,9 @@ uploadRouter.post('/direct', async (req: Request, res: Response, next: NextFunct
       throw new AppError('Image payload is required.', 400, 'VALIDATION_ERROR');
     }
 
-    const fileUrl = await storageService.uploadBase64Image(image, folder || 'listings');
+    const host = req.get('host');
+    const requestOrigin = host ? `${req.protocol}://${host}` : undefined;
+    const fileUrl = await storageService.uploadBase64Image(image, folder || 'listings', requestOrigin);
     return sendSuccess(res, { fileUrl }, 200);
   } catch (err) {
     next(err);
