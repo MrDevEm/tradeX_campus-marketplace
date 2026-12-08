@@ -345,20 +345,49 @@ export function initAuth(): void {
   tabRegister?.addEventListener('click', () => setAuthTab('register'));
   document.getElementById('link-goto-register')?.addEventListener('click', () => setAuthTab('register'));
 
-  function handlePostAuthNavigation(user: AuthUser | null | undefined): void {
+  function navigateToMarketplace(): void {
+    if (window.location.hash !== '#marketplace') {
+      window.location.hash = '#marketplace';
+    }
+    document.getElementById('marketplace')?.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function handlePostAuthNavigation(
+    user: AuthUser | null | undefined,
+    flow: 'login' | 'register' | 'google' = 'login'
+  ): void {
     if (user?.status === 'PENDING_UPLOAD' && !user.department) {
       setAuthTab('upload-id');
       modalAuth?.classList.add('is-open');
       return;
     }
-    if (user?.status === 'PENDING_APPROVAL' || user?.status === 'REJECTED') {
-      setAuthTab('verify');
-      modalAuth?.classList.add('is-open');
+
+    modalAuth?.classList.remove('is-open');
+
+    if (user?.status === 'PENDING_APPROVAL') {
+      showToast(
+        'Signed in! Your student verification is pending review — you can browse listings now.',
+        'info'
+      );
+      navigateToMarketplace();
       return;
     }
-    modalAuth?.classList.remove('is-open');
-    const name = user?.fullName || 'Student';
-    showToast(`Welcome back, ${name}! You are signed in.`, 'success');
+
+    if (user?.status === 'REJECTED') {
+      showToast(
+        'Signed in. Action required: check your verification status in your Profile.',
+        'warning'
+      );
+      navigateToMarketplace();
+      return;
+    }
+
+    if (flow === 'register') {
+      showToast('Account created successfully!', 'success');
+    } else {
+      showToast('Welcome back! Login successful.', 'success');
+    }
+    navigateToMarketplace();
   }
 
   let googleClientIdConfigured = '';
@@ -427,7 +456,7 @@ export function initAuth(): void {
         }
         try {
           const session = await authService.loginWithGoogle(response.credential);
-          handlePostAuthNavigation(session?.user);
+          handlePostAuthNavigation(session?.user, 'google');
         } catch (err) {
           const message =
             err instanceof Error
@@ -474,7 +503,7 @@ export function initAuth(): void {
         email: emailInput?.value.trim() ?? '',
         password: passwordInput?.value ?? '',
       });
-      handlePostAuthNavigation(session?.user);
+      handlePostAuthNavigation(session?.user, 'login');
     } catch (err) {
       const message =
         err instanceof Error
@@ -585,13 +614,19 @@ export function initAuth(): void {
 
     if (btnSubmitIdUpload) btnSubmitIdUpload.disabled = true;
     try {
-      await authService.uploadStudentId({
+      const status = await authService.uploadStudentId({
         fullName,
         academicYear,
         department,
         ...(studentId ? { studentId } : {}),
       });
-      setAuthTab('verify');
+      modalAuth?.classList.remove('is-open');
+      if (status?.status === 'PENDING_APPROVAL') {
+        showToast('Account created! Your student verification is pending review.', 'info');
+      } else {
+        showToast('Account created successfully!', 'success');
+      }
+      navigateToMarketplace();
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Could not submit your student profile. Check your connection and try again.';
