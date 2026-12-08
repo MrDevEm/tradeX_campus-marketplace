@@ -5,6 +5,7 @@ import { getStoredAuthToken } from '../services/api/client';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
+import { showToast } from '../utils/feedback';
 
 export interface MarketplaceController {
   openItemDetails: (id: string) => void;
@@ -507,33 +508,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   }
 
   function showPublishToast(message: string, variant: 'success' | 'error'): void {
-    const existing = document.getElementById('tradex-publish-toast');
-    if (existing) existing.remove();
-
-    const toast = document.createElement('div');
-    toast.id = 'tradex-publish-toast';
-    toast.setAttribute('role', 'status');
-    toast.setAttribute('aria-live', 'polite');
-    toast.textContent = message;
-    toast.style.cssText = [
-      'position:fixed',
-      'top:20px',
-      'right:20px',
-      'z-index:10050',
-      'max-width:380px',
-      'padding:12px 16px',
-      'border-radius:12px',
-      'font-size:13.5px',
-      'font-weight:600',
-      'box-shadow:0 12px 30px rgba(0,0,0,0.22)',
-      variant === 'success'
-        ? 'background:#047857;color:#FFFFFF;border:1px solid #10B981;'
-        : 'background:#9F1239;color:#FFFFFF;border:1px solid #FB7185;',
-    ].join(';');
-    document.body.appendChild(toast);
-    window.setTimeout(() => {
-      toast.remove();
-    }, 4500);
+    showToast(message, variant);
   }
 
   function setCreateFormFeedback(message: string, variant: 'error' | 'info' | null): void {

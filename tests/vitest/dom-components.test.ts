@@ -184,7 +184,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(submitBtn.textContent).toBe('Publish Listing');
     expect(modal.classList.contains('is-open')).toBe(false);
     expect(window.location.hash).toBe('#marketplace');
-    expect(document.getElementById('tradex-publish-toast')?.textContent).toContain('Physics Textbook');
+    expect(document.querySelector('.tradex-toast-message')?.textContent).toContain('Physics Textbook');
     expect(ctrl.getListings().some((l) => l.id === 'srv-123')).toBe(true);
 
     apiSpy.mockRestore();
@@ -347,7 +347,6 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
       ...(payload.status ? { status: payload.status as 'SOLD' | 'SWAPPED' | 'GIVEN_AWAY' | 'ACTIVE', sold: payload.status !== 'ACTIVE' } : {}),
     }));
     const deleteSpy = vi.spyOn(listingsService, 'deleteListing').mockResolvedValue({ id: 'own-lst-1', status: 'REMOVED' });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     const mktCtrl = initMarketplace({ onOpenChatForListing: () => {} });
     mktCtrl.addListing(ownedListing);
@@ -378,13 +377,17 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(updateSpy).toHaveBeenCalledWith('own-lst-1', { status: 'SOLD' });
     expect(document.querySelectorAll('#listings-grid .listing-card').length).toBe(0);
 
-    // Delete listing -> confirms and calls DELETE /api/listings/:id
+    // Delete listing -> opens in-app confirmation dialog and calls DELETE /api/listings/:id
     const delBtn = document.querySelector('.dash-delete-btn[data-id="own-lst-1"]') as HTMLButtonElement;
     expect(delBtn).not.toBeNull();
     fireEvent.click(delBtn);
+    await new Promise((r) => setTimeout(r, 15));
+
+    const confirmOkBtn = document.getElementById('tradex-confirm-ok') as HTMLButtonElement;
+    expect(confirmOkBtn).not.toBeNull();
+    fireEvent.click(confirmOkBtn);
     await new Promise((r) => setTimeout(r, 25));
 
-    expect(confirmSpy).toHaveBeenCalled();
     expect(deleteSpy).toHaveBeenCalledWith('own-lst-1');
 
     apiSpy.mockRestore();
@@ -621,6 +624,28 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     Object.defineProperty(window, 'innerWidth', { value: prevWidth, configurable: true });
     delete (window as unknown as { google?: unknown }).google;
     apiSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('displays unified in-app toast notification on logout without browser alert()', async () => {
+    const alertSpy = vi.spyOn(window, 'alert');
+    vi.spyOn(authService, 'logout').mockResolvedValue(undefined);
+    if (typeof window.matchMedia !== 'function') {
+      Object.defineProperty(window, 'matchMedia', {
+        value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
+        configurable: true,
+      });
+    }
+
+    initNavbar();
+    fireEvent.click(document.getElementById('btn-logout')!);
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(alertSpy).not.toHaveBeenCalled();
+    expect(document.querySelector('.tradex-toast-message')?.textContent).toBe(
+      'You have been signed out successfully'
+    );
+
     vi.restoreAllMocks();
   });
 });
