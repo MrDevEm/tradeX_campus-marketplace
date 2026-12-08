@@ -103,6 +103,11 @@ describe('Feature: S3 & Object Storage Service (/api/upload)', () => {
       const storedImage = res.body.data.images[0];
       assert(storedImage.startsWith('http'));
       assert(!storedImage.startsWith('data:image/'));
+
+      // Clean up the created test listing so it does not remain in the database
+      if (res.body.data.id) {
+        await prisma.listing.deleteMany({ where: { id: res.body.data.id } });
+      }
     });
   });
 });

@@ -19,6 +19,20 @@ export default defineConfig({
     },
     trace: 'off',
   },
+  webServer: [
+    {
+      command: 'npx vite preview --port 4173 --host 127.0.0.1 --strictPort',
+      url: 'http://127.0.0.1:4173',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30000,
+    },
+    {
+      command: 'npx vite preview --config vite.admin.config.ts --port 4174 --host 127.0.0.1 --strictPort',
+      url: 'http://127.0.0.1:4174',
+      reuseExistingServer: !process.env.CI,
+      timeout: 30000,
+    },
+  ],
   projects: [
     {
       name: 'desktop-chrome',
