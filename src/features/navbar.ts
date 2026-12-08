@@ -188,6 +188,7 @@ export function initNavbar(): void {
               <div class="notif-item-text">${n.message}</div>
             </div>
             ${n.read ? '' : '<span class="notif-item-dot" aria-hidden="true"></span>'}
+            <button type="button" class="btn-notif-dismiss" data-dismiss-id="${n.id}" aria-label="Dismiss notification" title="Dismiss">&times;</button>
           </div>
         `;
       })
@@ -274,6 +275,16 @@ export function initNavbar(): void {
       'click',
       async (e) => {
         const target = e.target as HTMLElement | null;
+        const dismissBtn = target?.closest<HTMLElement>('.btn-notif-dismiss');
+        if (dismissBtn) {
+          e.stopPropagation();
+          const dismissId = dismissBtn.getAttribute('data-dismiss-id');
+          if (dismissId) {
+            await notificationService.dismissNotification(dismissId);
+          }
+          return;
+        }
+
         const itemEl = target?.closest<HTMLElement>('.notif-item');
         if (!itemEl) return;
 

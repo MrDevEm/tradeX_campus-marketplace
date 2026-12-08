@@ -3672,6 +3672,27 @@ body.chat-modal-open {
   margin-top: 6px;
 }
 
+.btn-notif-dismiss {
+  background: transparent;
+  border: none;
+  color: var(--polar-500);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  align-self: center;
+  opacity: 0.7;
+  transition: color 0.15s ease, background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.btn-notif-dismiss:hover {
+  color: #FCA5A5;
+  background: rgba(244, 63, 94, 0.15);
+  opacity: 1;
+}
+
 .notif-drawer-footer {
   padding: 10px 16px;
   background: rgba(6, 214, 160, 0.03);

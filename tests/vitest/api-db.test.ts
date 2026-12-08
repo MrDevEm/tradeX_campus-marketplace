@@ -738,4 +738,51 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
       fsModule.unlinkSync(localFilePath);
     }
   });
+
+  it('persists PATCH /api/notifications/:id/read and DELETE /api/notifications/:id in PostgreSQL', async () => {
+    const notif = await prisma.campusNotification.create({
+      data: {
+        userId: approvedUserId,
+        type: 'CHAT',
+        title: 'Unread Test Notification',
+        message: 'Testing DB read & dismiss persistence',
+      },
+    });
+
+    const listBefore = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${approvedToken}`);
+    expect(listBefore.status).toBe(200);
+    expect(listBefore.body.data.unreadCount).toBeGreaterThanOrEqual(1);
+
+    // Mark as read via PATCH (matches frontend notification.service.ts)
+    const patchRes = await request(app)
+      .patch(`/api/notifications/${notif.id}/read`)
+      .set('Authorization', `Bearer ${approvedToken}`);
+    expect(patchRes.status).toBe(200);
+    expect(patchRes.body.data.success).toBe(true);
+
+    // Verify still read after "refresh"
+    const listAfterRead = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${approvedToken}`);
+    const fetched = (listAfterRead.body.data.notifications as Array<{ id: string; read: boolean }>).find(
+      (n) => n.id === notif.id
+    );
+    expect(fetched?.read).toBe(true);
+
+    // Dismiss notification via DELETE
+    const delRes = await request(app)
+      .delete(`/api/notifications/${notif.id}`)
+      .set('Authorization', `Bearer ${approvedToken}`);
+    expect(delRes.status).toBe(200);
+
+    // Verify never reappears
+    const listAfterDelete = await request(app)
+      .get('/api/notifications')
+      .set('Authorization', `Bearer ${approvedToken}`);
+    expect(
+      (listAfterDelete.body.data.notifications as Array<{ id: string }>).some((n) => n.id === notif.id)
+    ).toBe(false);
+  });
 });

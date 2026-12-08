@@ -197,7 +197,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     vi.restoreAllMocks();
   });
 
-  it('does not auto-send on chat open, pre-fills owner-named draft, and persists messages only on explicit Send', async () => {
+  it('does not auto-send on chat open, keeps input empty with "Write a message" placeholder, and persists messages only on explicit Send', async () => {
     const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
     vi.spyOn(authService, 'getCurrentUser').mockReturnValue({
       id: 'buyer-1',
@@ -256,7 +256,8 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(sendMsgSpy).not.toHaveBeenCalled();
 
     const chatInput = document.getElementById('chat-msg-input') as HTMLInputElement;
-    expect(chatInput.value).toContain('Selamawit K.');
+    expect(chatInput.value).toBe('');
+    expect(chatInput.placeholder).toBe('Write a message');
     expect(document.querySelectorAll('#chat-thread .chat-msg-row').length).toBe(0);
 
     // Edit draft and explicitly submit
@@ -964,5 +965,82 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
 
     delete (window as unknown as { AudioContext?: unknown }).AudioContext;
     setNotificationSoundMuted(false);
+  });
+
+  it('deduplicates notifications by id, keeps unread count in sync on dismiss, and places send feedback below composer', async () => {
+    notificationService.clearNotifications();
+    await notificationService.pushNotification({
+      id: 'dup-notif-1',
+      type: 'CHAT',
+      title: 'Message from Buyer',
+      message: 'Is this still available?',
+    });
+    await notificationService.pushNotification({
+      id: 'dup-notif-1',
+      type: 'CHAT',
+      title: 'Message from Buyer',
+      message: 'Is this still available?',
+    });
+    expect(notificationService.getNotifications().filter((n) => n.id === 'dup-notif-1').length).toBe(1);
+    expect(notificationService.getUnreadCount()).toBe(1);
+
+    await notificationService.dismissNotification('dup-notif-1');
+    expect(notificationService.getNotifications().some((n) => n.id === 'dup-notif-1')).toBe(false);
+    expect(notificationService.getUnreadCount()).toBe(0);
+
+    // Verify message-sent feedback sits below form-send-message (not covering messages)
+    vi.spyOn(authService, 'getCurrentUser').mockReturnValue({
+      id: 'u-chat-fb',
+      email: 'fb@campus.edu',
+      fullName: 'Feedback User',
+      studentId: 'STU-FB',
+      campus: 'Main Campus',
+      role: 'STUDENT',
+      status: 'APPROVED',
+      trustScore: 100,
+    });
+    vi.spyOn(chatService, 'sendMessage').mockResolvedValue({
+      id: 'msg-fb-1',
+      in: false,
+      time: '12:00',
+      text: 'Hello seller!',
+    });
+
+    const mkt = initMarketplace({ onOpenChatForListing: () => {} });
+    const msgCtrl = initMessaging({
+      getListings: mkt.getListings,
+      openItemDetails: mkt.openItemDetails,
+      getSelectedListing: mkt.getSelectedListing,
+    });
+
+    msgCtrl.openChatForListing({
+      id: 'lst-fb-1',
+      title: 'Physics Book',
+      category: 'Books',
+      type: 'Buy / Sell',
+      typeClass: 'type-sell',
+      price: 300,
+      priceLabel: '300 ETB',
+      condition: 'Good',
+      spot: 'Library',
+      seller: 'Seller Name',
+      sellerId: 'u-seller-fb',
+      dept: 'Physics',
+      desc: 'Good condition',
+      img: '',
+      saved: false,
+    });
+
+    const input = document.getElementById('chat-msg-input') as HTMLInputElement;
+    const form = document.getElementById('form-send-message') as HTMLFormElement;
+    input.value = 'Hello seller!';
+    fireEvent.submit(form);
+    await new Promise((r) => setTimeout(r, 25));
+
+    const feedbackEl = document.getElementById('chat-send-feedback');
+    expect(feedbackEl).not.toBeNull();
+    expect(feedbackEl?.previousElementSibling).toBe(form);
+    expect(document.getElementById('chat-thread')?.textContent).toContain('Hello seller!');
+    vi.restoreAllMocks();
   });
 });
