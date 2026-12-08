@@ -648,4 +648,59 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
 
     vi.restoreAllMocks();
   });
+
+  it('shows auth success toast and navigates to marketplace without forcing Account Verification Status screen', async () => {
+    vi.spyOn(authService, 'restoreSession').mockResolvedValue(null);
+    vi.spyOn(authService, 'getGoogleConfig').mockResolvedValue({
+      enabled: false,
+      clientId: null,
+      allowedDomains: ['gmail.com'],
+    });
+    vi.spyOn(authService, 'login').mockResolvedValue({
+      token: 'tok-1',
+      user: {
+        id: 'u-pending-1',
+        fullName: 'Pending Student',
+        email: 'pending@mu.edu.et',
+        verified: false,
+        status: 'PENDING_APPROVAL',
+        role: 'STUDENT',
+      },
+    });
+    vi.spyOn(authService, 'uploadStudentId').mockResolvedValue({
+      status: 'APPROVED',
+      badge: 'Verified Student',
+      emailConfirmed: true,
+      idDocumentUploaded: false,
+      feeTier: '0% Student Tier',
+    });
+
+    initAuth();
+    const modalAuth = document.getElementById('modal-auth')!;
+    const verifyScreen = document.getElementById('verify-screen')!;
+
+    // 1. Login with PENDING_APPROVAL does not redirect to verify-screen; shows non-blocking toast
+    fireEvent.click(document.getElementById('btn-login')!);
+    expect(modalAuth.classList.contains('is-open')).toBe(true);
+    fireEvent.submit(document.getElementById('form-login')!);
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(modalAuth.classList.contains('is-open')).toBe(false);
+    expect(verifyScreen.style.display).not.toBe('block');
+    expect(window.location.hash).toBe('#marketplace');
+    expect(document.querySelector('.tradex-toast-message')?.textContent).toContain('pending review');
+
+    // 2. Completing student profile closes modal and shows "Account created successfully!"
+    (document.getElementById('upload-full-name') as HTMLInputElement).value = 'Mekelle Student';
+    (document.getElementById('upload-department') as HTMLInputElement).value = 'Computer Science';
+    fireEvent.submit(document.getElementById('form-upload-id')!);
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(modalAuth.classList.contains('is-open')).toBe(false);
+    expect(verifyScreen.style.display).not.toBe('block');
+    const toasts = Array.from(document.querySelectorAll('.tradex-toast-message')).map((el) => el.textContent);
+    expect(toasts).toContain('Account created successfully!');
+
+    vi.restoreAllMocks();
+  });
 });
