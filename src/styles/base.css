@@ -159,7 +159,7 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  z-index: 60;
+  z-index: 80;
   transition: border-color 150ms var(--ease-out);
 }
 
@@ -322,7 +322,7 @@ a {
   display: flex;
   align-items: center;
   gap: 8px;
-  z-index: 2;
+  z-index: 70;
   flex-shrink: 0;
 }
 
@@ -468,7 +468,7 @@ a {
   background: #0b1f19;
   border: 1px solid rgba(255, 255, 255, 0.10);
   box-shadow: 0 16px 36px rgba(7, 25, 20, 0.28);
-  z-index: 59;
+  z-index: 75;
   display: none;
   flex-direction: column;
   gap: 4px;

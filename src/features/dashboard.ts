@@ -3,6 +3,7 @@ import { authService, dashboardService, listingsService } from '../services/api'
 import type { AuthUser, Listing, ListingAvailabilityStatus } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 import { showConfirmDialog, showToast } from '../utils/feedback';
+import { closeNavbarOverlays } from './navbar';
 
 interface DashboardOptions {
   openCreateListingModal: () => void;
@@ -449,6 +450,7 @@ export function initDashboard(options: DashboardOptions): void {
 
   function openDashboard(): void {
     if (!dashContainer) return;
+    closeNavbarOverlays();
     dashContainer.classList.add('is-active');
     document.querySelectorAll('#nav-links .nav-item').forEach((el) => el.classList.remove('is-active'));
     btnProfileNav?.classList.add('is-active');
