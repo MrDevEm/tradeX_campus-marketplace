@@ -365,10 +365,12 @@ export const listingController = {
       }
 
       // Offload any Base64 payloads to S3 / object storage so PostgreSQL never stores bloat
+      const host = req.get('host');
+      const requestOrigin = host ? `${req.protocol}://${host}` : undefined;
       const storedImages: string[] = [];
       for (const rawImg of resolvedImages) {
         if (rawImg.startsWith('data:image/')) {
-          const offloadedUrl = await storageService.uploadBase64Image(rawImg, 'listings');
+          const offloadedUrl = await storageService.uploadBase64Image(rawImg, 'listings', requestOrigin);
           storedImages.push(offloadedUrl);
         } else {
           storedImages.push(rawImg);

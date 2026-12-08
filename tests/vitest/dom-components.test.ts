@@ -12,10 +12,14 @@ vi.mock('../../src/config/env.ts', () => ({
 import { initMarketplace } from '../../src/features/marketplace.ts';
 import { initDashboard } from '../../src/features/dashboard.ts';
 import { initMessaging } from '../../src/features/messaging.ts';
+import { initAuth } from '../../src/features/auth.ts';
+import { initNavbar } from '../../src/features/navbar.ts';
 import * as envModule from '../../src/config/env.ts';
 import { authService } from '../../src/services/api/auth.service.ts';
 import { dashboardService } from '../../src/services/api/dashboard.service.ts';
 import { listingsService } from '../../src/services/api/listings.service.ts';
+import * as imageUploadUtils from '../../src/utils/imageUpload.ts';
+import { initHistoryNavigation } from '../../src/utils/historyNav.ts';
 import { messagingService } from '../../src/services/api/messaging.service.ts';
 import { chatService } from '../../src/services/api/chat.service.ts';
 
@@ -383,6 +387,239 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(confirmSpy).toHaveBeenCalled();
     expect(deleteSpy).toHaveBeenCalledWith('own-lst-1');
 
+    apiSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('shows immediate image preview, upload progress %, optimized status, and saves uploaded URL on publish', async () => {
+    const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
+    vi.spyOn(listingsService, 'fetchListings').mockResolvedValue([]);
+    const compressSpy = vi.spyOn(imageUploadUtils, 'compressImageFile').mockResolvedValue({
+      blob: new Blob(['tiny'], { type: 'image/webp' }),
+      dataUrl: 'data:image/webp;base64,dGlueQ==',
+      contentType: 'image/webp',
+      filename: 'camera.webp',
+      originalBytes: 2_400_000,
+      compressedBytes: 64_000,
+    });
+    const uploadSpy = vi.spyOn(imageUploadUtils, 'uploadOptimizedImage').mockImplementation(
+      async (_compressed, _folder, onProgress) => {
+        onProgress?.(45);
+        expect(document.getElementById('create-upload-pct')?.textContent).toBe('45%');
+        expect(document.getElementById('create-upload-progress-bar')?.getAttribute('aria-valuenow')).toBe('45');
+        onProgress?.(100);
+        return 'https://cdn.example.com/uploads/listings/camera.webp';
+      }
+    );
+    const createSpy = vi.spyOn(listingsService, 'createListing').mockResolvedValue({
+      id: 'srv-img-1',
+      title: 'DSLR Camera',
+      category: 'Electronics',
+      type: 'Buy / Sell',
+      typeClass: 'type-sell',
+      price: 15000,
+      priceLabel: '15,000 ETB',
+      condition: 'Like New',
+      spot: 'Main Library',
+      seller: 'Student',
+      dept: 'Engineering',
+      desc: 'Great camera',
+      img: 'https://cdn.example.com/uploads/listings/camera.webp',
+      saved: false,
+    });
+
+    const mktCtrl = initMarketplace({ onOpenChatForListing: () => {} });
+    mktCtrl.openCreateListingModal();
+
+    const fileInput = document.getElementById('create-image-file') as HTMLInputElement;
+    const file = new File(['dummy-image'], 'camera.jpg', { type: 'image/jpeg' });
+    Object.defineProperty(fileInput, 'files', { value: [file], configurable: true });
+    fireEvent.change(fileInput);
+
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect(compressSpy).toHaveBeenCalled();
+    expect(uploadSpy).toHaveBeenCalled();
+    expect(document.getElementById('create-upload-progress-bar')?.getAttribute('aria-valuenow')).toBe('100');
+    expect(document.getElementById('create-upload-status')?.textContent).toContain('Uploaded & optimized');
+
+    (document.getElementById('create-title') as HTMLInputElement).value = 'DSLR Camera';
+    (document.getElementById('create-price') as HTMLInputElement).value = '15000';
+    fireEvent.submit(document.getElementById('form-create-listing') as HTMLFormElement);
+
+    await new Promise((r) => setTimeout(r, 25));
+
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'DSLR Camera',
+        img: 'https://cdn.example.com/uploads/listings/camera.webp',
+      })
+    );
+
+    apiSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('supports browser popstate back and left-to-right swipe-back without losing unsaved draft data', async () => {
+    const modalCreate = document.getElementById('modal-create-listing')!;
+    const titleInput = document.getElementById('create-title') as HTMLInputElement;
+
+    const cleanup = initHistoryNavigation([
+      {
+        id: 'create-listing',
+        element: modalCreate,
+        activeClass: 'is-open',
+        onClose: () => modalCreate.classList.remove('is-open'),
+      },
+    ]);
+
+    const pushSpy = vi.spyOn(window.history, 'pushState');
+    const backSpy = vi.spyOn(window.history, 'back').mockImplementation(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+
+    const mktCtrl = initMarketplace({ onOpenChatForListing: () => {} });
+    mktCtrl.openCreateListingModal();
+    titleInput.value = 'Unsaved Draft Textbook';
+    await new Promise((r) => setTimeout(r, 10));
+
+    expect(modalCreate.classList.contains('is-open')).toBe(true);
+    expect(pushSpy).toHaveBeenCalled();
+
+    // Simulate browser back / touchpad swipe-back (popstate)
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    expect(modalCreate.classList.contains('is-open')).toBe(false);
+    // Unsaved draft preserved on reopen
+    mktCtrl.openCreateListingModal();
+    expect(titleInput.value).toBe('Unsaved Draft Textbook');
+
+    // Simulate touchscreen left-to-right swipe-back gesture
+    const touchStart = new Event('touchstart', { bubbles: true }) as unknown as TouchEvent;
+    Object.defineProperty(touchStart, 'touches', { value: [{ clientX: 16, clientY: 200 }] });
+    const touchEnd = new Event('touchend', { bubbles: true }) as unknown as TouchEvent;
+    Object.defineProperty(touchEnd, 'changedTouches', { value: [{ clientX: 140, clientY: 205 }] });
+
+    document.dispatchEvent(touchStart);
+    document.dispatchEvent(touchEnd);
+    expect(modalCreate.classList.contains('is-open')).toBe(false);
+    expect(titleInput.value).toBe('Unsaved Draft Textbook');
+
+    cleanup();
+    backSpy.mockRestore();
+    pushSpy.mockRestore();
+  });
+
+  it('persists refresh token, auto-restores session on 401 via refresh, and revokes on logout', async () => {
+    const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
+    localStorage.setItem('tradex_auth_token', 'expired-access-token');
+    localStorage.setItem('tradex_refresh_token', 'valid-refresh-token');
+
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith('/auth/session') && fetchMock.mock.calls.filter((c) => String(c[0]).endsWith('/auth/session')).length === 1) {
+        return new Response(JSON.stringify({ error: { message: 'Token expired' } }), {
+          status: 401,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/auth/refresh')) {
+        return new Response(
+          JSON.stringify({
+            token: 'fresh-access-token',
+            refreshToken: 'rotated-refresh-token',
+            user: {
+              id: 'u-persist-1',
+              fullName: 'Persisted Student',
+              email: 'persist@gmail.com',
+              verified: true,
+              status: 'APPROVED',
+              role: 'STUDENT',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.endsWith('/auth/session')) {
+        return new Response(
+          JSON.stringify({
+            user: {
+              id: 'u-persist-1',
+              fullName: 'Persisted Student',
+              email: 'persist@gmail.com',
+              verified: true,
+              status: 'APPROVED',
+              role: 'STUDENT',
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } }
+        );
+      }
+      if (url.endsWith('/auth/logout')) {
+        return new Response(JSON.stringify({ success: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
+    });
+
+    const restored = await authService.restoreSession();
+    expect(restored?.fullName).toBe('Persisted Student');
+    expect(localStorage.getItem('tradex_auth_token')).toBe('fresh-access-token');
+    expect(localStorage.getItem('tradex_refresh_token')).toBe('rotated-refresh-token');
+
+    await authService.logout();
+    expect(localStorage.getItem('tradex_auth_token')).toBeNull();
+    expect(localStorage.getItem('tradex_refresh_token')).toBeNull();
+    expect(localStorage.getItem('tradex_auth_user')).toBeNull();
+
+    fetchMock.mockRestore();
+    apiSpy.mockRestore();
+  });
+
+  it('clamps Google Sign-In button width on narrow mobile viewports and wires mobile login/logout', async () => {
+    const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
+    const prevWidth = window.innerWidth;
+    Object.defineProperty(window, 'innerWidth', { value: 360, configurable: true });
+    if (typeof window.matchMedia !== 'function') {
+      Object.defineProperty(window, 'matchMedia', {
+        value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }),
+        configurable: true,
+      });
+    }
+
+    const renderButtonMock = vi.fn();
+    (window as unknown as { google?: unknown }).google = {
+      accounts: {
+        id: {
+          initialize: vi.fn(),
+          renderButton: renderButtonMock,
+          prompt: vi.fn(),
+        },
+      },
+    };
+    vi.spyOn(authService, 'getGoogleConfig').mockResolvedValue({
+      enabled: true,
+      clientId: 'test-client-id.apps.googleusercontent.com',
+      allowedDomains: ['gmail.com'],
+    });
+    vi.spyOn(authService, 'restoreSession').mockResolvedValue(null);
+
+    initNavbar();
+    initAuth();
+    await new Promise((r) => setTimeout(r, 30));
+
+    expect(renderButtonMock).toHaveBeenCalled();
+    const renderOpts = renderButtonMock.mock.calls[0]?.[1] as { width: number };
+    expect(renderOpts.width).toBeLessThanOrEqual(360);
+    expect(renderOpts.width).toBeGreaterThanOrEqual(220);
+
+    // Mobile login button opens auth modal
+    fireEvent.click(document.getElementById('mobile-btn-login')!);
+    expect(document.getElementById('modal-auth')?.classList.contains('is-open')).toBe(true);
+
+    Object.defineProperty(window, 'innerWidth', { value: prevWidth, configurable: true });
+    delete (window as unknown as { google?: unknown }).google;
     apiSpy.mockRestore();
     vi.restoreAllMocks();
   });

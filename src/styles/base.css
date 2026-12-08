@@ -537,12 +537,13 @@ a {
 .mobile-nav-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  padding-top: 2px;
+  gap: 10px;
+  padding-top: 4px;
 }
 
 .mobile-nav-btn {
-  height: 42px;
+  min-height: 44px;
+  padding: 0 12px;
   border-radius: 9999px;
   font-family: var(--font-sans);
   font-size: 13.5px;

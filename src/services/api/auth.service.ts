@@ -9,7 +9,15 @@ import type {
   VerificationStatus,
   VerifyEmailPayload,
 } from '../../types/marketplace.ts';
-import { apiRequest, getStoredAuthToken, getStoredAuthUser, setStoredAuthToken, setStoredAuthUser } from './client.ts';
+import {
+  apiRequest,
+  getStoredAuthToken,
+  getStoredAuthUser,
+  getStoredRefreshToken,
+  setStoredAuthToken,
+  setStoredAuthUser,
+  setStoredRefreshToken,
+} from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 
 type AuthListener = (user: AuthUser | null) => void;
@@ -73,8 +81,11 @@ export const authService = {
       method: 'POST',
       body: payload,
     });
-    if (session?.token) {
-      setStoredAuthToken(session.token);
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
     }
     if (session?.user) {
       setStoredAuthUser(session.user);
@@ -99,8 +110,11 @@ export const authService = {
       method: 'POST',
       body: { idToken },
     });
-    if (session?.token) {
-      setStoredAuthToken(session.token);
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
     }
     if (session?.user) {
       setStoredAuthUser(session.user);
@@ -137,8 +151,11 @@ export const authService = {
       method: 'POST',
       body: payload,
     });
-    if (session?.token) {
-      setStoredAuthToken(session.token);
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
     }
     if (session?.user) {
       setStoredAuthUser(session.user);
@@ -176,7 +193,12 @@ export const authService = {
       method: 'POST',
       body: payload,
     });
-    if (session?.token) setStoredAuthToken(session.token);
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
+    }
     if (session?.user) {
       setStoredAuthUser(session.user);
       notifyAuthListeners(session.user);
@@ -268,13 +290,47 @@ export const authService = {
     return apiRequest<VerificationStatus>(API_ENDPOINTS.auth.verificationStatus);
   },
 
+  async restoreSession(): Promise<AuthUser | null> {
+    if (!isApiConfigured()) {
+      return getStoredAuthUser();
+    }
+    const token = getStoredAuthToken();
+    const refreshToken = getStoredRefreshToken();
+    if (!token && !refreshToken) {
+      return null;
+    }
+    try {
+      const res = await apiRequest<{ user?: AuthUser; data?: { user?: AuthUser } }>(
+        API_ENDPOINTS.auth.session
+      );
+      const user = res?.user || res?.data?.user || getStoredAuthUser();
+      if (user) {
+        setStoredAuthUser(user);
+        notifyAuthListeners(user);
+        return user;
+      }
+      return null;
+    } catch {
+      setStoredAuthToken(null);
+      setStoredRefreshToken(null);
+      setStoredAuthUser(null);
+      notifyAuthListeners(null);
+      return null;
+    }
+  },
+
   async logout(): Promise<void> {
+    const refreshToken = getStoredRefreshToken();
     try {
       if (isApiConfigured()) {
-        await apiRequest<void>(API_ENDPOINTS.auth.logout, { method: 'POST' });
+        await apiRequest<void>(API_ENDPOINTS.auth.logout, {
+          method: 'POST',
+          ...(refreshToken ? { body: { refreshToken } } : {}),
+        });
       }
     } finally {
       setStoredAuthToken(null);
+      setStoredRefreshToken(null);
       setStoredAuthUser(null);
       notifyAuthListeners(null);
     }
