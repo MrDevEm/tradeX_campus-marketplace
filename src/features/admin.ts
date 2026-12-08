@@ -304,7 +304,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
   function updateSummaryCounts(): void {
     const pendingCount = verificationQueue.length;
-    const activeStudentCount = studentsList.length || 4;
+    const activeStudentCount = studentsList.length;
     const openReportCount = reportsList.filter((r) => r.status === 'OPEN').length;
     const listings = marketplaceCtrl ? marketplaceCtrl.getListings() : [];
     const productsCount = listings.length;
@@ -323,7 +323,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   // --- Pane 0: Overview & KPI Analytics ---
   function renderOverview(): void {
     const listings = marketplaceCtrl ? marketplaceCtrl.getListings() : [];
-    const usersCount = studentsList.length || 4;
+    const usersCount = studentsList.length;
     const productsCount = listings.length;
     const totalVolume = listings.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
     const pendingCount = verificationQueue.length;

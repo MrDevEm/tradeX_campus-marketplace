@@ -4,7 +4,7 @@ import { revokeAllUserRefreshTokens } from '../services/token.service.ts';
 import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
-import { broadcastToUser } from '../realtime/gateway.ts';
+import { broadcastMarketplaceEvent, broadcastToUser } from '../realtime/gateway.ts';
 
 export const adminController = {
   async getSummary(req: Request, res: Response, next: NextFunction) {
@@ -272,6 +272,7 @@ export const adminController = {
           where: { id: report.listingId },
           data: { status: 'REMOVED' },
         });
+        broadcastMarketplaceEvent('listing-deleted', { id: report.listingId });
       } else if (action === 'SUSPEND_USER' && report.reportedUserId) {
         await prisma.user.update({
           where: { id: report.reportedUserId },
@@ -533,6 +534,7 @@ export const adminController = {
         });
       }
 
+      broadcastMarketplaceEvent('banner-updated', updated);
       return sendSuccess(res, updated, 200, { message: 'Hero banner saved to database.' });
     } catch (err) {
       next(err);

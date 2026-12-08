@@ -10,9 +10,11 @@ vi.mock('../../src/config/env.ts', () => ({
 }));
 
 import { initMarketplace } from '../../src/features/marketplace.ts';
+import { initDashboard } from '../../src/features/dashboard.ts';
 import { initMessaging } from '../../src/features/messaging.ts';
 import * as envModule from '../../src/config/env.ts';
 import { authService } from '../../src/services/api/auth.service.ts';
+import { dashboardService } from '../../src/services/api/dashboard.service.ts';
 import { listingsService } from '../../src/services/api/listings.service.ts';
 import { messagingService } from '../../src/services/api/messaging.service.ts';
 import { chatService } from '../../src/services/api/chat.service.ts';
@@ -31,14 +33,47 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     Element.prototype.scrollIntoView = () => {};
   });
 
-  it('renders initial campus listings and filters by category and search query', () => {
-    const ctrl = initMarketplace();
+  it('renders campus listings and filters by category and search query', () => {
+    const ctrl = initMarketplace({ onOpenChatForListing: () => {} });
     const grid = document.getElementById('listings-grid');
     expect(grid).not.toBeNull();
-    expect(ctrl.getListings().length).toBeGreaterThan(0);
+    expect(ctrl.getListings().length).toBe(0);
+
+    ctrl.addListing({
+      id: 'real-1',
+      title: 'Calculus 9th Edition',
+      category: 'Books',
+      type: 'Buy / Sell',
+      typeClass: 'type-sell',
+      price: 400,
+      priceLabel: '400 ETB',
+      condition: 'Good',
+      spot: 'Main Library',
+      seller: 'Abebe T.',
+      dept: 'CS',
+      desc: 'Clean textbook',
+      img: '/images/listings/college-textbooks.jpg',
+      saved: false,
+    });
+    ctrl.addListing({
+      id: 'real-2',
+      title: 'MacBook Pro 14',
+      category: 'Electronics',
+      type: 'Buy / Sell',
+      typeClass: 'type-sell',
+      price: 45000,
+      priceLabel: '45,000 ETB',
+      condition: 'Like New',
+      spot: 'Engineering Quad',
+      seller: 'Sara K.',
+      dept: 'SE',
+      desc: 'M2 Pro laptop',
+      img: '/images/products/laptop.jpg',
+      saved: false,
+    });
 
     const cards = grid!.querySelectorAll('.listing-card');
-    expect(cards.length).toBe(ctrl.getListings().length);
+    expect(cards.length).toBe(2);
 
     // Filter by Books category pill
     const booksPill = document.querySelector('[data-category="Books"]') as HTMLElement | null;
@@ -46,8 +81,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     fireEvent.click(booksPill!);
 
     const filteredCards = grid!.querySelectorAll('.listing-card');
-    expect(filteredCards.length).toBeGreaterThan(0);
-    expect(filteredCards.length).toBeLessThan(cards.length);
+    expect(filteredCards.length).toBe(1);
 
     // Reset to All and search for MacBook Pro
     const allPill = document.querySelector('[data-category="all"]') as HTMLElement | null;
@@ -260,6 +294,94 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(sendBtn.disabled).toBe(false);
     expect(sendLabel.textContent).toBe('Send');
     expect(document.getElementById('chat-send-feedback')?.textContent).toBe('Message sent');
+
+    apiSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('allows owner to mark listing Sold/Swapped/Given Away, edit, and delete in dashboard while hiding unavailable items from marketplace', async () => {
+    const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
+    const ownerUser = {
+      id: 'owner-1',
+      fullName: 'Hanna T.',
+      email: 'hanna@gmail.com',
+      verified: true,
+      status: 'APPROVED' as const,
+      role: 'STUDENT' as const,
+    };
+    const ownedListing = {
+      id: 'own-lst-1',
+      title: 'Scientific Calculator',
+      category: 'Electronics',
+      type: 'Buy / Sell' as const,
+      typeClass: 'type-sell' as const,
+      price: 1200,
+      priceLabel: '1,200 ETB',
+      condition: 'Like New',
+      spot: 'Main Library',
+      seller: 'Hanna T.',
+      sellerId: 'owner-1',
+      dept: 'Engineering',
+      desc: 'Works great',
+      img: '/images/products/laptop.jpg',
+      saved: false,
+      status: 'ACTIVE' as const,
+    };
+
+    vi.spyOn(authService, 'getCurrentUser').mockReturnValue(ownerUser);
+    vi.spyOn(listingsService, 'fetchListings').mockResolvedValue([ownedListing]);
+    vi.spyOn(dashboardService, 'fetchSummary').mockResolvedValue({
+      activeListingsCount: 1,
+      savedItemsCount: 0,
+      unreadChatsCount: 0,
+      trustScore: '98%',
+    });
+    vi.spyOn(dashboardService, 'fetchMyListings').mockResolvedValue([ownedListing]);
+    const updateSpy = vi.spyOn(listingsService, 'updateListing').mockImplementation(async (_id, payload) => ({
+      ...ownedListing,
+      ...(payload.title ? { title: payload.title } : {}),
+      ...(payload.status ? { status: payload.status as 'SOLD' | 'SWAPPED' | 'GIVEN_AWAY' | 'ACTIVE', sold: payload.status !== 'ACTIVE' } : {}),
+    }));
+    const deleteSpy = vi.spyOn(listingsService, 'deleteListing').mockResolvedValue({ id: 'own-lst-1', status: 'REMOVED' });
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    const mktCtrl = initMarketplace({ onOpenChatForListing: () => {} });
+    mktCtrl.addListing(ownedListing);
+    expect(document.querySelectorAll('#listings-grid .listing-card').length).toBe(1);
+
+    initDashboard({
+      openCreateListingModal: mktCtrl.openCreateListingModal,
+      openEditListingModal: mktCtrl.openEditListingModal,
+      openInboxModal: () => {},
+      getListings: mktCtrl.getListings,
+      openItemDetails: mktCtrl.openItemDetails,
+      addListing: mktCtrl.addListing,
+      updateListing: mktCtrl.updateListing,
+      deleteListing: mktCtrl.deleteListing,
+      subscribeListings: mktCtrl.subscribe,
+    });
+
+    // Open dashboard so my listings load
+    fireEvent.click(document.getElementById('user-menu-profile')!);
+    await new Promise((r) => setTimeout(r, 25));
+
+    // Mark as SOLD -> persisted to backend and removed from active marketplace feed
+    const statusSelect = document.querySelector('.dash-status-select[data-id="own-lst-1"]') as HTMLSelectElement;
+    expect(statusSelect).not.toBeNull();
+    fireEvent.change(statusSelect, { target: { value: 'SOLD' } });
+    await new Promise((r) => setTimeout(r, 25));
+
+    expect(updateSpy).toHaveBeenCalledWith('own-lst-1', { status: 'SOLD' });
+    expect(document.querySelectorAll('#listings-grid .listing-card').length).toBe(0);
+
+    // Delete listing -> confirms and calls DELETE /api/listings/:id
+    const delBtn = document.querySelector('.dash-delete-btn[data-id="own-lst-1"]') as HTMLButtonElement;
+    expect(delBtn).not.toBeNull();
+    fireEvent.click(delBtn);
+    await new Promise((r) => setTimeout(r, 25));
+
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(deleteSpy).toHaveBeenCalledWith('own-lst-1');
 
     apiSpy.mockRestore();
     vi.restoreAllMocks();

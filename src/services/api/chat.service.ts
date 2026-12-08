@@ -1,6 +1,6 @@
 import { ENV, isApiConfigured } from '../../config/env.ts';
-import type { CampusMeetupSpot, ChatMessage, Conversation } from '../../types/marketplace.ts';
-import { apiRequest } from './client.ts';
+import type { CampusMeetupSpot, ChatMessage, Conversation, Listing } from '../../types/marketplace.ts';
+import { apiRequest, getStoredAuthToken } from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 import { authService } from './auth.service.ts';
 import { notificationService } from './notification.service.ts';
@@ -36,13 +36,24 @@ export const CAMPUS_MEETUP_SPOTS: CampusMeetupSpot[] = [
   },
 ];
 
+export type MarketplaceRealtimeEvent =
+  | { type: 'listing-created'; listing: Listing }
+  | { type: 'listing-updated'; listing: Listing }
+  | { type: 'listing-deleted'; id: string }
+  | {
+      type: 'banner-updated';
+      banner: { badgeTag?: string; badgeText?: string; headline1?: string; headline2?: string; subline?: string };
+    };
+
 type MessageListener = (message: ChatMessage, conversationId: string) => void;
 type TypingListener = (data: { conversationId: string; sender: string; isTyping: boolean }) => void;
 type ConnectionListener = (status: 'connected' | 'connecting' | 'disconnected') => void;
+type MarketplaceEventListener = (event: MarketplaceRealtimeEvent) => void;
 
 const messageListeners = new Set<MessageListener>();
 const typingListeners = new Set<TypingListener>();
 const connectionListeners = new Set<ConnectionListener>();
+const marketplaceEventListeners = new Set<MarketplaceEventListener>();
 
 let connectionStatus: 'connected' | 'connecting' | 'disconnected' = 'connected';
 let socket: WebSocket | null = null;
@@ -77,12 +88,19 @@ export const chatService = {
 
   connectWebSocket(token?: string): void {
     if (typeof WebSocket === 'undefined') return;
-    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      if (token) {
+        socket.send(JSON.stringify({ type: 'auth', token }));
+      }
+      return;
+    }
+    if (socket && socket.readyState === WebSocket.CONNECTING) {
       return;
     }
 
     notifyConnectionChange('connecting');
-    const wsUrl = getWsUrl() + (token ? `?token=${encodeURIComponent(token)}` : '');
+    const resolvedToken = token || getStoredAuthToken() || undefined;
+    const wsUrl = getWsUrl() + (resolvedToken ? `?token=${encodeURIComponent(resolvedToken)}` : '');
 
     try {
       socket = new WebSocket(wsUrl);
@@ -136,6 +154,14 @@ export const chatService = {
                 rejectionReason: data.rejectionReason ?? null,
               });
             }
+          } else if (eventName === 'listing-created' && data) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'listing-created', listing: data as Listing }));
+          } else if (eventName === 'listing-updated' && data) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'listing-updated', listing: data as Listing }));
+          } else if (eventName === 'listing-deleted' && data?.id) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'listing-deleted', id: String(data.id) }));
+          } else if (eventName === 'banner-updated' && data) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'banner-updated', banner: data }));
           }
         } catch (e) {
           console.warn('[ChatService] Failed to parse WebSocket message:', e);
@@ -187,6 +213,11 @@ export const chatService = {
     connectionListeners.add(listener);
     listener(connectionStatus);
     return () => connectionListeners.delete(listener);
+  },
+
+  onMarketplaceEvent(listener: MarketplaceEventListener): () => void {
+    marketplaceEventListeners.add(listener);
+    return () => marketplaceEventListeners.delete(listener);
   },
 
   async sendMessage(
@@ -242,68 +273,6 @@ export const chatService = {
     // Broadcast outgoing message to active UI
     messageListeners.forEach((l) => l(sentMessage, conversationId));
 
-    // Simulate realistic peer reaction if in offline demo mode
-    if (!isApiConfigured()) {
-      this.scheduleSimulatedPeerResponse(conversationId, payload);
-    }
-
     return sentMessage;
-  },
-
-  scheduleSimulatedPeerResponse(
-    conversationId: string,
-    outgoing: { text: string; meetupDetails?: CampusMeetupSpot }
-  ): void {
-    const sellerName = 'Dawit M.';
-
-    // Show typing indicator after 700ms
-    window.setTimeout(() => {
-      typingListeners.forEach((l) =>
-        l({
-          conversationId,
-          sender: sellerName,
-          isTyping: true,
-        })
-      );
-    }, 700);
-
-    // Deliver response after 2200ms
-    window.setTimeout(async () => {
-      typingListeners.forEach((l) =>
-        l({
-          conversationId,
-          sender: sellerName,
-          isTyping: false,
-        })
-      );
-
-      let replyText = 'Sounds good to me! Let me know when you arrive.';
-      if (outgoing.meetupDetails) {
-        replyText = `Perfect! Meeting at ${outgoing.meetupDetails.name} is super convenient for me. I will see you there!`;
-      } else if (outgoing.text.toLowerCase().includes('available')) {
-        replyText = 'Yes, it is still available! Are you free to meet on campus today?';
-      } else if (outgoing.text.toLowerCase().includes('price') || outgoing.text.toLowerCase().includes('discount')) {
-        replyText = 'The price is slightly negotiable for students. Let us meet in person to inspect it!';
-      }
-
-      const incomingMessage: ChatMessage = {
-        id: 'msg-reply-' + Date.now(),
-        in: true, // Incoming from seller
-        time: getFormattedTime(),
-        text: replyText,
-      };
-
-      messageListeners.forEach((l) => l(incomingMessage, conversationId));
-
-      // Trigger an in-app notification
-      await notificationService.pushNotification({
-        type: 'CHAT',
-        title: `Message from ${sellerName}`,
-        message: replyText,
-        data: {
-          conversationId,
-        },
-      });
-    }, 2400);
   },
 };

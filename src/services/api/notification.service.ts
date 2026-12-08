@@ -1,59 +1,11 @@
 import { isApiConfigured } from '../../config/env.ts';
 import type { CampusNotification, NotificationType } from '../../types/marketplace.ts';
-import { apiRequest } from './client.ts';
+import { apiRequest, getStoredAuthToken } from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 
 const NOTIFICATIONS_STORAGE_KEY = 'tradex_campus_notifications';
 
-const INITIAL_NOTIFICATIONS: CampusNotification[] = [
-  {
-    id: 'notif-1',
-    userId: 'u-demo-1',
-    type: 'CHAT',
-    title: 'New Message from Dawit M.',
-    message: 'Can we meet at the Main Library Plaza around 3:30 PM?',
-    timestamp: '5m ago',
-    read: false,
-    data: {
-      conversationId: 'conv-1',
-      listingId: 'item-1',
-    },
-  },
-  {
-    id: 'notif-2',
-    userId: 'u-demo-1',
-    type: 'VERIFICATION',
-    title: 'Student ID Verification Approved',
-    message: 'Your official AAU student credentials have been confirmed. 0% seller fee tier unlocked!',
-    timestamp: '1h ago',
-    read: false,
-    data: {
-      verificationStatus: 'APPROVED',
-    },
-  },
-  {
-    id: 'notif-3',
-    userId: 'u-demo-1',
-    type: 'LISTING_OFFER',
-    title: 'Offer Received for TI-84 Plus',
-    message: 'Kalkidan A. offered 4,000 ETB for your calculator.',
-    timestamp: '3h ago',
-    read: true,
-    data: {
-      listingId: 'item-3',
-      conversationId: 'conv-2',
-    },
-  },
-  {
-    id: 'notif-4',
-    userId: 'u-demo-1',
-    type: 'CAMPUS_ALERT',
-    title: 'Campus Safety Notice',
-    message: 'Always complete peer marketplace transactions during daylight hours at designated campus security zones.',
-    timestamp: '1d ago',
-    read: true,
-  },
-];
+const INITIAL_NOTIFICATIONS: CampusNotification[] = [];
 
 type NotificationListener = (notifications: CampusNotification[]) => void;
 const listeners = new Set<NotificationListener>();
@@ -103,17 +55,40 @@ export const notificationService = {
     return () => listeners.delete(listener);
   },
 
+  clearNotifications(): void {
+    activeNotifications = [];
+    saveStoredNotifications(activeNotifications);
+    notifyListeners();
+  },
+
   async fetchNotifications(): Promise<CampusNotification[]> {
     if (!isApiConfigured()) {
       return [...activeNotifications];
     }
+    if (!getStoredAuthToken()) {
+      activeNotifications = [];
+      saveStoredNotifications(activeNotifications);
+      notifyListeners();
+      return [];
+    }
     try {
       const res = await apiRequest<unknown>(API_ENDPOINTS.notifications.list);
-      const serverNotifs: CampusNotification[] = Array.isArray(res)
-        ? (res as CampusNotification[])
+      const rawList = Array.isArray(res)
+        ? res
         : res && typeof res === 'object' && 'notifications' in res && Array.isArray((res as { notifications: unknown }).notifications)
-          ? ((res as { notifications: CampusNotification[] }).notifications)
+          ? (res as { notifications: unknown[] }).notifications
           : [];
+      const serverNotifs: CampusNotification[] = rawList.map((raw) => {
+        const item = raw as CampusNotification & { createdAt?: string };
+        return {
+          ...item,
+          timestamp:
+            item.timestamp ||
+            (item.createdAt
+              ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : 'Just now'),
+        };
+      });
       activeNotifications = serverNotifs;
       saveStoredNotifications(activeNotifications);
       notifyListeners();

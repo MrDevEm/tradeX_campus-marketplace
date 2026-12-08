@@ -32,9 +32,14 @@ function bootstrapTradeX(): void {
 
   initDashboard({
     openCreateListingModal: marketplaceCtrl.openCreateListingModal,
+    openEditListingModal: marketplaceCtrl.openEditListingModal,
     openInboxModal: messagingCtrl.openInboxModal,
     getListings: marketplaceCtrl.getListings,
     openItemDetails: marketplaceCtrl.openItemDetails,
+    addListing: marketplaceCtrl.addListing,
+    updateListing: marketplaceCtrl.updateListing,
+    deleteListing: marketplaceCtrl.deleteListing,
+    subscribeListings: marketplaceCtrl.subscribe,
   });
 
   const modalDetails = document.getElementById('modal-details');

@@ -1,13 +1,18 @@
 import { isApiConfigured } from '../config/env';
-import { authService, dashboardService } from '../services/api';
-import type { AuthUser, Listing } from '../types/marketplace';
+import { authService, dashboardService, listingsService } from '../services/api';
+import type { AuthUser, Listing, ListingAvailabilityStatus } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 
 interface DashboardOptions {
   openCreateListingModal: () => void;
+  openEditListingModal?: (listing: Listing) => void;
   openInboxModal: () => void;
   getListings?: () => Listing[];
   openItemDetails?: (id: string) => void;
+  addListing?: (listing: Listing) => void;
+  updateListing?: (id: string, updates: Partial<Listing>) => void;
+  deleteListing?: (id: string) => void;
+  subscribeListings?: (fn: () => void) => () => void;
 }
 
 export function initDashboard(options: DashboardOptions): void {
@@ -50,6 +55,66 @@ export function initDashboard(options: DashboardOptions): void {
     });
   }
 
+  function showDashboardToast(message: string, variant: 'success' | 'error'): void {
+    const existing = document.getElementById('tradex-dash-toast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'tradex-dash-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.textContent = message;
+    toast.style.cssText = [
+      'position:fixed',
+      'top:20px',
+      'right:20px',
+      'z-index:10050',
+      'max-width:360px',
+      'padding:11px 16px',
+      'border-radius:10px',
+      'font-size:13.5px',
+      'font-weight:600',
+      'box-shadow:0 10px 26px rgba(0,0,0,0.2)',
+      variant === 'success'
+        ? 'background:#047857;color:#FFFFFF;border:1px solid #10B981;'
+        : 'background:#9F1239;color:#FFFFFF;border:1px solid #FB7185;',
+    ].join(';');
+    document.body.appendChild(toast);
+    window.setTimeout(() => toast.remove(), 3500);
+  }
+
+  function getStatusMeta(item: Listing): { code: ListingAvailabilityStatus; label: string; style: string } {
+    const code: ListingAvailabilityStatus =
+      item.status || (item.sold ? 'SOLD' : 'ACTIVE');
+    switch (code) {
+      case 'SOLD':
+        return { code, label: 'Sold', style: 'background: #fee2e2; color: #b91c1c;' };
+      case 'SWAPPED':
+        return { code, label: 'Swapped', style: 'background: #fef3c7; color: #b45309;' };
+      case 'GIVEN_AWAY':
+        return { code, label: 'Given Away', style: 'background: #e0f2fe; color: #0369a1;' };
+      default:
+        return {
+          code: 'ACTIVE',
+          label: item.type === 'Swap' ? 'Swap Available' : item.type === 'Giveaway' ? 'Free Available' : 'Available',
+          style: 'background: #d1fae5; color: #065f46;',
+        };
+    }
+  }
+
+  function syncListingAvailabilityWithMarketplace(updatedItem: Listing): void {
+    const isAvailable = !updatedItem.sold && (!updatedItem.status || updatedItem.status === 'ACTIVE');
+    if (!isAvailable) {
+      options.deleteListing?.(updatedItem.id);
+    } else {
+      const existsInFeed = (options.getListings?.() ?? []).some((l) => l.id === updatedItem.id);
+      if (existsInFeed) {
+        options.updateListing?.(updatedItem.id, { ...updatedItem, sold: false, status: 'ACTIVE' });
+      } else {
+        options.addListing?.({ ...updatedItem, sold: false, status: 'ACTIVE' });
+      }
+    }
+  }
+
   function renderMyListingsTable(listings: Listing[]): void {
     myListingsCache = listings;
     if (!dashListingsTbody) return;
@@ -71,37 +136,120 @@ export function initDashboard(options: DashboardOptions): void {
 
     dashListingsTbody.innerHTML = listings
       .map((item) => {
-        const statusLabel = item.sold ? 'Sold' : item.type === 'Swap' ? 'Swap' : 'Available';
-        const statusStyle = item.sold
-          ? 'background: #fee2e2; color: #b91c1c;'
-          : item.type === 'Swap'
-            ? 'background: #fef3c7; color: #b45309;'
-            : 'background: #efede6; color: var(--emerald-700);';
+        const meta = getStatusMeta(item);
         return `
-          <tr style="border-bottom: 1px solid var(--brand-border);">
+          <tr data-listing-id="${escapeHtml(item.id)}" style="border-bottom: 1px solid var(--brand-border);">
             <td style="padding: 16px 20px; font-weight: 500; color: var(--brand-ink);">${escapeHtml(item.title)}</td>
             <td style="padding: 16px 20px; color: var(--brand-muted);">${escapeHtml(item.category)}</td>
             <td style="padding: 16px 20px; font-weight: 600; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brand-ink);">${escapeHtml(item.priceLabel)}</td>
-            <td style="padding: 16px 20px;"><span class="dash-status-pill" style="${statusStyle} padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500;">${statusLabel}</span></td>
-            <td style="padding: 16px 20px;"><button type="button" class="dash-edit-btn" data-id="${escapeHtml(item.id)}" style="border: none; background: none; color: var(--emerald-700); font-weight: 500; cursor: pointer;">Edit</button></td>
+            <td style="padding: 16px 20px;"><span class="dash-status-pill" style="${meta.style} padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;">${meta.label}</span></td>
+            <td style="padding: 16px 20px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <select class="dash-status-select" data-id="${escapeHtml(item.id)}" aria-label="Availability status for ${escapeHtml(item.title)}" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; font-size: 12.5px; color: var(--brand-ink); cursor: pointer;">
+                  <option value="ACTIVE" ${meta.code === 'ACTIVE' ? 'selected' : ''}>Available</option>
+                  <option value="SOLD" ${meta.code === 'SOLD' ? 'selected' : ''}>Sold</option>
+                  <option value="SWAPPED" ${meta.code === 'SWAPPED' ? 'selected' : ''}>Swapped</option>
+                  <option value="GIVEN_AWAY" ${meta.code === 'GIVEN_AWAY' ? 'selected' : ''}>Given Away</option>
+                </select>
+                <button type="button" class="dash-edit-btn" data-id="${escapeHtml(item.id)}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; color: var(--emerald-700); font-size: 12.5px; font-weight: 600; cursor: pointer;">Edit</button>
+                <button type="button" class="dash-delete-btn" data-id="${escapeHtml(item.id)}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #fecaca; background: #fff; color: #b91c1c; font-size: 12.5px; font-weight: 600; cursor: pointer;">Delete</button>
+              </div>
+            </td>
           </tr>
         `;
       })
       .join('');
 
+    dashListingsTbody.querySelectorAll<HTMLSelectElement>('.dash-status-select').forEach((select) => {
+      select.addEventListener('change', async () => {
+        const id = select.getAttribute('data-id');
+        const nextStatus = select.value as ListingAvailabilityStatus;
+        const item = myListingsCache.find((l) => l.id === id);
+        if (!id || !item) return;
+
+        const prevStatus = item.status || (item.sold ? 'SOLD' : 'ACTIVE');
+        select.disabled = true;
+        try {
+          let updatedItem: Listing = {
+            ...item,
+            status: nextStatus,
+            sold: nextStatus !== 'ACTIVE',
+          };
+          if (isApiConfigured()) {
+            const res = await listingsService.updateListing(id, { status: nextStatus });
+            if (res) updatedItem = res;
+          }
+          myListingsCache = myListingsCache.map((l) => (l.id === id ? updatedItem : l));
+          syncListingAvailabilityWithMarketplace(updatedItem);
+          renderMyListingsTable(myListingsCache);
+          const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
+          const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
+          updateCounts(activeCount, savedCount, 0, authService.getCurrentUser()?.status === 'APPROVED' ? '98%' : 'Pending');
+          const statusLabel = getStatusMeta(updatedItem).label;
+          showDashboardToast(`"${updatedItem.title}" marked as ${statusLabel}.`, 'success');
+        } catch (err) {
+          select.value = prevStatus;
+          showDashboardToast(
+            err instanceof Error ? err.message : 'Could not update listing status.',
+            'error'
+          );
+        } finally {
+          select.disabled = false;
+        }
+      });
+    });
+
     dashListingsTbody.querySelectorAll<HTMLButtonElement>('.dash-edit-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
         const item = myListingsCache.find((l) => l.id === id);
-        if (item) {
+        if (!item) return;
+        if (options.openEditListingModal) {
+          options.openEditListingModal(item);
+        } else {
           const titleInput = document.getElementById('create-title') as HTMLInputElement | null;
           const categorySelect = document.getElementById('create-category') as HTMLSelectElement | null;
           const priceInput = document.getElementById('create-price') as HTMLInputElement | null;
           if (titleInput) titleInput.value = item.title;
           if (categorySelect) categorySelect.value = item.category;
           if (priceInput) priceInput.value = String(item.price ?? 0);
+          options.openCreateListingModal();
         }
-        options.openCreateListingModal();
+      });
+    });
+
+    dashListingsTbody.querySelectorAll<HTMLButtonElement>('.dash-delete-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const item = myListingsCache.find((l) => l.id === id);
+        if (!id || !item) return;
+
+        if (!confirm(`Delete "${item.title}" permanently? Students will no longer see it.`)) {
+          return;
+        }
+
+        const originalText = btn.textContent || 'Delete';
+        btn.disabled = true;
+        btn.textContent = 'Deleting…';
+        try {
+          if (isApiConfigured()) {
+            await listingsService.deleteListing(id);
+          }
+          myListingsCache = myListingsCache.filter((l) => l.id !== id);
+          options.deleteListing?.(id);
+          renderMyListingsTable(myListingsCache);
+          const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
+          const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
+          updateCounts(activeCount, savedCount, 0, authService.getCurrentUser()?.status === 'APPROVED' ? '98%' : 'Pending');
+          showDashboardToast(`"${item.title}" deleted from marketplace.`, 'success');
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+          showDashboardToast(
+            err instanceof Error ? err.message : 'Failed to delete listing.',
+            'error'
+          );
+        }
       });
     });
   }
@@ -176,6 +324,14 @@ export function initDashboard(options: DashboardOptions): void {
 
   authService.subscribe(renderProfileUser);
   renderProfileUser(authService.getCurrentUser());
+
+  options.subscribeListings?.(() => {
+    if (dashContainer?.classList.contains('is-active') && isApiConfigured()) {
+      void dashboardService.fetchMyListings().then((apiListings) => {
+        if (apiListings) renderMyListingsTable(apiListings);
+      }).catch(() => {});
+    }
+  });
 
   function setActiveTab(tab: 'profile' | 'listings' | 'saved'): void {
     const sidebarMap = {

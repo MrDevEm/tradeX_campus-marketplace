@@ -580,4 +580,61 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     const rows = await prisma.chatMessage.findMany({ where: { idempotencyKey: msgKey } });
     expect(rows.length).toBe(1);
   });
+
+  it('allows owner to edit listing and mark it SOLD, SWAPPED, or GIVEN_AWAY, hiding unavailable items from public feed', async () => {
+    const createRes = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({
+        title: 'Availability Cycle Textbook',
+        category: 'Books',
+        type: 'SELL',
+        price: 300,
+        condition: 'GOOD',
+        desc: 'Initial description',
+      });
+    expect(createRes.status).toBe(201);
+    const listingId = createRes.body.data.id;
+
+    // 1. Edit title & mark SWAPPED -> hidden from public GET /api/listings, still visible in GET /api/dashboard/listings
+    const swapRes = await request(app)
+      .patch(`/api/listings/${listingId}`)
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({ title: 'Availability Cycle Textbook (Edited)', status: 'SWAPPED' });
+    expect(swapRes.status).toBe(200);
+    expect(swapRes.body.data.status).toBe('SWAPPED');
+    expect(swapRes.body.data.sold).toBe(true);
+
+    const publicAfterSwap = await request(app).get('/api/listings');
+    expect(publicAfterSwap.status).toBe(200);
+    expect((publicAfterSwap.body.data as Array<{ id: string }>).some((l) => l.id === listingId)).toBe(false);
+
+    const dashRes = await request(app)
+      .get('/api/dashboard/listings')
+      .set('Authorization', `Bearer ${approvedToken}`);
+    expect(dashRes.status).toBe(200);
+    const ownerItem = (dashRes.body.data as Array<{ id: string; status: string }>).find((l) => l.id === listingId);
+    expect(ownerItem?.status).toBe('SWAPPED');
+
+    // 2. Mark GIVEN_AWAY
+    const givenRes = await request(app)
+      .patch(`/api/listings/${listingId}`)
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({ status: 'GIVEN_AWAY' });
+    expect(givenRes.status).toBe(200);
+    expect(givenRes.body.data.status).toBe('GIVEN_AWAY');
+    expect(givenRes.body.data.sold).toBe(true);
+
+    // 3. Reactivate to ACTIVE -> appears in public GET /api/listings again
+    const activeRes = await request(app)
+      .patch(`/api/listings/${listingId}`)
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({ status: 'ACTIVE' });
+    expect(activeRes.status).toBe(200);
+    expect(activeRes.body.data.status).toBe('ACTIVE');
+    expect(activeRes.body.data.sold).toBe(false);
+
+    const publicAfterActive = await request(app).get('/api/listings');
+    expect((publicAfterActive.body.data as Array<{ id: string }>).some((l) => l.id === listingId)).toBe(true);
+  });
 });

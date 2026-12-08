@@ -38,6 +38,7 @@ export function initWebSocketServer(server: http.Server): WebSocketServer {
     extWs.isAlive = true;
 
     socketChannels.set(ws, new Set());
+    subscribeChannel(ws, 'marketplace');
 
     ws.on('pong', () => {
       extWs.isAlive = true;
@@ -315,6 +316,16 @@ export function broadcastToConversation(conversationId: string, event: string, d
  */
 export function broadcastToUser(userId: string, event: string, data: unknown): void {
   broadcastToChannel(`private-user-${userId}`, event, data);
+}
+
+/**
+ * Broadcast public marketplace events (listings & banner updates) to all connected clients
+ */
+export function broadcastMarketplaceEvent(
+  event: 'listing-created' | 'listing-updated' | 'listing-deleted' | 'banner-updated',
+  data: unknown
+): void {
+  broadcastToChannel('marketplace', event, data);
 }
 
 /**

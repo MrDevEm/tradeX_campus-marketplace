@@ -44,6 +44,8 @@ enum ListingStatus {
   ACTIVE
   PENDING_SWAP
   SOLD
+  SWAPPED
+  GIVEN_AWAY
   REMOVED
 }
 
