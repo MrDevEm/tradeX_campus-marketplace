@@ -28,6 +28,8 @@ export interface CategoryItem {
   icon: string;
 }
 
+export type ListingAvailabilityStatus = 'ACTIVE' | 'PENDING_SWAP' | 'SOLD' | 'SWAPPED' | 'GIVEN_AWAY' | 'REMOVED';
+
 export interface Listing {
   id: string;
   title: string;
@@ -45,6 +47,7 @@ export interface Listing {
   img: string;
   saved: boolean;
   sold?: boolean;
+  status?: ListingAvailabilityStatus;
 }
 
 export interface CreateListingPayload {

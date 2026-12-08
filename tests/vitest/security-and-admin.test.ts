@@ -469,4 +469,56 @@ describe('Security Probes, WebSocket AuthZ, Admin Mutations & Production Middlew
       server.close();
     }
   });
+
+  it('Real-time Marketplace Sync: connected clients receive listing-created, listing-updated, and listing-deleted over WebSocket', async () => {
+    const server = http.createServer(app);
+    initWebSocketServer(server);
+    await new Promise<void>((res) => server.listen(0, '127.0.0.1', res));
+    const port = (server.address() as { port: number }).port;
+    try {
+      const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+      const events: Array<{ event: string; data: Record<string, unknown> }> = [];
+      await new Promise<void>((resolve) => {
+        ws.on('open', resolve);
+        ws.on('message', (raw) => events.push(JSON.parse(raw.toString())));
+      });
+
+      // Publish listing -> triggers listing-created
+      const createRes = await request(app)
+        .post('/api/listings')
+        .set('Authorization', `Bearer ${studentAToken}`)
+        .send({
+          title: 'Realtime Sync Microscope',
+          category: 'Electronics',
+          type: 'SELL',
+          price: 900,
+          condition: 'GOOD',
+          desc: 'Live WS check',
+        });
+      expect(createRes.status).toBe(201);
+      const createdId = createRes.body.data.id;
+
+      // Update listing -> triggers listing-updated
+      const updateRes = await request(app)
+        .patch(`/api/listings/${createdId}`)
+        .set('Authorization', `Bearer ${studentAToken}`)
+        .send({ status: 'SOLD' });
+      expect(updateRes.status).toBe(200);
+
+      // Delete listing -> triggers listing-deleted
+      const delRes = await request(app)
+        .delete(`/api/listings/${createdId}`)
+        .set('Authorization', `Bearer ${studentAToken}`);
+      expect(delRes.status).toBe(200);
+
+      await new Promise((r) => setTimeout(r, 150));
+      ws.close();
+
+      expect(events.some((e) => e.event === 'listing-created' && e.data?.id === createdId)).toBe(true);
+      expect(events.some((e) => e.event === 'listing-updated' && e.data?.id === createdId && e.data?.status === 'SOLD')).toBe(true);
+      expect(events.some((e) => e.event === 'listing-deleted' && e.data?.id === createdId)).toBe(true);
+    } finally {
+      server.close();
+    }
+  });
 });

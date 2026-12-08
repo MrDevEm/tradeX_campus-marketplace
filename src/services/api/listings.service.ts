@@ -30,7 +30,19 @@ export const listingsService = {
 
   async updateListing(
     listingId: string,
-    payload: { title?: string; price?: number; status?: string; sold?: boolean }
+    payload: {
+      title?: string;
+      category?: string;
+      type?: string;
+      price?: number;
+      condition?: string;
+      desc?: string;
+      spot?: string;
+      img?: string;
+      imageDataUrl?: string;
+      status?: string;
+      sold?: boolean;
+    }
   ): Promise<Listing | null> {
     if (!isApiConfigured()) return null;
     return apiRequest<Listing>(API_ENDPOINTS.listings.detail(listingId), {

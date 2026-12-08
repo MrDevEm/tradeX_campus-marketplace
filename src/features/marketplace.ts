@@ -1,12 +1,14 @@
 import { isApiConfigured } from '../config/env';
-import { CATEGORIES_DATA, INITIAL_MARKETPLACE_LISTINGS } from '../data/marketplaceSeed';
-import { adminService, listingsService } from '../services/api';
+import { CATEGORIES_DATA } from '../data/marketplaceSeed';
+import { adminService, authService, chatService, listingsService } from '../services/api';
+import { getStoredAuthToken } from '../services/api/client';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 
 export interface MarketplaceController {
   openItemDetails: (id: string) => void;
   openCreateListingModal: () => void;
+  openEditListingModal: (listing: Listing) => void;
   getListings: () => Listing[];
   getSelectedListing: () => Listing | undefined;
   addListing: (listing: Listing) => void;
@@ -20,10 +22,8 @@ interface MarketplaceOptions {
 }
 
 export function initMarketplace(options: MarketplaceOptions): MarketplaceController {
-  let marketplaceListings: Listing[] = isApiConfigured()
-    ? []
-    : INITIAL_MARKETPLACE_LISTINGS.map((item) => ({ ...item }));
-  let selectedListingForChat: Listing | undefined = marketplaceListings[0];
+  let marketplaceListings: Listing[] = [];
+  let selectedListingForChat: Listing | undefined;
 
   const catContainer = document.getElementById('categories-grid-container');
   const listingsGrid = document.getElementById('listings-grid');
@@ -187,6 +187,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (!listingsGrid) return;
 
     const filtered = marketplaceListings.filter((item) => {
+      if (item.sold || (item.status && item.status !== 'ACTIVE')) return false;
       if (currentCategory !== 'all') {
         if (currentCategory === 'Books' && item.category !== 'Books') return false;
         if (currentCategory === 'Electronics' && item.category !== 'Electronics') return false;
@@ -402,6 +403,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
 
   let isPublishingListing = false;
   let pendingPublishKey: string | null = null;
+  let editingListingId: string | null = null;
 
   function generateIdempotencyKey(): string {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -473,7 +475,46 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   }
 
   function openCreateListingModal(): void {
+    editingListingId = null;
     pendingPublishKey = generateIdempotencyKey();
+    const modalTitle = modalCreate?.querySelector('.modal-title');
+    if (modalTitle) modalTitle.textContent = 'Post a Listing';
+    const submitBtn = formCreate?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = 'Publish Listing';
+    formCreate?.reset();
+    clearCreateImageSelection();
+    setCreateFormFeedback('', null);
+    modalCreate?.classList.add('is-open');
+  }
+
+  function openEditListingModal(listing: Listing): void {
+    editingListingId = listing.id;
+    pendingPublishKey = null;
+    const modalTitle = modalCreate?.querySelector('.modal-title');
+    if (modalTitle) modalTitle.textContent = 'Edit Listing';
+    const submitBtn = formCreate?.querySelector<HTMLButtonElement>('button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = 'Save Changes';
+
+    const titleEl = document.getElementById('create-title') as HTMLInputElement | null;
+    const categoryEl = document.getElementById('create-category') as HTMLSelectElement | null;
+    const typeEl = document.getElementById('create-type') as HTMLSelectElement | null;
+    const priceEl = document.getElementById('create-price') as HTMLInputElement | null;
+    const conditionEl = document.getElementById('create-condition') as HTMLSelectElement | null;
+    const descEl = document.getElementById('create-desc') as HTMLTextAreaElement | null;
+
+    if (titleEl) titleEl.value = listing.title;
+    if (categoryEl) categoryEl.value = listing.category;
+    if (typeEl) typeEl.value = listing.type;
+    if (priceEl) priceEl.value = String(listing.price ?? 0);
+    if (conditionEl) conditionEl.value = listing.condition;
+    if (descEl) descEl.value = listing.desc || '';
+
+    clearCreateImageSelection();
+    if (listing.img && createImagePreviewImg && createImagePreviewWrap) {
+      createImagePreviewImg.src = listing.img;
+      createImagePreviewWrap.classList.add('has-image');
+    }
+
     setCreateFormFeedback('', null);
     modalCreate?.classList.add('is-open');
   }
@@ -551,56 +592,106 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       saved: false,
     };
 
-    const originalSubmitText = submitBtn?.textContent || 'Publish Listing';
+    const isEditing = Boolean(editingListingId);
+    const originalSubmitText = submitBtn?.textContent || (isEditing ? 'Save Changes' : 'Publish Listing');
     isPublishingListing = true;
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Publishing…';
+      submitBtn.textContent = isEditing ? 'Saving…' : 'Publishing…';
     }
     setCreateFormFeedback('', null);
 
     try {
-      if (isApiConfigured()) {
-        const created = await listingsService.createListing({
+      if (isEditing && editingListingId) {
+        let updatedListing: Listing = {
+          ...(marketplaceListings.find((l) => l.id === editingListingId) ?? newListing),
+          id: editingListingId,
           title,
           category,
           type,
+          typeClass,
           price,
+          priceLabel,
           condition,
           desc,
-          imageDataUrl: uploadedCreateImageDataUrl || undefined,
-          idempotencyKey: pendingPublishKey,
-        });
-        if (!created) {
-          throw new Error('Could not confirm listing publication with the server.');
+          ...(uploadedCreateImageDataUrl ? { img: uploadedCreateImageDataUrl } : {}),
+        };
+
+        if (isApiConfigured()) {
+          const updated = await listingsService.updateListing(editingListingId, {
+            title,
+            category,
+            type,
+            price,
+            condition,
+            desc,
+            ...(uploadedCreateImageDataUrl ? { imageDataUrl: uploadedCreateImageDataUrl } : {}),
+          });
+          if (!updated) {
+            throw new Error('Could not confirm listing update with the server.');
+          }
+          updatedListing = updated;
         }
-        newListing = created;
+
+        const existsInFeed = marketplaceListings.some((item) => item.id === updatedListing.id);
+        if (existsInFeed) {
+          marketplaceListings = marketplaceListings.map((item) =>
+            item.id === updatedListing.id ? updatedListing : item
+          );
+        } else if (!updatedListing.sold && (!updatedListing.status || updatedListing.status === 'ACTIVE')) {
+          marketplaceListings.unshift(updatedListing);
+        }
+        renderListings();
+        notifyListeners();
+
+        editingListingId = null;
+        formCreate.reset();
+        clearCreateImageSelection();
+        modalCreate?.classList.remove('is-open');
+        showPublishToast(`"${updatedListing.title}" updated!`, 'success');
+      } else {
+        if (isApiConfigured()) {
+          const created = await listingsService.createListing({
+            title,
+            category,
+            type,
+            price,
+            condition,
+            desc,
+            imageDataUrl: uploadedCreateImageDataUrl || undefined,
+            idempotencyKey: pendingPublishKey,
+          });
+          if (!created) {
+            throw new Error('Could not confirm listing publication with the server.');
+          }
+          newListing = created;
+        }
+
+        marketplaceListings = [
+          newListing,
+          ...marketplaceListings.filter((item) => item.id !== newListing.id),
+        ];
+        renderListings();
+        notifyListeners();
+
+        formCreate.reset();
+        clearCreateImageSelection();
+        pendingPublishKey = null;
+        modalCreate?.classList.remove('is-open');
+
+        showPublishToast(`"${newListing.title}" published to the marketplace!`, 'success');
+
+        if (window.location.hash !== '#marketplace') {
+          window.location.hash = '#marketplace';
+        }
+        const mktSec = document.getElementById('marketplace');
+        mktSec?.scrollIntoView({ behavior: 'smooth' });
       }
-
-      marketplaceListings = [
-        newListing,
-        ...marketplaceListings.filter((item) => item.id !== newListing.id),
-      ];
-      renderListings();
-      notifyListeners();
-
-      formCreate.reset();
-      clearCreateImageSelection();
-      pendingPublishKey = null;
-      modalCreate?.classList.remove('is-open');
-
-      showPublishToast(`"${newListing.title}" published to the marketplace!`, 'success');
-
-      if (window.location.hash !== '#marketplace') {
-        window.location.hash = '#marketplace';
-      }
-      const mktSec = document.getElementById('marketplace');
-      mktSec?.scrollIntoView({ behavior: 'smooth' });
     } catch (err) {
       const message =
         err instanceof Error
           ? err.message
-          : 'Failed to publish product. Please check your sign-in status and try again.';
+          : 'Failed to save listing. Please check your sign-in status and try again.';
       setCreateFormFeedback(message, 'error');
       showPublishToast(message, 'error');
     } finally {
@@ -663,24 +754,86 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         // Keep default HTML banner if backend is unreachable.
       });
 
-    void listingsService
-      .fetchListings()
-      .then((remoteListings) => {
-        if (remoteListings) {
-          marketplaceListings = remoteListings;
-          selectedListingForChat = marketplaceListings[0];
+    const syncListingsFromServer = () => {
+      void listingsService
+        .fetchListings()
+        .then((remoteListings) => {
+          if (remoteListings) {
+            marketplaceListings = remoteListings;
+            selectedListingForChat = marketplaceListings[0];
+            renderListings();
+            notifyListeners();
+          }
+        })
+        .catch(() => {
+          // Keep current state if backend is temporarily unreachable.
+        });
+    };
+
+    syncListingsFromServer();
+
+    // Real-time WebSocket synchronization for all users (guests & signed-in students)
+    chatService.connectWebSocket(getStoredAuthToken() || undefined);
+    authService.subscribe(() => {
+      const token = getStoredAuthToken();
+      if (token) chatService.connectWebSocket(token);
+      syncListingsFromServer();
+    });
+
+    chatService.onMarketplaceEvent((evt) => {
+      if (evt.type === 'listing-created') {
+        const created = evt.listing;
+        if (!created.sold && (!created.status || created.status === 'ACTIVE')) {
+          marketplaceListings = [
+            created,
+            ...marketplaceListings.filter((item) => item.id !== created.id),
+          ];
           renderListings();
           notifyListeners();
         }
-      })
-      .catch(() => {
-        // Retain initial listings if backend is unreachable.
+      } else if (evt.type === 'listing-updated') {
+        const updated = evt.listing;
+        const isAvailable = !updated.sold && (!updated.status || updated.status === 'ACTIVE');
+        if (!isAvailable) {
+          marketplaceListings = marketplaceListings.filter((item) => item.id !== updated.id);
+        } else if (marketplaceListings.some((item) => item.id === updated.id)) {
+          marketplaceListings = marketplaceListings.map((item) =>
+            item.id === updated.id ? updated : item
+          );
+        } else {
+          marketplaceListings.unshift(updated);
+        }
+        renderListings();
+        notifyListeners();
+      } else if (evt.type === 'listing-deleted') {
+        marketplaceListings = marketplaceListings.filter((item) => item.id !== evt.id);
+        renderListings();
+        notifyListeners();
+      } else if (evt.type === 'banner-updated') {
+        const badgeTextEl = document.querySelector<HTMLElement>('#badge .badge-text');
+        const h1 = document.getElementById('headline-line-1');
+        const h2 = document.getElementById('headline-line-2');
+        const sub = document.getElementById('subline');
+        if (badgeTextEl && evt.banner.badgeText) badgeTextEl.textContent = evt.banner.badgeText;
+        if (h1 && evt.banner.headline1) h1.textContent = evt.banner.headline1;
+        if (h2 && evt.banner.headline2) h2.textContent = evt.banner.headline2;
+        if (sub && evt.banner.subline) sub.textContent = evt.banner.subline;
+      }
+    });
+
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncListingsFromServer();
+        }
       });
+    }
   }
 
   return {
     openItemDetails,
     openCreateListingModal,
+    openEditListingModal,
     getListings: () => marketplaceListings,
     getSelectedListing: () => selectedListingForChat,
     addListing,

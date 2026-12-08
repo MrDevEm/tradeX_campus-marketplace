@@ -3,14 +3,15 @@ import './admin.css';
 
 import { initAdmin } from '../src/features/admin.ts';
 import { authService } from '../src/services/api/auth.service.ts';
+import { chatService } from '../src/services/api/chat.service.ts';
+import { getStoredAuthToken } from '../src/services/api/client.ts';
 import { listingsService } from '../src/services/api/listings.service.ts';
-import { INITIAL_MARKETPLACE_LISTINGS } from '../src/data/marketplaceSeed.ts';
 import { isApiConfigured } from '../src/config/env.ts';
 import type { Listing } from '../src/types/marketplace.ts';
 import type { MarketplaceController } from '../src/features/marketplace.ts';
 
 let adminInitialized = false;
-let listingsCache: Listing[] = isApiConfigured() ? [] : [...INITIAL_MARKETPLACE_LISTINGS];
+let listingsCache: Listing[] = [];
 const subscribers = new Set<() => void>();
 
 function notifySubscribers() {
@@ -118,6 +119,29 @@ function launchAdminConsole() {
     syncLiveListings();
     updateStaffProfileUI();
     updateTelemetryStatus();
+
+    if (isApiConfigured()) {
+      chatService.connectWebSocket(getStoredAuthToken() || undefined);
+      chatService.onMarketplaceEvent((evt) => {
+        if (evt.type === 'listing-created') {
+          listingsCache = [evt.listing, ...listingsCache.filter((item) => item.id !== evt.listing.id)];
+          notifySubscribers();
+        } else if (evt.type === 'listing-updated') {
+          const isAvailable = !evt.listing.sold && (!evt.listing.status || evt.listing.status === 'ACTIVE');
+          if (!isAvailable) {
+            listingsCache = listingsCache.filter((item) => item.id !== evt.listing.id);
+          } else if (listingsCache.some((item) => item.id === evt.listing.id)) {
+            listingsCache = listingsCache.map((item) => (item.id === evt.listing.id ? evt.listing : item));
+          } else {
+            listingsCache = [evt.listing, ...listingsCache];
+          }
+          notifySubscribers();
+        } else if (evt.type === 'listing-deleted') {
+          listingsCache = listingsCache.filter((item) => item.id !== evt.id);
+          notifySubscribers();
+        }
+      });
+    }
   }
 
   // Ensure Exit buttons navigate to main marketplace

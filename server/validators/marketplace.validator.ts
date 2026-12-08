@@ -38,7 +38,9 @@ export const updateListingSchema = z.object({
   description: z.string().optional(),
   desc: z.string().optional(),
   images: z.array(z.string()).optional(),
-  status: z.enum(['ACTIVE', 'PENDING_SWAP', 'SOLD', 'REMOVED']).optional(),
+  img: z.string().optional(),
+  imageDataUrl: z.string().optional(),
+  status: z.enum(['ACTIVE', 'PENDING_SWAP', 'SOLD', 'SWAPPED', 'GIVEN_AWAY', 'REMOVED']).optional(),
 });
 
 export const closeListingSchema = z.object({

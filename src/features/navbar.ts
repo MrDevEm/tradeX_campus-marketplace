@@ -141,6 +141,7 @@ export function initNavbar(): void {
 
       if (mobileBtnLogin) mobileBtnLogin.style.display = 'none';
       if (mobileBtnLogout) mobileBtnLogout.style.display = 'flex';
+      void notificationService.fetchNotifications();
     } else {
       if (btnLogin) btnLogin.style.display = 'inline-flex';
       if (btnSignup) btnSignup.style.display = 'inline-flex';
@@ -149,6 +150,7 @@ export function initNavbar(): void {
 
       if (mobileBtnLogin) mobileBtnLogin.style.display = 'flex';
       if (mobileBtnLogout) mobileBtnLogout.style.display = 'none';
+      notificationService.clearNotifications();
     }
   }
 

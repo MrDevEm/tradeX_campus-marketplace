@@ -3,6 +3,7 @@ import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
 import { storageService } from '../services/storage.service.ts';
+import { broadcastMarketplaceEvent } from '../realtime/gateway.ts';
 import {
   ListingType,
   ListingCondition,
@@ -97,6 +98,7 @@ export function formatListing(item: ListingWithRelations, currentUserId?: string
     images: imagesList,
     saved: isSaved,
     status: item.status,
+    sold: item.status !== ListingStatus.ACTIVE,
     viewsCount: item.viewsCount,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
@@ -398,6 +400,7 @@ export const listingController = {
         });
 
         const formatted = formatListing(newListing, req.user.id);
+        broadcastMarketplaceEvent('listing-created', formatted);
         return sendSuccess(res, formatted, 201);
       } catch (createErr) {
         const errCode = (createErr as { code?: string })?.code;
@@ -466,6 +469,8 @@ export const listingController = {
         description,
         desc,
         images,
+        img,
+        imageDataUrl,
         status,
       } = req.body;
 
@@ -482,10 +487,16 @@ export const listingController = {
       if (description !== undefined || desc !== undefined) {
         dataToUpdate.description = String(description || desc).trim();
       }
-      if (Array.isArray(images)) {
+      const rawImgList = Array.isArray(images)
+        ? images.map(String)
+        : imageDataUrl
+          ? [String(imageDataUrl)]
+          : img
+            ? [String(img)]
+            : null;
+      if (rawImgList) {
         const offloadedUpdateImages: string[] = [];
-        for (const item of images) {
-          const str = String(item);
+        for (const str of rawImgList) {
           if (str.startsWith('data:image/')) {
             const url = await storageService.uploadBase64Image(str, 'listings');
             offloadedUpdateImages.push(url);
@@ -510,6 +521,7 @@ export const listingController = {
       });
 
       const formatted = formatListing(updated, req.user.id);
+      broadcastMarketplaceEvent('listing-updated', formatted);
       return sendSuccess(res, formatted, 200);
     } catch (err) {
       next(err);
@@ -648,6 +660,7 @@ export const listingController = {
         data: { status: ListingStatus.REMOVED },
       });
 
+      broadcastMarketplaceEvent('listing-deleted', { id });
       return sendSuccess(res, { id, status: 'REMOVED', message: 'Listing successfully deleted.' }, 200);
     } catch (err) {
       next(err);
