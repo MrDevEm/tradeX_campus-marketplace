@@ -558,12 +558,18 @@ export const listingController = {
         );
       }
 
-      let newStatus: ListingStatus = ListingStatus.SOLD;
-      const normalizedReason = String(reason || 'SOLD').toUpperCase();
-      if (normalizedReason === 'SWAPPED' || normalizedReason === 'PENDING_SWAP') {
-        newStatus = ListingStatus.PENDING_SWAP;
-      } else if (normalizedReason === 'WITHDRAWN' || normalizedReason === 'REMOVED') {
+      let newStatus: ListingStatus;
+      const normalizedReason = String(reason || '').toUpperCase().trim();
+      if (normalizedReason === 'WITHDRAWN' || normalizedReason === 'REMOVED') {
         newStatus = ListingStatus.REMOVED;
+      } else if (normalizedReason === 'SWAPPED' || normalizedReason === 'PENDING_SWAP') {
+        newStatus = ListingStatus.SWAPPED;
+      } else if (normalizedReason === 'GIVEN_AWAY' || normalizedReason === 'FREE') {
+        newStatus = ListingStatus.GIVEN_AWAY;
+      } else if (listing.type === ListingType.SWAP) {
+        newStatus = ListingStatus.SWAPPED;
+      } else if (Number(listing.price) === 0) {
+        newStatus = ListingStatus.GIVEN_AWAY;
       } else {
         newStatus = ListingStatus.SOLD;
       }
@@ -581,8 +587,9 @@ export const listingController = {
       });
 
       const formatted = formatListing(updated, req.user.id);
+      broadcastMarketplaceEvent('listing-updated', formatted);
       return sendSuccess(res, formatted, 200, {
-        closureReason: normalizedReason,
+        closureReason: normalizedReason || newStatus,
       });
     } catch (err) {
       next(err);

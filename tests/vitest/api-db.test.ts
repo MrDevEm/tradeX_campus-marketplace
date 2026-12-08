@@ -637,4 +637,56 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     const publicAfterActive = await request(app).get('/api/listings');
     expect((publicAfterActive.body.data as Array<{ id: string }>).some((l) => l.id === listingId)).toBe(true);
   });
+
+  it('auto-maps closeListing status by listing type (SWAPPED, GIVEN_AWAY, SOLD) and blocks new chats on unavailable items', async () => {
+    // 1. Swap listing -> close -> SWAPPED
+    const swapCreate = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({
+        title: 'Swap Graph Paper Pad',
+        category: 'Books',
+        type: 'Swap',
+        price: 200,
+        condition: 'GOOD',
+        desc: 'Swap for pens',
+      });
+    expect(swapCreate.status).toBe(201);
+    const swapId = swapCreate.body.data.id;
+
+    const swapClose = await request(app)
+      .post(`/api/listings/${swapId}/close`)
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({});
+    expect(swapClose.status).toBe(200);
+    expect(swapClose.body.data.status).toBe('SWAPPED');
+
+    // Buyer cannot initiate new chat on unavailable SWAPPED listing
+    const blockedChat = await request(app)
+      .post('/api/conversations')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ listingId: swapId });
+    expect(blockedChat.status).toBe(400);
+    expect(blockedChat.body.error.code).toBe('LISTING_UNAVAILABLE');
+
+    // 2. Free listing (price 0) -> close -> GIVEN_AWAY
+    const freeCreate = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({
+        title: 'Free Lab Goggles',
+        category: 'Free',
+        type: 'Giveaway',
+        price: 0,
+        condition: 'GOOD',
+        desc: 'Free giveaway',
+      });
+    expect(freeCreate.status).toBe(201);
+    const freeClose = await request(app)
+      .post(`/api/listings/${freeCreate.body.data.id}/close`)
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({});
+    expect(freeClose.status).toBe(200);
+    expect(freeClose.body.data.status).toBe('GIVEN_AWAY');
+  });
 });

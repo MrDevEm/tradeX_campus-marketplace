@@ -103,6 +103,34 @@ export const chatController = {
         throw new AppError('You cannot initiate a chat for your own listing.', 400, 'CANNOT_CHAT_OWN_LISTING');
       }
 
+      const existingConversation = await prisma.conversation.findUnique({
+        where: {
+          listingId_buyerId_sellerId: {
+            listingId: String(listingId),
+            buyerId: req.user.id,
+            sellerId: listing.sellerId,
+          },
+        },
+        include: {
+          listing: true,
+          seller: {
+            include: { studentProfile: true },
+          },
+        },
+      });
+
+      if (existingConversation) {
+        return sendSuccess(res, existingConversation, 200);
+      }
+
+      if (listing.status !== 'ACTIVE') {
+        throw new AppError(
+          'This listing is no longer available for new inquiries.',
+          400,
+          'LISTING_UNAVAILABLE'
+        );
+      }
+
       const conversation = await prisma.conversation.upsert({
         where: {
           listingId_buyerId_sellerId: {

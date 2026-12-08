@@ -137,6 +137,41 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     });
   }
 
+  function getUnavailableLabel(item: Listing): string {
+    if (item.status === 'SWAPPED') return 'SWAPPED';
+    if (item.status === 'GIVEN_AWAY') return 'GIVEN AWAY';
+    if (item.status === 'REMOVED') return 'UNAVAILABLE';
+    if (item.status === 'SOLD') return 'SOLD';
+    if (item.type === 'Swap') return 'SWAPPED';
+    if (item.type === 'Giveaway' || item.price === 0) return 'GIVEN AWAY';
+    return 'SOLD';
+  }
+
+  function applyDetailsAvailabilityState(item: Listing): void {
+    const isUnavailable = Boolean(item.sold || (item.status && item.status !== 'ACTIVE'));
+    const typeEl = document.getElementById('modal-details-type');
+    if (typeEl) {
+      if (isUnavailable) {
+        typeEl.textContent = getUnavailableLabel(item);
+        typeEl.className = 'listing-badge-type is-unavailable';
+      } else {
+        typeEl.textContent = item.type;
+        typeEl.className = 'listing-badge-type ' + item.typeClass;
+      }
+    }
+
+    const chatBtn = document.getElementById('btn-chat-from-details') as HTMLButtonElement | null;
+    if (chatBtn) {
+      chatBtn.disabled = isUnavailable;
+      chatBtn.textContent = isUnavailable ? 'No Longer Available' : 'Chat with Seller';
+    }
+
+    const bkmkBtn = document.getElementById('btn-bookmark-item') as HTMLButtonElement | null;
+    if (bkmkBtn) {
+      bkmkBtn.disabled = isUnavailable;
+    }
+  }
+
   function openItemDetails(id: string): void {
     const item = marketplaceListings.find((l) => l.id === id);
     if (!item || !modalDetails) return;
@@ -145,7 +180,6 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     const titleEl = document.getElementById('modal-details-title');
     const imgEl = document.getElementById('modal-details-img') as HTMLImageElement | null;
     const priceEl = document.getElementById('modal-details-price');
-    const typeEl = document.getElementById('modal-details-type');
     const headingEl = document.getElementById('modal-details-heading');
     const descEl = document.getElementById('modal-details-desc');
     const condEl = document.getElementById('modal-details-cond');
@@ -156,10 +190,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (titleEl) titleEl.textContent = item.category + ' — Campus Listing';
     if (imgEl) imgEl.src = item.img;
     if (priceEl) priceEl.textContent = item.priceLabel;
-    if (typeEl) {
-      typeEl.textContent = item.type;
-      typeEl.className = 'listing-badge-type ' + item.typeClass;
-    }
+    applyDetailsAvailabilityState(item);
     if (headingEl) headingEl.textContent = item.title;
     if (descEl) descEl.textContent = item.desc;
     if (condEl) condEl.textContent = item.condition;
@@ -303,7 +334,12 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
         const item = marketplaceListings.find((l) => l.id === id);
-        if (item) options.onOpenChatForListing(item);
+        if (!item) return;
+        if (item.sold || (item.status && item.status !== 'ACTIVE')) {
+          showToast('This item is no longer available.', 'warning');
+          return;
+        }
+        options.onOpenChatForListing(item);
       });
     });
 
@@ -878,6 +914,10 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       } else if (evt.type === 'listing-updated') {
         const updated = evt.listing;
         const isAvailable = !updated.sold && (!updated.status || updated.status === 'ACTIVE');
+        if (modalDetails?.classList.contains('is-open') && selectedListingForChat?.id === updated.id) {
+          selectedListingForChat = updated;
+          applyDetailsAvailabilityState(updated);
+        }
         if (!isAvailable) {
           marketplaceListings = marketplaceListings.filter((item) => item.id !== updated.id);
         } else if (marketplaceListings.some((item) => item.id === updated.id)) {
@@ -890,6 +930,9 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         renderListings();
         notifyListeners();
       } else if (evt.type === 'listing-deleted') {
+        if (modalDetails?.classList.contains('is-open') && selectedListingForChat?.id === evt.id) {
+          applyDetailsAvailabilityState({ ...selectedListingForChat, sold: true, status: 'REMOVED' });
+        }
         marketplaceListings = marketplaceListings.filter((item) => item.id !== evt.id);
         renderListings();
         notifyListeners();

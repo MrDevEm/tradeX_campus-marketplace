@@ -518,12 +518,28 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     productsTbody.innerHTML = listings
       .map((item) => {
-        const isSold = Boolean(item.sold);
+        const isSold = Boolean(item.sold || (item.status && item.status !== 'ACTIVE'));
+        const unavailableLabel =
+          item.status === 'SWAPPED'
+            ? 'SWAPPED'
+            : item.status === 'GIVEN_AWAY'
+              ? 'GIVEN AWAY'
+              : item.type === 'Swap'
+                ? 'SWAPPED'
+                : item.type === 'Giveaway' || item.price === 0
+                  ? 'GIVEN AWAY'
+                  : 'SOLD';
         const statusBadge = isSold
-          ? '<span class="admin-status-pill is-sold"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-text-muted); display: inline-block;"></span> SOLD</span>'
+          ? `<span class="admin-status-pill is-sold"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-text-muted); display: inline-block;"></span> ${unavailableLabel}</span>`
           : '<span class="admin-status-pill is-active"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-emerald); display: inline-block;"></span> ACTIVE</span>';
 
-        const toggleBtnLabel = isSold ? 'Reactivate' : 'Mark Sold';
+        const toggleBtnLabel = isSold
+          ? 'Reactivate'
+          : item.type === 'Swap'
+            ? 'Mark Swapped'
+            : item.type === 'Giveaway' || item.price === 0
+              ? 'Mark Given Away'
+              : 'Mark Sold';
         const sellerInitials = getInitials(item.seller || 'Student');
 
         return `
@@ -772,12 +788,19 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         const allListings = marketplaceCtrl?.getListings() ?? [];
         const item = allListings.find((l) => l.id === prodId);
         if (item) {
-          const nextSold = !item.sold;
+          const nextSold = !(item.sold || (item.status && item.status !== 'ACTIVE'));
+          const targetStatus = !nextSold
+            ? 'ACTIVE'
+            : item.type === 'Swap'
+              ? 'SWAPPED'
+              : item.type === 'Giveaway' || item.price === 0
+                ? 'GIVEN_AWAY'
+                : 'SOLD';
           try {
             if (isApiConfigured()) {
-              await listingsService.updateListing(prodId, { status: nextSold ? 'SOLD' : 'ACTIVE' });
+              await listingsService.updateListing(prodId, { status: targetStatus });
             }
-            marketplaceCtrl?.updateListing(prodId, { sold: nextSold });
+            marketplaceCtrl?.updateListing(prodId, { sold: nextSold, status: targetStatus });
             renderProductsTable();
           } catch (err) {
             const msg = err instanceof Error ? err.message : 'Failed to update product status.';
