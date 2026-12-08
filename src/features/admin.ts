@@ -687,16 +687,28 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
       if (action === 'delete-product') {
         if (confirm('Remove this product from the campus marketplace? Students will no longer see it.')) {
+          const originalHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.textContent = 'Deleting...';
           try {
             if (isApiConfigured()) {
-              await listingsService.deleteListing(prodId);
+              try {
+                await listingsService.deleteListing(prodId);
+              } catch (apiErr) {
+                const status = (apiErr as { status?: number })?.status;
+                if (status !== 404) {
+                  throw apiErr;
+                }
+              }
             }
             marketplaceCtrl?.deleteListing(prodId);
-            alert('Product removed from the campus marketplace.');
             updateSummaryCounts();
             renderOverview();
             renderProductsTable();
+            alert('Product removed from the campus marketplace.');
           } catch (err) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
             const msg = err instanceof Error ? err.message : 'Failed to delete product from server.';
             alert(msg);
           }

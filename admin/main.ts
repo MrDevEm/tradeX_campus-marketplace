@@ -5,11 +5,12 @@ import { initAdmin } from '../src/features/admin.ts';
 import { authService } from '../src/services/api/auth.service.ts';
 import { listingsService } from '../src/services/api/listings.service.ts';
 import { INITIAL_MARKETPLACE_LISTINGS } from '../src/data/marketplaceSeed.ts';
+import { isApiConfigured } from '../src/config/env.ts';
 import type { Listing } from '../src/types/marketplace.ts';
 import type { MarketplaceController } from '../src/features/marketplace.ts';
 
 let adminInitialized = false;
-let listingsCache: Listing[] = [...INITIAL_MARKETPLACE_LISTINGS];
+let listingsCache: Listing[] = isApiConfigured() ? [] : [...INITIAL_MARKETPLACE_LISTINGS];
 const subscribers = new Set<() => void>();
 
 function notifySubscribers() {
@@ -55,7 +56,7 @@ const standaloneMarketplaceCtrl: MarketplaceController = {
 async function syncLiveListings() {
   try {
     const liveListings = await listingsService.fetchListings();
-    if (liveListings && liveListings.length > 0) {
+    if (Array.isArray(liveListings)) {
       listingsCache = liveListings;
       notifySubscribers();
     }

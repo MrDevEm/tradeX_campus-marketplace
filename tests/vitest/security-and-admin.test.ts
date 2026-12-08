@@ -216,6 +216,27 @@ describe('Security Probes, WebSocket AuthZ, Admin Mutations & Production Middlew
     const removedListing = await prisma.listing.findUnique({ where: { id: listing.id } });
     expect(removedListing?.status).toBe('REMOVED');
 
+    // 4b. Admin can directly delete a student's listing via DELETE /api/listings/:id
+    const directListing = await prisma.listing.create({
+      data: {
+        sellerId: studentAId,
+        title: 'Admin Direct Delete Item',
+        category: 'Books',
+        type: 'SELL',
+        price: 250,
+        condition: 'GOOD',
+        campusSpot: 'Library',
+        description: 'Direct delete check',
+      },
+    });
+    const directDelRes = await request(app)
+      .delete(`/api/listings/${directListing.id}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(directDelRes.status).toBe(200);
+    expect(directDelRes.body.data.status).toBe('REMOVED');
+    const directCheck = await prisma.listing.findUnique({ where: { id: directListing.id } });
+    expect(directCheck?.status).toBe('REMOVED');
+
     // 5. Admin suspends student, immediately blocking their token
     const suspRes = await request(app)
       .patch(`/api/admin/students/${pendingUploadId}/status`)
