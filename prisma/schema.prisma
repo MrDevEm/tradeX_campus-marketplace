@@ -335,3 +335,14 @@ model HeroBanner {
   updatedAt DateTime @updatedAt
   updatedBy String?
 }
+
+model UploadedAsset {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  mimeType  String
+  data      Bytes
+  sizeBytes Int
+  createdAt DateTime @default(now())
+
+  @@index([key])
+}

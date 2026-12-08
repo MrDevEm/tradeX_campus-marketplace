@@ -4,6 +4,7 @@ import { apiRequest, getStoredAuthToken } from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 import { authService } from './auth.service.ts';
 import { notificationService } from './notification.service.ts';
+import { playNotificationSound } from '../../utils/sound.ts';
 
 export const CAMPUS_MEETUP_SPOTS: CampusMeetupSpot[] = [
   {
@@ -137,6 +138,7 @@ export const chatService = {
               })
             );
           } else if (eventName === 'new-notification' && data) {
+            playNotificationSound();
             notificationService.pushNotification({
               type: data.type || 'CHAT',
               title: data.title || 'Campus Alert',

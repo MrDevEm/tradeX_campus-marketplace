@@ -5,6 +5,7 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { ENV } from '../config/env.ts';
 import { AppError } from '../middleware/errorHandler.ts';
+import { prisma } from '../db/prisma.ts';
 
 const ALLOWED_UPLOAD_FOLDERS = new Set(['listings', 'id-cards', 'avatars', 'chat']);
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
@@ -148,7 +149,23 @@ export class StorageService {
       return `${endpoint.replace(/\/$/, '')}/${this.bucket}/${key}`;
     }
 
-    // Otherwise, save to local disk
+    // Persist binary in PostgreSQL so uploads survive ephemeral container restarts (e.g. Render free tier)
+    await prisma.uploadedAsset.upsert({
+      where: { key },
+      create: {
+        key,
+        mimeType: contentType,
+        data: buffer,
+        sizeBytes: buffer.length,
+      },
+      update: {
+        mimeType: contentType,
+        data: buffer,
+        sizeBytes: buffer.length,
+      },
+    });
+
+    // Also warm local disk cache for fast static serving
     const targetFolder = path.resolve(this.uploadsDir, normalizedFolder);
     if (!targetFolder.startsWith(this.uploadsDir + path.sep)) {
       throw new AppError('Invalid upload folder path.', 400, 'VALIDATION_ERROR');
@@ -165,6 +182,33 @@ export class StorageService {
 
     const baseUrl = this.resolveLocalBaseUrl(requestOrigin);
     return `${baseUrl}/uploads/${key}`;
+  }
+
+  async getStoredAsset(key: string): Promise<{ mimeType: string; data: Buffer } | null> {
+    const cleanKey = key.replace(/^\/+/, '');
+    const [folder] = cleanKey.split('/');
+    if (!folder || !ALLOWED_UPLOAD_FOLDERS.has(folder)) {
+      return null;
+    }
+
+    const asset = await prisma.uploadedAsset.findUnique({
+      where: { key: cleanKey },
+      select: { mimeType: true, data: true },
+    });
+    if (!asset) return null;
+
+    const buffer = Buffer.from(asset.data);
+    try {
+      const filePath = path.resolve(this.uploadsDir, cleanKey);
+      if (filePath.startsWith(this.uploadsDir + path.sep)) {
+        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        fs.writeFileSync(filePath, buffer);
+      }
+    } catch {
+      // Ignore ephemeral disk cache write failures
+    }
+
+    return { mimeType: asset.mimeType, data: buffer };
   }
 }
 

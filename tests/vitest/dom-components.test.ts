@@ -20,6 +20,11 @@ import { dashboardService } from '../../src/services/api/dashboard.service.ts';
 import { listingsService } from '../../src/services/api/listings.service.ts';
 import * as imageUploadUtils from '../../src/utils/imageUpload.ts';
 import { initHistoryNavigation } from '../../src/utils/historyNav.ts';
+import {
+  isNotificationSoundMuted,
+  playNotificationSound,
+  setNotificationSoundMuted,
+} from '../../src/utils/sound.ts';
 import { messagingService } from '../../src/services/api/messaging.service.ts';
 import { chatService } from '../../src/services/api/chat.service.ts';
 import { notificationService } from '../../src/services/api/notification.service.ts';
@@ -893,5 +898,71 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(dashProfileWrap.style.display).toBe('none');
 
     vi.restoreAllMocks();
+  });
+
+  it('plays notification chime via Web Audio API when unmuted and toggles mute in notification drawer', () => {
+    setNotificationSoundMuted(false);
+    const startMock = vi.fn();
+    const stopMock = vi.fn();
+    const connectMock = vi.fn();
+    const setValMock = vi.fn();
+    const expRampMock = vi.fn();
+
+    class MockAudioContext {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      resume = vi.fn().mockResolvedValue(undefined);
+      createOscillator() {
+        return {
+          type: 'sine',
+          frequency: { setValueAtTime: setValMock },
+          connect: connectMock,
+          start: startMock,
+          stop: stopMock,
+        };
+      }
+      createGain() {
+        return {
+          gain: {
+            setValueAtTime: setValMock,
+            exponentialRampToValueAtTime: expRampMock,
+          },
+          connect: connectMock,
+        };
+      }
+    }
+
+    (window as unknown as { AudioContext?: unknown }).AudioContext = MockAudioContext;
+
+    initNavbar();
+    const btnBell = document.getElementById('btn-notif-bell') as HTMLButtonElement;
+    const notifDrawer = document.getElementById('notif-drawer-card') as HTMLElement;
+    const btnSound = document.getElementById('btn-notif-sound-toggle') as HTMLButtonElement;
+
+    // Plays two-note chime when unmuted
+    playNotificationSound();
+    expect(startMock).toHaveBeenCalledTimes(2);
+
+    // Open notification drawer and mute sound (drawer stays open)
+    btnBell.click();
+    expect(notifDrawer.classList.contains('is-open')).toBe(true);
+    btnSound.click();
+    expect(isNotificationSoundMuted()).toBe(true);
+    expect(btnSound.classList.contains('is-muted')).toBe(true);
+    expect(notifDrawer.classList.contains('is-open')).toBe(true);
+
+    // Does not play when muted
+    startMock.mockClear();
+    playNotificationSound();
+    expect(startMock).not.toHaveBeenCalled();
+
+    // Unmute plays preview chime
+    btnSound.click();
+    expect(isNotificationSoundMuted()).toBe(false);
+    expect(startMock).toHaveBeenCalledTimes(2);
+
+    delete (window as unknown as { AudioContext?: unknown }).AudioContext;
+    setNotificationSoundMuted(false);
   });
 });
