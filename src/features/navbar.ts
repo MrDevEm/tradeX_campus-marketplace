@@ -27,6 +27,8 @@ export function initNavbar(): void {
     ? Array.from(mobileNavDrawer.querySelectorAll<HTMLAnchorElement>('.mobile-nav-link'))
     : [];
   const mobileBtnDash = document.getElementById('mobile-btn-dash');
+  const mobileBtnMyListings = document.getElementById('mobile-btn-my-listings');
+  const btnMyListingsNav = document.getElementById('btn-my-listings-nav');
   const mobileBtnLogin = document.getElementById('mobile-btn-login');
   const mobileBtnLogout = document.getElementById('mobile-btn-logout');
   const btnToggleDash = document.getElementById('btn-toggle-dash');
@@ -45,6 +47,7 @@ export function initNavbar(): void {
   const userDropdownEmail = document.getElementById('user-dropdown-email');
   const userDropdownBadge = document.getElementById('user-dropdown-badge');
   const userMenuProfile = document.getElementById('user-menu-profile');
+  const userMenuMyListings = document.getElementById('user-menu-my-listings');
   const userMenuAdmin = document.getElementById('user-menu-admin');
   const btnLogout = document.getElementById('btn-logout');
 
@@ -185,6 +188,8 @@ export function initNavbar(): void {
         userDropdownBadge.className = `user-dropdown-badge ${isApproved ? '' : user.status === 'REJECTED' ? 'is-rejected' : 'is-pending'}`;
       }
 
+      if (btnMyListingsNav) btnMyListingsNav.style.display = 'inline-flex';
+      if (mobileBtnMyListings) mobileBtnMyListings.style.display = 'flex';
       if (mobileBtnLogin) mobileBtnLogin.style.display = 'none';
       if (mobileBtnLogout) mobileBtnLogout.style.display = 'flex';
       void notificationService.fetchNotifications();
@@ -192,6 +197,8 @@ export function initNavbar(): void {
       if (btnLogin) btnLogin.style.display = 'inline-flex';
       if (btnSignup) btnSignup.style.display = 'inline-flex';
       if (navUserMenu) navUserMenu.style.display = 'none';
+      if (btnMyListingsNav) btnMyListingsNav.style.display = 'none';
+      if (mobileBtnMyListings) mobileBtnMyListings.style.display = 'none';
       setActiveOverlay('none');
 
       if (mobileBtnLogin) mobileBtnLogin.style.display = 'flex';
@@ -296,6 +303,30 @@ export function initNavbar(): void {
   window.addEventListener('popstate', () => setActiveOverlay('none'), { signal });
 
   userMenuProfile?.addEventListener(
+    'click',
+    () => {
+      setActiveOverlay('none');
+    },
+    { signal }
+  );
+
+  userMenuMyListings?.addEventListener(
+    'click',
+    () => {
+      setActiveOverlay('none');
+    },
+    { signal }
+  );
+
+  btnMyListingsNav?.addEventListener(
+    'click',
+    () => {
+      setActiveOverlay('none');
+    },
+    { signal }
+  );
+
+  mobileBtnMyListings?.addEventListener(
     'click',
     () => {
       setActiveOverlay('none');

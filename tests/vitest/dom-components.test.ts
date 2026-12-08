@@ -842,4 +842,47 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
 
     vi.restoreAllMocks();
   });
+
+  it('shows My Listings in navbar only for logged-in users, opens My Listings in profile, and omits Peer Trust Score', () => {
+    const getUserSpy = vi.spyOn(authService, 'getCurrentUser').mockReturnValue(null);
+    initNavbar();
+    initDashboard({
+      openCreateListingModal: () => {},
+      openInboxModal: () => {},
+    });
+
+    const btnMyListingsNav = document.getElementById('btn-my-listings-nav') as HTMLButtonElement;
+    const dashContainer = document.getElementById('dashboard-view-container') as HTMLElement;
+    const dashListingsWrap = document.getElementById('dash-listings-wrap') as HTMLElement;
+    const dashProfileWrap = document.getElementById('dash-profile-wrap') as HTMLElement;
+
+    // Logged out: hidden
+    expect(btnMyListingsNav.style.display).toBe('none');
+
+    // Peer Trust Score removed from student profile
+    const statCards = dashContainer.querySelectorAll('.dash-stat-card');
+    expect(statCards.length).toBe(3);
+    expect(dashContainer.textContent).not.toContain('Peer Trust Score');
+
+    // Logged in: visible and opens My Listings view inside student profile
+    getUserSpy.mockReturnValue({
+      id: 'user-myl-1',
+      email: 'student@campus.edu',
+      fullName: 'Test Student',
+      studentId: 'STU-99',
+      campus: 'Main Campus',
+      role: 'STUDENT',
+      status: 'APPROVED',
+      trustScore: 100,
+    });
+    initNavbar();
+    expect(btnMyListingsNav.style.display).toBe('inline-flex');
+
+    btnMyListingsNav.click();
+    expect(dashContainer.classList.contains('is-active')).toBe(true);
+    expect(dashListingsWrap.style.display).toBe('block');
+    expect(dashProfileWrap.style.display).toBe('none');
+
+    vi.restoreAllMocks();
+  });
 });
