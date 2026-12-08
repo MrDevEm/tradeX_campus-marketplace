@@ -703,4 +703,56 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
 
     vi.restoreAllMocks();
   });
+
+  it('updates open details modal to SWAPPED and disables chat when listing becomes unavailable in real time', async () => {
+    const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
+    const swapItem = {
+      id: 'swap-rt-1',
+      title: 'Organic Chemistry Book',
+      category: 'Books',
+      type: 'Swap' as const,
+      typeClass: 'type-swap' as const,
+      price: 0,
+      priceLabel: 'Swap',
+      condition: 'Good',
+      spot: 'Main Library',
+      seller: 'Selam T.',
+      sellerId: 'seller-rt-1',
+      dept: 'Chemistry',
+      desc: 'Swap for physics notes',
+      img: '/images/listings/college-textbooks.jpg',
+      saved: false,
+      status: 'ACTIVE' as const,
+    };
+
+    vi.spyOn(listingsService, 'fetchListings').mockResolvedValue([swapItem]);
+    const { chatService } = await import('../../src/services/api/chat.service.ts');
+    let realtimeHandler: ((evt: { type: string; listing?: typeof swapItem }) => void) | null = null;
+    vi.spyOn(chatService, 'connectWebSocket').mockImplementation(() => {});
+    vi.spyOn(chatService, 'onMarketplaceEvent').mockImplementation((cb) => {
+      realtimeHandler = cb as typeof realtimeHandler;
+      return () => {};
+    });
+
+    const mktCtrl = initMarketplace({ onOpenChatForListing: () => {} });
+    await new Promise((r) => setTimeout(r, 20));
+
+    mktCtrl.openItemDetails('swap-rt-1');
+    const bkmkBtn = document.getElementById('btn-bookmark-item') as HTMLButtonElement;
+    const typeBadge = document.getElementById('modal-details-type')!;
+    expect(bkmkBtn.disabled).toBe(false);
+
+    // Real-time SWAPPED update arrives
+    realtimeHandler?.({
+      type: 'listing-updated',
+      listing: { ...swapItem, status: 'SWAPPED', sold: true },
+    });
+
+    expect(typeBadge.textContent).toBe('SWAPPED');
+    expect(bkmkBtn.disabled).toBe(true);
+    expect(document.querySelectorAll('#listings-grid .listing-card').length).toBe(0);
+
+    apiSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
 });

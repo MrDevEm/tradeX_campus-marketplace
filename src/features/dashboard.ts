@@ -60,16 +60,22 @@ export function initDashboard(options: DashboardOptions): void {
     showToast(message, variant);
   }
 
+  function getPrimaryUnavailableStatus(item: Listing): ListingAvailabilityStatus {
+    if (item.type === 'Swap') return 'SWAPPED';
+    if (item.type === 'Giveaway' || item.category === 'Free' || item.price === 0) return 'GIVEN_AWAY';
+    return 'SOLD';
+  }
+
   function getStatusMeta(item: Listing): { code: ListingAvailabilityStatus; label: string; style: string } {
     const code: ListingAvailabilityStatus =
-      item.status || (item.sold ? 'SOLD' : 'ACTIVE');
+      item.status || (item.sold ? getPrimaryUnavailableStatus(item) : 'ACTIVE');
     switch (code) {
       case 'SOLD':
-        return { code, label: 'Sold', style: 'background: #fee2e2; color: #b91c1c;' };
+        return { code, label: 'SOLD', style: 'background: #fee2e2; color: #b91c1c;' };
       case 'SWAPPED':
-        return { code, label: 'Swapped', style: 'background: #fef3c7; color: #b45309;' };
+        return { code, label: 'SWAPPED', style: 'background: #fef3c7; color: #b45309;' };
       case 'GIVEN_AWAY':
-        return { code, label: 'Given Away', style: 'background: #e0f2fe; color: #0369a1;' };
+        return { code, label: 'GIVEN AWAY', style: 'background: #e0f2fe; color: #0369a1;' };
       default:
         return {
           code: 'ACTIVE',
@@ -115,6 +121,16 @@ export function initDashboard(options: DashboardOptions): void {
     dashListingsTbody.innerHTML = listings
       .map((item) => {
         const meta = getStatusMeta(item);
+        const targetUnavailable = getPrimaryUnavailableStatus(item);
+        const quickLabel =
+          meta.code === 'ACTIVE'
+            ? targetUnavailable === 'SWAPPED'
+              ? 'Mark Swapped'
+              : targetUnavailable === 'GIVEN_AWAY'
+                ? 'Mark Given Away'
+                : 'Mark Sold'
+            : 'Reactivate';
+        const quickTargetStatus = meta.code === 'ACTIVE' ? targetUnavailable : 'ACTIVE';
         return `
           <tr data-listing-id="${escapeHtml(item.id)}" style="border-bottom: 1px solid var(--brand-border);">
             <td style="padding: 16px 20px; font-weight: 500; color: var(--brand-ink);">${escapeHtml(item.title)}</td>
@@ -123,11 +139,12 @@ export function initDashboard(options: DashboardOptions): void {
             <td style="padding: 16px 20px;"><span class="dash-status-pill" style="${meta.style} padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;">${meta.label}</span></td>
             <td style="padding: 16px 20px;">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="dash-quick-status-btn" data-id="${escapeHtml(item.id)}" data-target-status="${quickTargetStatus}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; color: #0f172a; font-size: 12.5px; font-weight: 600; cursor: pointer;">${quickLabel}</button>
                 <select class="dash-status-select" data-id="${escapeHtml(item.id)}" aria-label="Availability status for ${escapeHtml(item.title)}" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; font-size: 12.5px; color: var(--brand-ink); cursor: pointer;">
                   <option value="ACTIVE" ${meta.code === 'ACTIVE' ? 'selected' : ''}>Available</option>
-                  <option value="SOLD" ${meta.code === 'SOLD' ? 'selected' : ''}>Sold</option>
-                  <option value="SWAPPED" ${meta.code === 'SWAPPED' ? 'selected' : ''}>Swapped</option>
-                  <option value="GIVEN_AWAY" ${meta.code === 'GIVEN_AWAY' ? 'selected' : ''}>Given Away</option>
+                  <option value="SOLD" ${meta.code === 'SOLD' ? 'selected' : ''}>SOLD</option>
+                  <option value="SWAPPED" ${meta.code === 'SWAPPED' ? 'selected' : ''}>SWAPPED</option>
+                  <option value="GIVEN_AWAY" ${meta.code === 'GIVEN_AWAY' ? 'selected' : ''}>GIVEN AWAY</option>
                 </select>
                 <button type="button" class="dash-edit-btn" data-id="${escapeHtml(item.id)}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; color: var(--emerald-700); font-size: 12.5px; font-weight: 600; cursor: pointer;">Edit</button>
                 <button type="button" class="dash-delete-btn" data-id="${escapeHtml(item.id)}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #fecaca; background: #fff; color: #b91c1c; font-size: 12.5px; font-weight: 600; cursor: pointer;">Delete</button>
@@ -138,6 +155,46 @@ export function initDashboard(options: DashboardOptions): void {
       })
       .join('');
 
+    async function applyDashboardStatusChange(id: string, nextStatus: ListingAvailabilityStatus): Promise<void> {
+      const item = myListingsCache.find((l) => l.id === id);
+      if (!item) return;
+      let updatedItem: Listing = {
+        ...item,
+        status: nextStatus,
+        sold: nextStatus !== 'ACTIVE',
+      };
+      if (isApiConfigured()) {
+        const res = await listingsService.updateListing(id, { status: nextStatus });
+        if (res) updatedItem = res;
+      }
+      myListingsCache = myListingsCache.map((l) => (l.id === id ? updatedItem : l));
+      syncListingAvailabilityWithMarketplace(updatedItem);
+      renderMyListingsTable(myListingsCache);
+      const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
+      const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
+      updateCounts(activeCount, savedCount, 0, authService.getCurrentUser()?.status === 'APPROVED' ? '98%' : 'Pending');
+      const statusLabel = getStatusMeta(updatedItem).label;
+      showDashboardToast(`"${updatedItem.title}" marked as ${statusLabel}.`, 'success');
+    }
+
+    dashListingsTbody.querySelectorAll<HTMLButtonElement>('.dash-quick-status-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const nextStatus = btn.getAttribute('data-target-status') as ListingAvailabilityStatus | null;
+        if (!id || !nextStatus) return;
+        btn.disabled = true;
+        try {
+          await applyDashboardStatusChange(id, nextStatus);
+        } catch (err) {
+          showDashboardToast(
+            err instanceof Error ? err.message : 'Could not update listing status.',
+            'error'
+          );
+          btn.disabled = false;
+        }
+      });
+    });
+
     dashListingsTbody.querySelectorAll<HTMLSelectElement>('.dash-status-select').forEach((select) => {
       select.addEventListener('change', async () => {
         const id = select.getAttribute('data-id');
@@ -145,26 +202,10 @@ export function initDashboard(options: DashboardOptions): void {
         const item = myListingsCache.find((l) => l.id === id);
         if (!id || !item) return;
 
-        const prevStatus = item.status || (item.sold ? 'SOLD' : 'ACTIVE');
+        const prevStatus = item.status || (item.sold ? getPrimaryUnavailableStatus(item) : 'ACTIVE');
         select.disabled = true;
         try {
-          let updatedItem: Listing = {
-            ...item,
-            status: nextStatus,
-            sold: nextStatus !== 'ACTIVE',
-          };
-          if (isApiConfigured()) {
-            const res = await listingsService.updateListing(id, { status: nextStatus });
-            if (res) updatedItem = res;
-          }
-          myListingsCache = myListingsCache.map((l) => (l.id === id ? updatedItem : l));
-          syncListingAvailabilityWithMarketplace(updatedItem);
-          renderMyListingsTable(myListingsCache);
-          const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
-          const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
-          updateCounts(activeCount, savedCount, 0, authService.getCurrentUser()?.status === 'APPROVED' ? '98%' : 'Pending');
-          const statusLabel = getStatusMeta(updatedItem).label;
-          showDashboardToast(`"${updatedItem.title}" marked as ${statusLabel}.`, 'success');
+          await applyDashboardStatusChange(id, nextStatus);
         } catch (err) {
           select.value = prevStatus;
           showDashboardToast(
