@@ -167,16 +167,18 @@ model Listing {
   campusSpot  String // e.g., Main Library Plaza
   description String           @db.Text
   images      String[]
-  status      ListingStatus    @default(ACTIVE)
-  viewsCount  Int              @default(0)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  status         ListingStatus    @default(ACTIVE)
+  viewsCount     Int              @default(0)
+  idempotencyKey String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   seller        User               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   conversations Conversation[]
   reports       ModerationReport[]
   savedBy       SavedListing[]
 
+  @@unique([sellerId, idempotencyKey])
   @@index([category])
   @@index([status])
   @@index([sellerId])
@@ -210,12 +212,14 @@ model ChatMessage {
   isMeetupProposal Boolean  @default(false)
   meetupSpotId     String?
   read             Boolean  @default(false)
+  idempotencyKey   String?
   createdAt        DateTime @default(now())
 
   conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User              @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
   meetupSpot   CampusMeetupSpot? @relation(fields: [meetupSpotId], references: [id])
 
+  @@unique([conversationId, senderId, idempotencyKey])
   @@index([conversationId, createdAt])
 }
 

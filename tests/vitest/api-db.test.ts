@@ -501,4 +501,83 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     expect(publicAfter.body.data.headline1).toBe('Trade textbooks fast');
     expect(publicAfter.body.data.headline2).toBe('at Mekelle University');
   });
+
+  it('enforces idempotency on POST /api/listings so duplicate submissions save only once', async () => {
+    const idempotencyKey = `idem-test-${Date.now()}`;
+    const payload = {
+      title: 'Idempotent Lab Coat',
+      category: 'Fashion',
+      type: 'Buy / Sell',
+      price: 600,
+      condition: 'Brand New',
+      desc: 'Never worn lab coat',
+      idempotencyKey,
+    };
+
+    const firstRes = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .set('Idempotency-Key', idempotencyKey)
+      .send(payload);
+    expect(firstRes.status).toBe(201);
+    const createdId = firstRes.body.data.id;
+    expect(createdId).toBeTruthy();
+
+    // Retry with the exact same Idempotency-Key
+    const secondRes = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .set('Idempotency-Key', idempotencyKey)
+      .send(payload);
+    expect(secondRes.status).toBe(200);
+    expect(secondRes.body.data.id).toBe(createdId);
+
+    const matchingRows = await prisma.listing.findMany({
+      where: { idempotencyKey },
+    });
+    expect(matchingRows.length).toBe(1);
+  });
+
+  it('enforces idempotency on POST /api/conversations/:id/messages so duplicate sends save only once', async () => {
+    const lstRes = await request(app)
+      .post('/api/listings')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({
+        title: 'Chat Idempotency Listing',
+        category: 'Books',
+        type: 'SELL',
+        price: 150,
+        condition: 'GOOD',
+        desc: 'For chat idempotency test',
+      });
+    expect(lstRes.status).toBe(201);
+    const listingId = lstRes.body.data.id;
+
+    const convRes = await request(app)
+      .post('/api/conversations')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ listingId });
+    expect([200, 201]).toContain(convRes.status);
+    const convId = convRes.body.data.id;
+
+    const msgKey = `chat-idem-${Date.now()}`;
+    const firstMsg = await request(app)
+      .post(`/api/conversations/${convId}/messages`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Idempotency-Key', msgKey)
+      .send({ text: 'Is this still available?', idempotencyKey: msgKey });
+    expect(firstMsg.status).toBe(201);
+    const firstId = firstMsg.body.data.id;
+
+    const secondMsg = await request(app)
+      .post(`/api/conversations/${convId}/messages`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .set('Idempotency-Key', msgKey)
+      .send({ text: 'Is this still available?', idempotencyKey: msgKey });
+    expect(secondMsg.status).toBe(200);
+    expect(secondMsg.body.data.id).toBe(firstId);
+
+    const rows = await prisma.chatMessage.findMany({ where: { idempotencyKey: msgKey } });
+    expect(rows.length).toBe(1);
+  });
 });

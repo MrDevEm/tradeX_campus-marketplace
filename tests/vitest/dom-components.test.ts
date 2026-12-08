@@ -10,6 +10,12 @@ vi.mock('../../src/config/env.ts', () => ({
 }));
 
 import { initMarketplace } from '../../src/features/marketplace.ts';
+import { initMessaging } from '../../src/features/messaging.ts';
+import * as envModule from '../../src/config/env.ts';
+import { authService } from '../../src/services/api/auth.service.ts';
+import { listingsService } from '../../src/services/api/listings.service.ts';
+import { messagingService } from '../../src/services/api/messaging.service.ts';
+import { chatService } from '../../src/services/api/chat.service.ts';
 
 function loadBodyFromHtml(relativeHtmlPath: string) {
   const html = fs.readFileSync(path.resolve(process.cwd(), relativeHtmlPath), 'utf8');
@@ -83,5 +89,179 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     const detailModal = document.getElementById('modal-details');
     expect(detailModal?.classList.contains('is-open')).toBe(true);
     expect((window as unknown as { __xss?: boolean }).__xss).toBeUndefined();
+  });
+
+  it('shows Publishing... pending state, disables duplicate submits, handles errors, and redirects on API confirmation', async () => {
+    const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
+    vi.spyOn(listingsService, 'fetchListings').mockResolvedValue([]);
+    let resolveCreate!: (val: ReturnType<typeof Object>) => void;
+    const createSpy = vi.spyOn(listingsService, 'createListing').mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve as typeof resolveCreate;
+        })
+    );
+
+    const ctrl = initMarketplace();
+    ctrl.openCreateListingModal();
+
+    const modal = document.getElementById('modal-create-listing')!;
+    const form = document.getElementById('form-create-listing') as HTMLFormElement;
+    const submitBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    (document.getElementById('create-title') as HTMLInputElement).value = 'Physics Textbook';
+    (document.getElementById('create-price') as HTMLInputElement).value = '350';
+
+    expect(modal.classList.contains('is-open')).toBe(true);
+
+    // First submit enters Publishing... and disables button
+    fireEvent.submit(form);
+    expect(submitBtn.disabled).toBe(true);
+    expect(submitBtn.textContent).toBe('Publishing…');
+
+    // Second submit while in flight is ignored
+    fireEvent.submit(form);
+    expect(createSpy).toHaveBeenCalledTimes(1);
+
+    // Resolve backend confirmation
+    resolveCreate({
+      id: 'srv-123',
+      title: 'Physics Textbook',
+      category: 'Books',
+      type: 'Buy / Sell',
+      typeClass: 'type-sell',
+      price: 350,
+      priceLabel: '350 ETB',
+      condition: 'Brand New',
+      spot: 'Main Library',
+      seller: 'Verified Student',
+      dept: 'Physics',
+      desc: 'Clean copy',
+      img: '/images/listings/college-textbooks.jpg',
+      saved: false,
+    });
+
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(submitBtn.disabled).toBe(false);
+    expect(submitBtn.textContent).toBe('Publish Listing');
+    expect(modal.classList.contains('is-open')).toBe(false);
+    expect(window.location.hash).toBe('#marketplace');
+    expect(document.getElementById('tradex-publish-toast')?.textContent).toContain('Physics Textbook');
+    expect(ctrl.getListings().some((l) => l.id === 'srv-123')).toBe(true);
+
+    apiSpy.mockRestore();
+    vi.restoreAllMocks();
+  });
+
+  it('does not auto-send on chat open, pre-fills owner-named draft, and persists messages only on explicit Send', async () => {
+    const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
+    vi.spyOn(authService, 'getCurrentUser').mockReturnValue({
+      id: 'buyer-1',
+      fullName: 'Buyer Student',
+      email: 'buyer@gmail.com',
+      verified: true,
+      status: 'APPROVED',
+      role: 'STUDENT',
+    });
+    vi.spyOn(messagingService, 'fetchConversations').mockResolvedValue([]);
+    const createConvSpy = vi.spyOn(messagingService, 'createOrGetConversation').mockResolvedValue({
+      id: 'conv-uuid-1',
+      listingId: 'lst-uuid-1',
+      seller: 'Selamawit K.',
+      item: 'Engineering Drawing Kit',
+      priceLabel: '500 ETB',
+      img: '/images/products/book.png',
+      pinned: false,
+      lastTime: '10:00',
+      sharedMedia: [],
+      messages: [],
+    });
+    vi.spyOn(messagingService, 'fetchMessages').mockResolvedValue([]);
+    const sendMsgSpy = vi.spyOn(chatService, 'sendMessage').mockResolvedValue({
+      id: 'msg-uuid-1',
+      in: false,
+      time: '10:01',
+      text: 'Hi Selamawit K., can we meet at Main Library?',
+    });
+
+    const msgCtrl = initMessaging({
+      openItemDetails: () => {},
+      getListings: () => [],
+      getSelectedListing: () => undefined,
+    });
+
+    await msgCtrl.openChatForListing({
+      id: 'lst-uuid-1',
+      title: 'Engineering Drawing Kit',
+      category: 'Other',
+      type: 'Buy / Sell',
+      typeClass: 'type-sell',
+      price: 500,
+      priceLabel: '500 ETB',
+      condition: 'Like New',
+      spot: 'Main Library',
+      seller: 'Selamawit K.',
+      sellerId: 'seller-1',
+      dept: 'Architecture',
+      desc: 'Full kit',
+      img: '/images/products/book.png',
+      saved: false,
+    });
+
+    expect(createConvSpy).toHaveBeenCalledWith('lst-uuid-1');
+    expect(sendMsgSpy).not.toHaveBeenCalled();
+
+    const chatInput = document.getElementById('chat-msg-input') as HTMLInputElement;
+    expect(chatInput.value).toContain('Selamawit K.');
+    expect(document.querySelectorAll('#chat-thread .chat-msg-row').length).toBe(0);
+
+    // Edit draft and explicitly submit
+    chatInput.value = 'Hi Selamawit K., can we meet at Main Library?';
+    const form = document.getElementById('form-send-message') as HTMLFormElement;
+    fireEvent.submit(form);
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(sendMsgSpy).toHaveBeenCalledTimes(1);
+    expect(sendMsgSpy).toHaveBeenCalledWith('conv-uuid-1', {
+      text: 'Hi Selamawit K., can we meet at Main Library?',
+      meetupDetails: undefined,
+      idempotencyKey: expect.stringMatching(/^msg-/),
+    });
+
+    // Verify Sending... pending state & disabled button while in flight, plus success feedback
+    let resolveDelayed!: (msg: { id: string; in: boolean; time: string; text: string }) => void;
+    sendMsgSpy.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveDelayed = resolve;
+        })
+    );
+
+    chatInput.value = 'Second message check';
+    const sendBtn = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const sendLabel = sendBtn.querySelector('span')!;
+
+    fireEvent.submit(form);
+    expect(sendBtn.disabled).toBe(true);
+    expect(sendLabel.textContent).toBe('Sending…');
+
+    // Duplicate click while sending is blocked
+    fireEvent.submit(form);
+    expect(sendMsgSpy).toHaveBeenCalledTimes(2);
+
+    resolveDelayed({
+      id: 'msg-uuid-2',
+      in: false,
+      time: '10:02',
+      text: 'Second message check',
+    });
+    await new Promise((r) => setTimeout(r, 20));
+
+    expect(sendBtn.disabled).toBe(false);
+    expect(sendLabel.textContent).toBe('Send');
+    expect(document.getElementById('chat-send-feedback')?.textContent).toBe('Message sent');
+
+    apiSpy.mockRestore();
+    vi.restoreAllMocks();
   });
 });

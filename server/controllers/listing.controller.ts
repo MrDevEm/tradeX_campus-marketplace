@@ -318,7 +318,33 @@ export const listingController = {
         images,
         img,
         imageDataUrl,
+        idempotencyKey: bodyIdempotencyKey,
       } = req.body;
+
+      const rawIdempotencyKey = (req.header('Idempotency-Key') || bodyIdempotencyKey || '').trim();
+      const idempotencyKey = rawIdempotencyKey ? rawIdempotencyKey.slice(0, 128) : null;
+
+      if (idempotencyKey) {
+        const existingListing = await prisma.listing.findUnique({
+          where: {
+            sellerId_idempotencyKey: {
+              sellerId: req.user.id,
+              idempotencyKey,
+            },
+          },
+          include: {
+            seller: {
+              include: {
+                studentProfile: true,
+              },
+            },
+          },
+        });
+
+        if (existingListing) {
+          return sendSuccess(res, formatListing(existingListing, req.user.id), 200);
+        }
+      }
 
       const resolvedSpot = String(campusSpot || spot || 'Main Library Plaza').trim();
       const resolvedDesc = String(description || desc || '').trim();
@@ -347,30 +373,56 @@ export const listingController = {
         }
       }
 
-      const newListing = await prisma.listing.create({
-        data: {
-          sellerId: req.user.id,
-          title: String(title).trim(),
-          category: String(category).trim(),
-          type: resolvedType,
-          price: Number(price),
-          condition: resolvedCondition,
-          campusSpot: resolvedSpot,
-          description: resolvedDesc,
-          images: storedImages,
-          status: ListingStatus.ACTIVE,
-        },
-        include: {
-          seller: {
-            include: {
-              studentProfile: true,
+      try {
+        const newListing = await prisma.listing.create({
+          data: {
+            sellerId: req.user.id,
+            title: String(title).trim(),
+            category: String(category).trim(),
+            type: resolvedType,
+            price: Number(price),
+            condition: resolvedCondition,
+            campusSpot: resolvedSpot,
+            description: resolvedDesc,
+            images: storedImages,
+            status: ListingStatus.ACTIVE,
+            ...(idempotencyKey ? { idempotencyKey } : {}),
+          },
+          include: {
+            seller: {
+              include: {
+                studentProfile: true,
+              },
             },
           },
-        },
-      });
+        });
 
-      const formatted = formatListing(newListing, req.user.id);
-      return sendSuccess(res, formatted, 201);
+        const formatted = formatListing(newListing, req.user.id);
+        return sendSuccess(res, formatted, 201);
+      } catch (createErr) {
+        const errCode = (createErr as { code?: string })?.code;
+        if (idempotencyKey && errCode === 'P2002') {
+          const existingListing = await prisma.listing.findUnique({
+            where: {
+              sellerId_idempotencyKey: {
+                sellerId: req.user.id,
+                idempotencyKey,
+              },
+            },
+            include: {
+              seller: {
+                include: {
+                  studentProfile: true,
+                },
+              },
+            },
+          });
+          if (existingListing) {
+            return sendSuccess(res, formatListing(existingListing, req.user.id), 200);
+          }
+        }
+        throw createErr;
+      }
     } catch (err) {
       next(err);
     }

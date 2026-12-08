@@ -54,7 +54,10 @@ export interface CreateListingPayload {
   price: number;
   condition: string;
   desc: string;
+  spot?: string;
+  img?: string;
   imageDataUrl?: string;
+  idempotencyKey?: string;
 }
 
 export interface CampusMeetupSpot {

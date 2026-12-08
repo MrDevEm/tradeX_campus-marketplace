@@ -609,65 +609,113 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       });
     });
 
+    let isAdminPublishing = false;
+    let adminPublishKey: string | null = null;
+
     // Form Submit
-    addProductForm?.addEventListener('submit', (e) => {
+    addProductForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isAdminPublishing) return;
+
+      const submitBtn = addProductForm.querySelector<HTMLButtonElement>('button[type="submit"]');
       const title = inputNewTitle?.value.trim() || '';
       const price = parseFloat(inputNewPrice?.value || '0') || 0;
-      const category = inputNewCategory?.value || 'Campus Merch';
+      const category = inputNewCategory?.value || 'Books';
       const type = (inputNewType?.value || 'Buy / Sell') as Listing['type'];
       const condition = inputNewCondition?.value || 'Brand New';
-      const spot = inputNewSpot?.value || 'Official Campus Store / Bookstore';
+      const spot = inputNewSpot?.value.trim() || 'Official Campus Store / Bookstore';
       const img = inputNewImgUrl?.value.trim() || '/images/listings/college-textbooks.jpg';
       const desc = inputNewDesc?.value.trim() || 'Official university campus product verified by TradeX.';
 
-      if (!title) {
-        alert('Enter a product title before publishing.');
+      if (title.length < 3) {
+        alert('Enter a product title (at least 3 characters) before publishing.');
         return;
       }
 
-      const newListing: Listing = {
-        id: 'admin-prod-' + Date.now(),
-        title,
-        price,
-        category,
-        type,
-        condition,
-        spot,
-        img,
-        desc,
-        seller: 'tradeX Official (Admin Store)',
-        dept: 'Verified Campus Administration',
-        priceLabel: price > 0 ? `${price.toLocaleString()} ETB` : 'FREE',
-        typeClass: type === 'Swap' ? 'type-swap' : type === 'Giveaway' ? 'type-free' : 'type-sell',
-        saved: false,
-        sold: false,
-      };
-
-      if (marketplaceCtrl) {
-        marketplaceCtrl.addListing(newListing);
+      if (!adminPublishKey) {
+        adminPublishKey =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? `adm-${crypto.randomUUID()}`
+            : `adm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       }
 
-      // Add to audit logs
-      const logEntry: AuditLogEntry = {
-        id: 'audit-' + Date.now(),
-        timestamp: 'Just now',
-        actorName: 'Admin Staff (Dawit M.)',
-        action: 'CREATE_LISTING',
-        targetType: 'PRODUCT',
-        targetName: newListing.title,
-        notes: `Published official campus product in category "${category}" (${newListing.priceLabel})`,
-      };
-      auditLogs.unshift(logEntry);
+      const originalText = submitBtn?.textContent || 'Publish Product';
+      isAdminPublishing = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Publishing…';
+      }
 
-      alert(`"${newListing.title}" is now live on the campus marketplace.`);
+      try {
+        let newListing: Listing = {
+          id: 'admin-prod-' + Date.now(),
+          title,
+          price,
+          category,
+          type,
+          condition,
+          spot,
+          img,
+          desc,
+          seller: 'tradeX Official (Admin Store)',
+          dept: 'Verified Campus Administration',
+          priceLabel: price > 0 ? `${price.toLocaleString()} ETB` : 'FREE',
+          typeClass: type === 'Swap' ? 'type-swap' : type === 'Giveaway' ? 'type-free' : 'type-sell',
+          saved: false,
+          sold: false,
+        };
 
-      addProductForm.reset();
-      if (addProductPanel) addProductPanel.style.display = 'none';
+        if (isApiConfigured()) {
+          const created = await listingsService.createListing({
+            title,
+            category,
+            type,
+            price,
+            condition,
+            spot,
+            desc,
+            ...(img.startsWith('data:image/') ? { imageDataUrl: img } : { img }),
+            idempotencyKey: adminPublishKey,
+          });
+          if (!created) {
+            throw new Error('Server did not confirm product publication.');
+          }
+          newListing = created;
+        }
 
-      updateSummaryCounts();
-      renderOverview();
-      renderProductsTable();
+        if (marketplaceCtrl) {
+          marketplaceCtrl.addListing(newListing);
+        }
+
+        const logEntry: AuditLogEntry = {
+          id: 'audit-' + Date.now(),
+          timestamp: 'Just now',
+          actorName: 'Admin Staff',
+          action: 'CREATE_LISTING',
+          targetType: 'PRODUCT',
+          targetName: newListing.title,
+          notes: `Published official campus product in category "${category}" (${newListing.priceLabel})`,
+        };
+        auditLogs.unshift(logEntry);
+
+        alert(`"${newListing.title}" is now live on the campus marketplace.`);
+
+        adminPublishKey = null;
+        addProductForm.reset();
+        if (addProductPanel) addProductPanel.style.display = 'none';
+
+        updateSummaryCounts();
+        renderOverview();
+        renderProductsTable();
+      } catch (err) {
+        alert(err instanceof Error ? err.message : 'Failed to publish product to the database.');
+      } finally {
+        isAdminPublishing = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        }
+      }
     });
 
     // Filter Listeners

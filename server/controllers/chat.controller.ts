@@ -184,7 +184,9 @@ export const chatController = {
       }
 
       const { id } = req.params;
-      const { text, isMeetupProposal, meetupSpotId } = req.body;
+      const { text, isMeetupProposal, meetupSpotId, idempotencyKey: bodyIdempotencyKey } = req.body;
+      const rawIdempotencyKey = (req.header('Idempotency-Key') || bodyIdempotencyKey || '').trim();
+      const idempotencyKey = rawIdempotencyKey ? rawIdempotencyKey.slice(0, 128) : null;
 
       const conversation = await prisma.conversation.findUnique({
         where: { id: String(id) },
@@ -198,19 +200,63 @@ export const chatController = {
         throw new AppError('Access to this conversation is forbidden.', 403, 'FORBIDDEN');
       }
 
-      const message = await prisma.chatMessage.create({
-        data: {
-          conversationId: String(id),
-          senderId: req.user.id,
-          text: String(text),
-          isMeetupProposal: Boolean(isMeetupProposal),
-          meetupSpotId: meetupSpotId ? String(meetupSpotId) : null,
-        },
-        include: {
-          sender: { select: { id: true, fullName: true } },
-          meetupSpot: true,
-        },
-      });
+      if (idempotencyKey) {
+        const existingMessage = await prisma.chatMessage.findUnique({
+          where: {
+            conversationId_senderId_idempotencyKey: {
+              conversationId: String(id),
+              senderId: req.user.id,
+              idempotencyKey,
+            },
+          },
+          include: {
+            sender: { select: { id: true, fullName: true } },
+            meetupSpot: true,
+          },
+        });
+        if (existingMessage) {
+          return sendSuccess(res, existingMessage, 200);
+        }
+      }
+
+      let message;
+      try {
+        message = await prisma.chatMessage.create({
+          data: {
+            conversationId: String(id),
+            senderId: req.user.id,
+            text: String(text),
+            isMeetupProposal: Boolean(isMeetupProposal),
+            meetupSpotId: meetupSpotId ? String(meetupSpotId) : null,
+            ...(idempotencyKey ? { idempotencyKey } : {}),
+          },
+          include: {
+            sender: { select: { id: true, fullName: true } },
+            meetupSpot: true,
+          },
+        });
+      } catch (createErr) {
+        const errCode = (createErr as { code?: string })?.code;
+        if (idempotencyKey && errCode === 'P2002') {
+          const existingMessage = await prisma.chatMessage.findUnique({
+            where: {
+              conversationId_senderId_idempotencyKey: {
+                conversationId: String(id),
+                senderId: req.user.id,
+                idempotencyKey,
+              },
+            },
+            include: {
+              sender: { select: { id: true, fullName: true } },
+              meetupSpot: true,
+            },
+          });
+          if (existingMessage) {
+            return sendSuccess(res, existingMessage, 200);
+          }
+        }
+        throw createErr;
+      }
 
       // Update conversation lastMessageAt
       await prisma.conversation.update({
