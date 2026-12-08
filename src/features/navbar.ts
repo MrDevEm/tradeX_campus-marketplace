@@ -1,6 +1,12 @@
 import { authService, notificationService } from '../services/api';
 import type { AuthUser, CampusNotification } from '../types/marketplace';
 import { showToast } from '../utils/feedback';
+import {
+  initNotificationSoundUnlock,
+  isNotificationSoundMuted,
+  playNotificationSound,
+  toggleNotificationSoundMuted,
+} from '../utils/sound';
 
 export type NavbarOverlay = 'none' | 'notifications' | 'profile' | 'mobile-menu';
 
@@ -57,7 +63,40 @@ export function initNavbar(): void {
   const notifDrawerCard = document.getElementById('notif-drawer-card');
   const notifUnreadCount = document.getElementById('notif-unread-count');
   const btnNotifMarkRead = document.getElementById('btn-notif-mark-read');
+  const btnNotifSoundToggle = document.getElementById('btn-notif-sound-toggle');
   const notifList = document.getElementById('notif-list');
+
+  initNotificationSoundUnlock();
+
+  const renderNotifSoundButton = (): void => {
+    if (!btnNotifSoundToggle) return;
+    const muted = isNotificationSoundMuted();
+    btnNotifSoundToggle.classList.toggle('is-muted', muted);
+    btnNotifSoundToggle.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    btnNotifSoundToggle.setAttribute('aria-label', muted ? 'Unmute notification sound' : 'Mute notification sound');
+    btnNotifSoundToggle.setAttribute('title', muted ? 'Unmute notification sound' : 'Mute notification sound');
+    btnNotifSoundToggle.innerHTML = muted
+      ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>'
+      : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>';
+  };
+
+  renderNotifSoundButton();
+
+  btnNotifSoundToggle?.addEventListener(
+    'click',
+    (e) => {
+      e.stopPropagation();
+      const muted = toggleNotificationSoundMuted();
+      renderNotifSoundButton();
+      if (!muted) {
+        playNotificationSound();
+        showToast('Notification sound enabled', 'info');
+      } else {
+        showToast('Notification sound muted', 'info');
+      }
+    },
+    { signal }
+  );
 
   let activeOverlay: NavbarOverlay = 'none';
 

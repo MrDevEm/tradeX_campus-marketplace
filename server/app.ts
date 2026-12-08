@@ -17,6 +17,7 @@ import { uploadRouter } from './routes/upload.routes.ts';
 import { errorHandler, AppError } from './middleware/errorHandler.ts';
 import { globalApiRateLimiter } from './middleware/rateLimiter.ts';
 import { authenticateToken, requireRole } from './middleware/auth.ts';
+import { storageService } from './services/storage.service.ts';
 
 export function createApp() {
   const app = express();
@@ -90,8 +91,31 @@ export function createApp() {
   // Protect private student ID card documents from public access
   app.use('/uploads/id-cards', authenticateToken, requireRole('ADMIN', 'SUPERADMIN'));
 
-  // Serve non-sensitive uploaded media statically
+  // Serve non-sensitive uploaded media statically, falling back to PostgreSQL UploadedAsset
   app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+  app.use('/uploads', async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    try {
+      const key = req.path.replace(/^\/+/, '');
+      const asset = await storageService.getStoredAsset(key);
+      if (!asset) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', asset.mimeType);
+      res.setHeader(
+        'Cache-Control',
+        key.startsWith('id-cards/') ? 'private, no-store' : 'public, max-age=31536000, immutable'
+      );
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.status(200).send(asset.data);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // API Routes
   app.get('/', (req, res) => {

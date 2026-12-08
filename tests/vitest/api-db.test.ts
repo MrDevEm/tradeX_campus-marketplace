@@ -697,4 +697,45 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     expect(freeClose.status).toBe(200);
     expect(freeClose.body.data.status).toBe('GIVEN_AWAY');
   });
+
+  it('persists uploaded images in PostgreSQL UploadedAsset and serves them after ephemeral disk loss', async () => {
+    const samplePngBase64 =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    const uploadRes = await request(app)
+      .post('/api/upload/direct')
+      .set('Authorization', `Bearer ${approvedToken}`)
+      .send({ image: samplePngBase64, folder: 'listings' });
+
+    expect(uploadRes.status).toBe(200);
+    const fileUrl = String(uploadRes.body.data.fileUrl || '');
+    const uploadsIdx = fileUrl.indexOf('/uploads/');
+    expect(uploadsIdx).toBeGreaterThan(-1);
+    const uploadsPath = fileUrl.slice(uploadsIdx);
+    const key = uploadsPath.replace('/uploads/', '');
+
+    // Verify stored in PostgreSQL UploadedAsset
+    const dbAsset = await prisma.uploadedAsset.findUnique({ where: { key } });
+    expect(dbAsset).not.toBeNull();
+    expect(dbAsset?.mimeType).toBe('image/png');
+
+    // Simulate Render ephemeral filesystem wipe by deleting local file
+    const fsModule = await import('node:fs');
+    const pathModule = await import('node:path');
+    const localFilePath = pathModule.resolve(process.cwd(), 'uploads', key);
+    if (fsModule.existsSync(localFilePath)) {
+      fsModule.unlinkSync(localFilePath);
+    }
+
+    // Requesting /uploads/... still serves 200 image/png from PostgreSQL fallback
+    const fetchRes = await request(app).get(uploadsPath);
+    expect(fetchRes.status).toBe(200);
+    expect(fetchRes.headers['content-type']).toContain('image/png');
+    expect(fetchRes.body.length).toBeGreaterThan(0);
+
+    // Clean up test file
+    if (fsModule.existsSync(localFilePath)) {
+      fsModule.unlinkSync(localFilePath);
+    }
+  });
 });
