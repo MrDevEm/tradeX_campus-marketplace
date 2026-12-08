@@ -258,6 +258,12 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     const chatInput = document.getElementById('chat-msg-input') as HTMLInputElement;
     expect(chatInput.value).toBe('');
     expect(chatInput.placeholder).toBe('Write a message');
+    expect(chatInput.getAttribute('autocomplete')).toBe('off');
+    expect(chatInput.getAttribute('enterkeyhint')).toBe('send');
+    expect(chatInput.getAttribute('data-lpignore')).toBe('true');
+    expect(chatInput.getAttribute('data-1p-ignore')).toBe('true');
+    expect(chatInput.getAttribute('data-bwignore')).toBe('true');
+    expect(document.getElementById('form-send-message')?.getAttribute('autocomplete')).toBe('off');
     expect(document.querySelectorAll('#chat-thread .chat-msg-row').length).toBe(0);
 
     // Edit draft and explicitly submit
