@@ -521,4 +521,27 @@ describe('Security Probes, WebSocket AuthZ, Admin Mutations & Production Middlew
       server.close();
     }
   });
+
+  it('CORS Preflight: allows Idempotency-Key, Authorization, PATCH, and DELETE from approved frontend origin', async () => {
+    const postPreflight = await request(app)
+      .options('/api/listings')
+      .set('Origin', 'https://tradex-campus.onrender.com')
+      .set('Access-Control-Request-Method', 'POST')
+      .set('Access-Control-Request-Headers', 'content-type,authorization,idempotency-key');
+    expect([200, 204]).toContain(postPreflight.status);
+    expect(postPreflight.headers['access-control-allow-origin']).toBe('https://tradex-campus.onrender.com');
+    const allowHeaders = String(postPreflight.headers['access-control-allow-headers'] || '').toLowerCase();
+    expect(allowHeaders).toContain('idempotency-key');
+    expect(allowHeaders).toContain('authorization');
+
+    const deletePreflight = await request(app)
+      .options('/api/listings/123')
+      .set('Origin', 'https://tradex-campus.onrender.com')
+      .set('Access-Control-Request-Method', 'DELETE')
+      .set('Access-Control-Request-Headers', 'authorization');
+    expect([200, 204]).toContain(deletePreflight.status);
+    const allowMethods = String(deletePreflight.headers['access-control-allow-methods'] || '').toUpperCase();
+    expect(allowMethods).toContain('DELETE');
+    expect(allowMethods).toContain('PATCH');
+  });
 });
