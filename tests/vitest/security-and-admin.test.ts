@@ -261,6 +261,40 @@ describe('Security Probes, WebSocket AuthZ, Admin Mutations & Production Middlew
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ email: 'newstaff@aau.edu.et', fullName: 'New Staff', password: 'Password#2026' });
     expect([200, 201]).toContain(adminCreateAdmin.status);
+
+    // 7. Admin Hero Banner update + public readback + RBAC
+    const studentBannerRes = await request(app)
+      .put('/api/admin/banner')
+      .set('Authorization', `Bearer ${studentBToken}`)
+      .send({
+        badgeTag: 'LIVE',
+        badgeText: 'Hacked Banner',
+        headline1: 'Nope',
+        headline2: 'Blocked',
+        subline: 'Should fail with 403',
+      });
+    expect(studentBannerRes.status).toBe(403);
+
+    const bannerPayload = {
+      badgeTag: 'SPRING',
+      badgeText: 'Mekelle Campus Week',
+      headline1: 'Trade textbooks fast',
+      headline2: 'right on campus',
+      subline: 'Verified campus pickup with zero fees.',
+    };
+    const updateBannerRes = await request(app)
+      .put('/api/admin/banner')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send(bannerPayload);
+    expect(updateBannerRes.status).toBe(200);
+    expect(updateBannerRes.body.data.headline1).toBe(bannerPayload.headline1);
+
+    const publicBannerRes = await request(app).get('/api/banner');
+    expect(publicBannerRes.status).toBe(200);
+    expect(publicBannerRes.body.data.badgeText).toBe(bannerPayload.badgeText);
+    expect(publicBannerRes.body.data.headline1).toBe(bannerPayload.headline1);
+    expect(publicBannerRes.body.data.headline2).toBe(bannerPayload.headline2);
+    expect(publicBannerRes.body.data.subline).toBe(bannerPayload.subline);
   });
 
   it('security check: WebSocket must reject unauthenticated or unauthorized private channel subscriptions', async () => {

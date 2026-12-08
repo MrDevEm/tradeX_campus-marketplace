@@ -100,9 +100,10 @@ export const chatService = {
           const { event: eventName, data } = payload;
 
           if (eventName === 'new-message' && data) {
+            const currentUserId = authService.getCurrentUser()?.id;
             const incoming: ChatMessage = {
               id: data.id || 'msg-' + Date.now(),
-              in: true,
+              in: Boolean(!currentUserId || !data.senderId || data.senderId !== currentUserId),
               time: getFormattedTime(),
               text: data.text || '',
               isMeetupProposal: Boolean(data.isMeetupProposal),
@@ -194,9 +195,10 @@ export const chatService = {
       text: string;
       img?: string;
       meetupDetails?: CampusMeetupSpot;
+      idempotencyKey?: string;
     }
   ): Promise<ChatMessage> {
-    const newMessage: ChatMessage = {
+    let sentMessage: ChatMessage = {
       id: 'msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
       in: false, // Outgoing from current student
       time: getFormattedTime(),
@@ -207,21 +209,45 @@ export const chatService = {
     };
 
     if (isApiConfigured()) {
-      await apiRequest<ChatMessage>(API_ENDPOINTS.messaging.messages(conversationId), {
+      const persisted = await apiRequest<{
+        id: string;
+        text: string;
+        createdAt?: string;
+        isMeetupProposal?: boolean;
+        meetupSpot?: CampusMeetupSpot | null;
+      }>(API_ENDPOINTS.messaging.messages(conversationId), {
         method: 'POST',
-        body: payload,
-      }).catch((e) => console.warn('[ChatService] Server send failed, using local message:', e));
+        headers: payload.idempotencyKey
+          ? { 'Idempotency-Key': payload.idempotencyKey }
+          : undefined,
+        body: {
+          text: payload.text,
+          ...(payload.img ? { img: payload.img } : {}),
+          ...(payload.meetupDetails
+            ? { isMeetupProposal: true, meetupSpotId: payload.meetupDetails.id }
+            : {}),
+          ...(payload.idempotencyKey ? { idempotencyKey: payload.idempotencyKey } : {}),
+        },
+      });
+      if (persisted?.id) {
+        sentMessage = {
+          ...sentMessage,
+          id: persisted.id,
+          isMeetupProposal: Boolean(persisted.isMeetupProposal ?? payload.meetupDetails),
+          meetupDetails: persisted.meetupSpot || payload.meetupDetails,
+        };
+      }
     }
 
     // Broadcast outgoing message to active UI
-    messageListeners.forEach((l) => l(newMessage, conversationId));
+    messageListeners.forEach((l) => l(sentMessage, conversationId));
 
     // Simulate realistic peer reaction if in offline demo mode
     if (!isApiConfigured()) {
       this.scheduleSimulatedPeerResponse(conversationId, payload);
     }
 
-    return newMessage;
+    return sentMessage;
   },
 
   scheduleSimulatedPeerResponse(

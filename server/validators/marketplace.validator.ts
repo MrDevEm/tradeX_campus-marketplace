@@ -17,6 +17,7 @@ export const createListingSchema = z.object({
   images: z.array(z.string()).optional(),
   img: z.string().optional(),
   imageDataUrl: z.string().optional(),
+  idempotencyKey: z.string().trim().min(1).max(128).optional(),
 });
 
 export const updateListingSchema = z.object({

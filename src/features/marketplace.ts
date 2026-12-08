@@ -400,7 +400,81 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
 
   btnRemoveCreateImage?.addEventListener('click', clearCreateImageSelection);
 
+  let isPublishingListing = false;
+  let pendingPublishKey: string | null = null;
+
+  function generateIdempotencyKey(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `pub-${crypto.randomUUID()}`;
+    }
+    return `pub-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  function showPublishToast(message: string, variant: 'success' | 'error'): void {
+    const existing = document.getElementById('tradex-publish-toast');
+    if (existing) existing.remove();
+
+    const toast = document.createElement('div');
+    toast.id = 'tradex-publish-toast';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    toast.textContent = message;
+    toast.style.cssText = [
+      'position:fixed',
+      'top:20px',
+      'right:20px',
+      'z-index:10050',
+      'max-width:380px',
+      'padding:12px 16px',
+      'border-radius:12px',
+      'font-size:13.5px',
+      'font-weight:600',
+      'box-shadow:0 12px 30px rgba(0,0,0,0.22)',
+      variant === 'success'
+        ? 'background:#047857;color:#FFFFFF;border:1px solid #10B981;'
+        : 'background:#9F1239;color:#FFFFFF;border:1px solid #FB7185;',
+    ].join(';');
+    document.body.appendChild(toast);
+    window.setTimeout(() => {
+      toast.remove();
+    }, 4500);
+  }
+
+  function setCreateFormFeedback(message: string, variant: 'error' | 'info' | null): void {
+    if (!formCreate) return;
+    let feedbackEl = document.getElementById('create-listing-feedback');
+    if (!variant || !message) {
+      if (feedbackEl) feedbackEl.style.display = 'none';
+      return;
+    }
+    if (!feedbackEl) {
+      feedbackEl = document.createElement('div');
+      feedbackEl.id = 'create-listing-feedback';
+      feedbackEl.setAttribute('role', 'alert');
+      const submitBtn = formCreate.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (submitBtn && submitBtn.parentNode === formCreate) {
+        formCreate.insertBefore(feedbackEl, submitBtn);
+      } else {
+        formCreate.appendChild(feedbackEl);
+      }
+    }
+    feedbackEl.textContent = message;
+    feedbackEl.style.cssText = [
+      'display:block',
+      'margin-bottom:12px',
+      'padding:10px 12px',
+      'border-radius:10px',
+      'font-size:13px',
+      'font-weight:600',
+      variant === 'error'
+        ? 'background:#FFE4E6;color:#9F1239;border:1px solid #FECDD3;'
+        : 'background:#D1FAE5;color:#065F46;border:1px solid #A7F3D0;',
+    ].join(';');
+  }
+
   function openCreateListingModal(): void {
+    pendingPublishKey = generateIdempotencyKey();
+    setCreateFormFeedback('', null);
     modalCreate?.classList.add('is-open');
   }
 
@@ -413,24 +487,37 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   });
 
   btnCloseCreate?.addEventListener('click', () => {
+    if (isPublishingListing) return;
     modalCreate?.classList.remove('is-open');
   });
 
   formCreate?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (isPublishingListing) return;
+
     const titleEl = document.getElementById('create-title') as HTMLInputElement | null;
     const categoryEl = document.getElementById('create-category') as HTMLSelectElement | null;
     const typeEl = document.getElementById('create-type') as HTMLSelectElement | null;
     const priceEl = document.getElementById('create-price') as HTMLInputElement | null;
     const conditionEl = document.getElementById('create-condition') as HTMLSelectElement | null;
     const descEl = document.getElementById('create-desc') as HTMLTextAreaElement | null;
+    const submitBtn = formCreate.querySelector<HTMLButtonElement>('button[type="submit"]');
 
-    const title = titleEl?.value ?? '';
+    const title = (titleEl?.value ?? '').trim();
     const category = categoryEl?.value ?? 'Other';
     const type = (typeEl?.value ?? 'Buy / Sell') as ListingType;
     const price = parseFloat(priceEl?.value ?? '0') || 0;
     const condition = conditionEl?.value ?? 'Good Condition';
-    const desc = descEl?.value || 'Clean campus listing posted by verified student.';
+    const desc = (descEl?.value ?? '').trim() || 'Clean campus listing posted by verified student.';
+
+    if (title.length < 3) {
+      setCreateFormFeedback('Please enter an item title of at least 3 characters.', 'error');
+      return;
+    }
+
+    if (!pendingPublishKey) {
+      pendingPublishKey = generateIdempotencyKey();
+    }
 
     let typeClass: ListingBadgeClass = 'type-sell';
     if (type === 'Swap') typeClass = 'type-swap';
@@ -457,15 +544,23 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       priceLabel,
       condition,
       spot: '',
-      seller: 'You (Dawit M.)',
+      seller: 'You (Student)',
       dept: 'Verified Student',
       desc,
       img: uploadedCreateImageDataUrl || defaultImg,
       saved: false,
     };
 
-    if (isApiConfigured()) {
-      try {
+    const originalSubmitText = submitBtn?.textContent || 'Publish Listing';
+    isPublishingListing = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Publishing…';
+    }
+    setCreateFormFeedback('', null);
+
+    try {
+      if (isApiConfigured()) {
         const created = await listingsService.createListing({
           title,
           category,
@@ -474,21 +569,47 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
           condition,
           desc,
           imageDataUrl: uploadedCreateImageDataUrl || undefined,
+          idempotencyKey: pendingPublishKey,
         });
-        if (created) newListing = created;
-      } catch {
-        // Keep local optimistic creation if API call fails.
+        if (!created) {
+          throw new Error('Could not confirm listing publication with the server.');
+        }
+        newListing = created;
+      }
+
+      marketplaceListings = [
+        newListing,
+        ...marketplaceListings.filter((item) => item.id !== newListing.id),
+      ];
+      renderListings();
+      notifyListeners();
+
+      formCreate.reset();
+      clearCreateImageSelection();
+      pendingPublishKey = null;
+      modalCreate?.classList.remove('is-open');
+
+      showPublishToast(`"${newListing.title}" published to the marketplace!`, 'success');
+
+      if (window.location.hash !== '#marketplace') {
+        window.location.hash = '#marketplace';
+      }
+      const mktSec = document.getElementById('marketplace');
+      mktSec?.scrollIntoView({ behavior: 'smooth' });
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Failed to publish product. Please check your sign-in status and try again.';
+      setCreateFormFeedback(message, 'error');
+      showPublishToast(message, 'error');
+    } finally {
+      isPublishingListing = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = originalSubmitText;
       }
     }
-
-    marketplaceListings.unshift(newListing);
-    renderListings();
-    formCreate.reset();
-    clearCreateImageSelection();
-    modalCreate?.classList.remove('is-open');
-
-    const mktSec = document.getElementById('marketplace');
-    mktSec?.scrollIntoView({ behavior: 'smooth' });
   });
 
   renderListings();

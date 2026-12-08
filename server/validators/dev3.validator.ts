@@ -22,6 +22,7 @@ export const sendMessageSchema = z.object({
   text: z.string().min(1, 'Message text cannot be empty'),
   isMeetupProposal: z.boolean().optional(),
   meetupSpotId: z.string().optional(),
+  idempotencyKey: z.string().trim().min(1).max(128).optional(),
 });
 
 export const reviewVerificationSchema = z.object({

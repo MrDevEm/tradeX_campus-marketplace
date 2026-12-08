@@ -406,6 +406,9 @@ export function initMessaging(options: MessagingOptions): MessagingController {
         renderChatMessages();
         renderChatInfoPanel();
         setChatMobileView('chat');
+        if (currentConv && isApiConfigured()) {
+          void loadConversationMessages(currentConv.id);
+        }
       });
     });
 
@@ -622,7 +625,29 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     return user;
   }
 
-  function openChatForListing(item: Listing): void {
+  async function loadConversationMessages(convId: string): Promise<void> {
+    if (!isApiConfigured()) return;
+    try {
+      const msgs = await messagingService.fetchMessages(convId);
+      const target = activeConversations.find((c) => c.id === convId);
+      if (target && Array.isArray(msgs)) {
+        target.messages = msgs;
+        if (currentConv?.id === convId) {
+          renderChatMessages();
+          renderConversations();
+        }
+      }
+    } catch (err) {
+      console.warn('[Messaging] Could not load conversation messages:', err);
+    }
+  }
+
+  function buildSuggestedChatDraft(item: Listing): string {
+    const ownerName = (item.seller || 'there').trim();
+    return `Hi ${ownerName}, is "${item.title}" still available to meet on campus?`;
+  }
+
+  async function openChatForListing(item: Listing): Promise<void> {
     if (!item) return;
     const currentUser = requireLoggedInForChat();
     if (!currentUser) return;
@@ -634,8 +659,41 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     modalDetails?.classList.remove('is-open');
 
     let found =
-      activeConversations.find((c) => c.seller === item.seller && c.item === item.title) ||
-      activeConversations.find((c) => c.seller === item.seller);
+      activeConversations.find((c) => c.listingId && c.listingId === item.id) ||
+      activeConversations.find((c) => c.seller === item.seller && c.item === item.title);
+
+    if (isApiConfigured()) {
+      try {
+        const created = await messagingService.createOrGetConversation(item.id);
+        if (created) {
+          const existing = activeConversations.find((c) => c.id === created.id);
+          if (existing) {
+            found = existing;
+          } else {
+            found = {
+              ...created,
+              seller: created.seller || item.seller,
+              item: created.item || item.title,
+              priceLabel: created.priceLabel || item.priceLabel,
+              img: created.img || item.img,
+            };
+            activeConversations.unshift(found);
+          }
+          const persistedMsgs = await messagingService.fetchMessages(found.id);
+          if (Array.isArray(persistedMsgs)) {
+            found.messages = persistedMsgs;
+          }
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Could not open conversation with the seller. Please try again.';
+        window.alert(msg);
+        return;
+      }
+    }
+
     if (!found) {
       const nowStr = getFormattedNow();
       found = {
@@ -648,17 +706,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
         pinned: false,
         lastTime: nowStr,
         sharedMedia: [],
-        messages: [
-          {
-            id: 'm-' + Date.now(),
-            in: false,
-            time: nowStr,
-            text: `Hi ${item.seller}! I saw your listing for "${item.title}". Is it still available to meet on campus?`,
-          },
-        ],
+        messages: [],
       };
       activeConversations.unshift(found);
     }
+
     currentConv = found;
     showAllMediaFlag = false;
     setChatMobileView('chat');
@@ -666,6 +718,12 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     renderChatMessages();
     renderChatInfoPanel();
     openChatModal();
+
+    if (chatMsgInput && found.messages.length === 0) {
+      chatMsgInput.value = buildSuggestedChatDraft(item);
+      chatMsgInput.focus();
+      chatMsgInput.setSelectionRange(chatMsgInput.value.length, chatMsgInput.value.length);
+    }
   }
 
   function openInboxModal(): void {
@@ -858,10 +916,63 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     });
   }
 
-  function sendMessageText(text: string, meetupDetails?: CampusMeetupSpot): void {
-    if (!text || !currentConv) return;
+  let chatFeedbackTimer: number | null = null;
+
+  function setChatSendFeedback(message: string, variant: 'success' | 'error' | null): void {
+    window.clearTimeout(chatFeedbackTimer ?? undefined);
+    let el = document.getElementById('chat-send-feedback');
+    if (!variant || !message) {
+      if (el) el.style.display = 'none';
+      return;
+    }
+    if (!el && chatComposerWrap) {
+      el = document.createElement('div');
+      el.id = 'chat-send-feedback';
+      el.setAttribute('role', variant === 'error' ? 'alert' : 'status');
+      el.setAttribute('aria-live', 'polite');
+      if (formSendMessage && formSendMessage.parentNode === chatComposerWrap) {
+        chatComposerWrap.insertBefore(el, formSendMessage);
+      } else {
+        chatComposerWrap.appendChild(el);
+      }
+    }
+    if (!el) return;
+    el.textContent = message;
+    el.style.cssText = [
+      'display:block',
+      'margin:0 0 8px',
+      'padding:7px 11px',
+      'border-radius:8px',
+      'font-size:12.5px',
+      'font-weight:600',
+      variant === 'success'
+        ? 'background:rgba(16,185,129,0.16);color:#34D399;border:1px solid rgba(52,211,153,0.35);'
+        : 'background:rgba(244,63,94,0.18);color:#FDA4AF;border:1px solid rgba(251,113,133,0.4);',
+    ].join(';');
+
+    if (variant === 'success') {
+      chatFeedbackTimer = window.setTimeout(() => {
+        if (el) el.style.display = 'none';
+      }, 2500);
+    }
+  }
+
+  async function sendMessageText(
+    text: string,
+    meetupDetails?: CampusMeetupSpot,
+    idempotencyKey?: string
+  ): Promise<boolean> {
+    if (!text || !currentConv) return false;
     const convId = currentConv.id;
-    void chatService.sendMessage(convId, { text, meetupDetails });
+    try {
+      await chatService.sendMessage(convId, { text, meetupDetails, idempotencyKey });
+      setChatSendFeedback('Message sent', 'success');
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to send message. Please try again.';
+      setChatSendFeedback(msg, 'error');
+      return false;
+    }
   }
 
   // Subscribe to real-time chat service events
@@ -869,14 +980,14 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     const convTarget = activeConversations.find((c) => c.id === convId);
     if (!convTarget) return;
 
-    if (!convTarget.messages.some((m) => m.id === msg.id)) {
+    const alreadyExists = convTarget.messages.some((m) => m.id === msg.id);
+    if (!alreadyExists) {
       convTarget.messages.push(msg);
       convTarget.lastTime = msg.time;
       renderConversations();
-    }
-
-    if (currentConv && currentConv.id === convId) {
-      appendMessageToThread(msg);
+      if (currentConv && currentConv.id === convId) {
+        appendMessageToThread(msg);
+      }
     }
   });
 
@@ -936,19 +1047,61 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       const qm = btn.getAttribute('data-quick-msg');
       chatAttachPopover?.classList.remove('is-open');
       btnChatPlus?.classList.remove('is-active');
-      if (qm) sendMessageText(qm);
+      if (qm && chatMsgInput) {
+        chatMsgInput.value = qm;
+        chatMsgInput.focus();
+      }
     });
   });
 
-  formSendMessage?.addEventListener('submit', (e) => {
+  let isSendingMessage = false;
+  let pendingMessageKey: string | null = null;
+
+  function generateChatIdempotencyKey(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `msg-${crypto.randomUUID()}`;
+    }
+    return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  chatMsgInput?.addEventListener('input', () => {
+    // Rotate idempotency key if user edits message text after a failed attempt
+    pendingMessageKey = null;
+    setChatSendFeedback('', null);
+  });
+
+  formSendMessage?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!chatMsgInput) return;
+    if (!chatMsgInput || isSendingMessage) return;
     const text = chatMsgInput.value.trim();
     if (!text) return;
-    chatMsgInput.value = '';
-    chatAttachPopover?.classList.remove('is-open');
-    btnChatPlus?.classList.remove('is-active');
-    sendMessageText(text);
+
+    if (!pendingMessageKey) {
+      pendingMessageKey = generateChatIdempotencyKey();
+    }
+
+    const sendBtn = formSendMessage.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const sendBtnLabel = sendBtn?.querySelector('span') || sendBtn;
+    const originalLabel = sendBtnLabel?.textContent || 'Send';
+
+    isSendingMessage = true;
+    if (sendBtn) sendBtn.disabled = true;
+    if (sendBtnLabel) sendBtnLabel.textContent = 'Sending…';
+    setChatSendFeedback('', null);
+
+    try {
+      const sent = await sendMessageText(text, undefined, pendingMessageKey);
+      if (sent) {
+        chatMsgInput.value = '';
+        pendingMessageKey = null;
+        chatAttachPopover?.classList.remove('is-open');
+        btnChatPlus?.classList.remove('is-active');
+      }
+    } finally {
+      isSendingMessage = false;
+      if (sendBtn) sendBtn.disabled = false;
+      if (sendBtnLabel) sendBtnLabel.textContent = originalLabel;
+    }
   });
 
   // Global window exposure for triggers
@@ -973,6 +1126,9 @@ export function initMessaging(options: MessagingOptions): MessagingController {
           renderConversations();
           renderChatMessages();
           renderChatInfoPanel();
+          if (currentConv) {
+            void loadConversationMessages(currentConv.id);
+          }
         }
       })
       .catch(() => {});

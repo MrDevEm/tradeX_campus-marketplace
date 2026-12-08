@@ -13,6 +13,9 @@ export const listingsService = {
     if (!isApiConfigured()) return null;
     return apiRequest<Listing>(API_ENDPOINTS.listings.create, {
       method: 'POST',
+      headers: payload.idempotencyKey
+        ? { 'Idempotency-Key': payload.idempotencyKey }
+        : undefined,
       body: payload,
     });
   },

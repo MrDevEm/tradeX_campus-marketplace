@@ -147,7 +147,7 @@ export function requireApprovedUser(
     return next(new AppError('Authentication required.', 401, 'UNAUTHORIZED'));
   }
 
-  if (req.user.status !== 'APPROVED') {
+  if (req.user.status !== 'APPROVED' && req.user.role !== 'ADMIN' && req.user.role !== 'SUPERADMIN') {
     return next(
       new AppError(
         'Verified Student status required for this action.',
