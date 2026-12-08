@@ -271,7 +271,25 @@ export const adminService = {
     if (!isApiConfigured()) {
       return [...localStudents];
     }
-    return apiRequest<AdminStudent[]>(API_ENDPOINTS.admin.students);
+    const raw = await apiRequest<
+      Array<
+        AdminStudent & {
+          createdAt?: string;
+          studentProfile?: { studentId?: string; department?: string; academicYear?: string } | null;
+        }
+      >
+    >(API_ENDPOINTS.admin.students);
+    return (raw || []).map((s) => ({
+      ...s,
+      studentId: s.studentId || s.studentProfile?.studentId || 'Google Auth',
+      department: s.department || s.studentProfile?.department || 'General Studies',
+      academicYear: s.academicYear || s.studentProfile?.academicYear || 'Student',
+      joinedAt:
+        s.joinedAt ||
+        (s.createdAt
+          ? new Date(s.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : '—'),
+    }));
   },
 
   async updateStudentStatus(
