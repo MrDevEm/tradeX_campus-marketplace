@@ -171,6 +171,21 @@
             <span class="nav-item-label">About</span>
           </a>
 
+          <button type="button" class="nav-item nav-item-my-listings" id="btn-my-listings-nav" aria-label="Open My Listings" style="display: none;">
+            <span class="nav-item-icon" aria-hidden="true">
+              <svg class="nav-icon-svg" viewBox="0 0 24 24">
+                <g class="nav-icon-outline">
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                  <rect x="9" y="3" width="6" height="4" rx="1" />
+                  <line x1="9" y1="12" x2="15" y2="12" />
+                  <line x1="9" y1="16" x2="13" y2="16" />
+                </g>
+              </svg>
+              <span class="nav-icon-dot"></span>
+            </span>
+            <span class="nav-item-label">My Listings</span>
+          </button>
+
           <button type="button" class="nav-item nav-item-profile" id="btn-profile-nav" aria-label="Open Student Profile">
             <span class="nav-item-icon" aria-hidden="true">
               <svg class="nav-icon-svg" viewBox="0 0 24 24">
@@ -232,6 +247,10 @@
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                 Student Profile
               </button>
+              <button type="button" class="user-dropdown-item" id="user-menu-my-listings">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect></svg>
+                My Listings
+              </button>
               <div class="user-dropdown-divider"></div>
               <button type="button" class="user-dropdown-item is-logout" id="btn-logout">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -281,6 +300,13 @@
               <path d="M6.8 18.4a5.6 5.6 0 0 1 10.4 0"></path>
             </svg>
             Profile
+          </button>
+          <button type="button" class="mobile-nav-btn" id="mobile-btn-my-listings" style="display: none; border-radius: 12px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+              <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            </svg>
+            My Listings
           </button>
           <button type="button" class="mobile-nav-btn mobile-nav-btn-login" id="mobile-btn-login" style="border-radius: 12px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1379,10 +1405,6 @@
             <div class="dash-stat-card">
               <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Unread Chats</div>
               <div class="dash-stat-num" style="color: var(--emerald-700);">0</div>
-            </div>
-            <div class="dash-stat-card">
-              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Peer Trust Score</div>
-              <div class="dash-stat-num" style="color: var(--emerald-700);">--</div>
             </div>
           </div>
         </div>

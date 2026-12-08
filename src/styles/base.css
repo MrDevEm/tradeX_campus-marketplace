@@ -242,6 +242,12 @@ a {
   display: none;
 }
 
+.nav-links .nav-item-my-listings {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
 .nav-item {
   position: relative;
   z-index: 2;

@@ -173,7 +173,7 @@ export function initDashboard(options: DashboardOptions): void {
       renderMyListingsTable(myListingsCache);
       const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
       const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
-      updateCounts(activeCount, savedCount, 0, authService.getCurrentUser()?.status === 'APPROVED' ? '98%' : 'Pending');
+      updateCounts(activeCount, savedCount, 0);
       const statusLabel = getStatusMeta(updatedItem).label;
       showDashboardToast(`"${updatedItem.title}" marked as ${statusLabel}.`, 'success');
     }
@@ -266,7 +266,7 @@ export function initDashboard(options: DashboardOptions): void {
           renderMyListingsTable(myListingsCache);
           const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
           const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
-          updateCounts(activeCount, savedCount, 0, authService.getCurrentUser()?.status === 'APPROVED' ? '98%' : 'Pending');
+          updateCounts(activeCount, savedCount, 0);
           showDashboardToast(`"${item.title}" deleted from marketplace.`, 'success');
         } catch (err) {
           btn.disabled = false;
@@ -280,7 +280,7 @@ export function initDashboard(options: DashboardOptions): void {
     });
   }
 
-  function updateCounts(activeCount: number, savedCount: number, unreadCount: number, trustScore: string): void {
+  function updateCounts(activeCount: number, savedCount: number, unreadCount: number): void {
     if (dashNavMessagesLabel) {
       dashNavMessagesLabel.textContent = unreadCount > 0 ? `Messages (${unreadCount})` : 'Messages';
     }
@@ -294,15 +294,13 @@ export function initDashboard(options: DashboardOptions): void {
     if (statNums?.[0]) statNums[0].textContent = String(activeCount);
     if (statNums?.[1]) statNums[1].textContent = String(savedCount);
     if (statNums?.[2]) statNums[2].textContent = String(unreadCount);
-    if (statNums?.[3]) statNums[3].textContent = trustScore;
   }
 
   function renderProfileUser(user: AuthUser | null): void {
     const localListings = getLocalMyListings(user);
     const localSavedCount = (options.getListings?.() ?? []).filter((item) => item.saved).length;
-    const defaultTrust = user?.status === 'APPROVED' ? '100%' : 'Pending';
     renderMyListingsTable(localListings);
-    updateCounts(localListings.length, localSavedCount, 0, user ? defaultTrust : '--');
+    updateCounts(localListings.length, localSavedCount, 0);
 
     if (!user) {
       if (dashWelcomeSubtitle) dashWelcomeSubtitle.textContent = 'Sign in to manage your campus listings and verification status';
@@ -443,19 +441,30 @@ export function initDashboard(options: DashboardOptions): void {
     });
   }
 
+  const btnMyListingsNav = document.getElementById('btn-my-listings-nav');
+
   function closeDashboard(): void {
     dashContainer?.classList.remove('is-active');
     btnProfileNav?.classList.remove('is-active');
+    btnMyListingsNav?.classList.remove('is-active');
   }
 
-  function openDashboard(): void {
+  function openDashboard(initialView: 'profile' | 'listings' = 'profile'): void {
     if (!dashContainer) return;
     closeNavbarOverlays();
     dashContainer.classList.add('is-active');
     document.querySelectorAll('#nav-links .nav-item').forEach((el) => el.classList.remove('is-active'));
-    btnProfileNav?.classList.add('is-active');
+    if (initialView === 'listings') {
+      btnMyListingsNav?.classList.add('is-active');
+    } else {
+      btnProfileNav?.classList.add('is-active');
+    }
     renderProfileUser(authService.getCurrentUser());
-    showProfileView();
+    if (initialView === 'listings') {
+      showListingsView();
+    } else {
+      showProfileView();
+    }
     if (isApiConfigured()) {
       void Promise.all([dashboardService.fetchSummary(), dashboardService.fetchMyListings()])
         .then(([summary, apiListings]) => {
@@ -466,8 +475,7 @@ export function initDashboard(options: DashboardOptions): void {
             updateCounts(
               summary.activeListingsCount,
               summary.savedItemsCount,
-              summary.unreadChatsCount,
-              summary.trustScore
+              summary.unreadChatsCount
             );
           }
         })
@@ -477,9 +485,12 @@ export function initDashboard(options: DashboardOptions): void {
     }
   }
 
-  btnToggleDash?.addEventListener('click', openDashboard);
-  btnProfileNav?.addEventListener('click', openDashboard);
-  document.getElementById('user-menu-profile')?.addEventListener('click', openDashboard);
+  btnToggleDash?.addEventListener('click', () => openDashboard('profile'));
+  btnProfileNav?.addEventListener('click', () => openDashboard('profile'));
+  document.getElementById('user-menu-profile')?.addEventListener('click', () => openDashboard('profile'));
+  btnMyListingsNav?.addEventListener('click', () => openDashboard('listings'));
+  document.getElementById('user-menu-my-listings')?.addEventListener('click', () => openDashboard('listings'));
+  document.getElementById('mobile-btn-my-listings')?.addEventListener('click', () => openDashboard('listings'));
 
   document.querySelectorAll('#nav-links a.nav-item').forEach((link) => {
     link.addEventListener('click', () => {
