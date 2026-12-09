@@ -38,6 +38,7 @@ export const dashboardController = {
         where: {
           read: false,
           senderId: { not: userId },
+          NOT: { deletedFor: { has: userId } },
           conversation: {
             OR: [
               { buyerId: userId },

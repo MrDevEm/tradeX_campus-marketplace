@@ -1,3 +1,4 @@
+import { configureAuthenticationNavigation, resumeAfterAuthentication } from '../src/utils/authNavigation';
 import '../src/styles/index.css';
 import './admin.css';
 
@@ -236,6 +237,10 @@ function launchAdminConsole() {
 }
 
 function setupAuthGate() {
+  configureAuthenticationNavigation(() => {
+    document.body.classList.remove('is-authenticated');
+    document.getElementById('admin-auth-email')?.focus();
+  });
   const form = document.getElementById('admin-login-form') as HTMLFormElement | null;
   const emailInput = document.getElementById('admin-auth-email') as HTMLInputElement | null;
   const passInput = document.getElementById('admin-auth-password') as HTMLInputElement | null;
@@ -287,10 +292,11 @@ function setupAuthGate() {
 
       if (session.user.role !== 'ADMIN' && session.user.role !== 'SUPERADMIN') {
         await authService.logout();
-        throw new Error('Access denied: this account does not possess staff administrative privileges.');
+        throw new Error('Please sign in with a campus staff account to access this area.');
       }
 
       launchAdminConsole();
+      resumeAfterAuthentication();
     } catch (err) {
       if (errorBox) {
         errorBox.textContent = err instanceof Error ? err.message : 'Login failed. Please verify credentials.';
@@ -306,7 +312,7 @@ function setupAuthGate() {
 
   // Check if existing session has ADMIN or SUPERADMIN role
   const currentUser = authService.getCurrentUser();
-  if (currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'SUPERADMIN')) {
+  if (authService.isAuthenticated() && currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'SUPERADMIN')) {
     launchAdminConsole();
   }
 }

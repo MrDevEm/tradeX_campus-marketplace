@@ -40,3 +40,7 @@ export const moderationActionSchema = z.object({
   action: z.enum(['REMOVE_LISTING', 'WARN_USER', 'SUSPEND_USER', 'DISMISS']),
   resolutionNote: z.string().optional(),
 });
+
+export const restoreChatHistorySchema = z.object({
+  messageIds: z.array(z.string().min(1).max(128)).max(100000),
+});

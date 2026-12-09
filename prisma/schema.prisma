@@ -193,6 +193,7 @@ model Conversation {
   sellerId       String
   pinnedByBuyer  Boolean  @default(false)
   pinnedBySeller Boolean  @default(false)
+  deletedFor     String[] @default([]) // Persistent per-user inbox deletion
   lastMessageAt  DateTime @default(now())
   createdAt      DateTime @default(now())
 
@@ -214,6 +215,7 @@ model ChatMessage {
   isMeetupProposal Boolean  @default(false)
   meetupSpotId     String?
   read             Boolean  @default(false)
+  deletedFor       String[] @default([]) // Users who deleted this message from their history
   idempotencyKey   String?
   createdAt        DateTime @default(now())
 

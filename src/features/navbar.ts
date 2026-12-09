@@ -1,3 +1,4 @@
+import { requireAuthentication } from '../utils/authNavigation';
 import { authService, notificationService } from '../services/api';
 import type { AuthUser, CampusNotification } from '../types/marketplace';
 import { showToast } from '../utils/feedback';
@@ -198,7 +199,7 @@ export function initNavbar(): void {
   notificationService.subscribe((notifs) => renderNotifications(notifs));
 
   function renderNavbarSession(user: AuthUser | null): void {
-    if (user) {
+    if (user && authService.isAuthenticated()) {
       if (btnLogin) btnLogin.style.display = 'none';
       if (btnSignup) btnSignup.style.display = 'none';
       if (navUserMenu) navUserMenu.style.display = 'flex';
@@ -257,6 +258,7 @@ export function initNavbar(): void {
       'click',
       (e) => {
         e.stopPropagation();
+        if (!requireAuthentication(() => setActiveOverlay('notifications'), 'Please sign in to view your notifications.')) return;
         setActiveOverlay(activeOverlay === 'notifications' ? 'none' : 'notifications');
       },
       { signal }
@@ -429,12 +431,8 @@ export function initNavbar(): void {
   if (mobileBtnDash) {
     mobileBtnDash.addEventListener('click', () => {
       setMobileMenuOpen(false);
-      if (authService.getCurrentUser()) {
-        if (userMenuProfile) userMenuProfile.click();
-        else btnToggleDash?.click();
-      } else {
-        document.getElementById('modal-auth')?.classList.add('is-open');
-      }
+      if (userMenuProfile) userMenuProfile.click();
+      else btnToggleDash?.click();
     });
   }
 

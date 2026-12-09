@@ -1,3 +1,4 @@
+import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
 import { authService, dashboardService, listingsService } from '../services/api';
 import type { AuthUser, Listing, ListingAvailabilityStatus } from '../types/marketplace';
@@ -162,6 +163,7 @@ export function initDashboard(options: DashboardOptions): void {
       .join('');
 
     async function applyDashboardStatusChange(id: string, nextStatus: ListingAvailabilityStatus): Promise<void> {
+      if (!requireAuthentication(() => openDashboard('listings'))) return;
       const item = myListingsCache.find((l) => l.id === id);
       if (!item) return;
       let updatedItem: Listing = {
@@ -207,6 +209,7 @@ export function initDashboard(options: DashboardOptions): void {
         const nextStatus = select.value as ListingAvailabilityStatus;
         const item = myListingsCache.find((l) => l.id === id);
         if (!id || !item) return;
+        if (!requireAuthentication(() => openDashboard('listings'))) return;
 
         const prevStatus = item.status || (item.sold ? getPrimaryUnavailableStatus(item) : 'ACTIVE');
         select.disabled = true;
@@ -248,6 +251,7 @@ export function initDashboard(options: DashboardOptions): void {
         const id = btn.getAttribute('data-id');
         const item = myListingsCache.find((l) => l.id === id);
         if (!id || !item) return;
+        if (!requireAuthentication(() => openDashboard('listings'))) return;
 
         const confirmed = await showConfirmDialog({
           title: 'Delete Listing',
@@ -351,7 +355,14 @@ export function initDashboard(options: DashboardOptions): void {
     }
   }
 
-  authService.subscribe(renderProfileUser);
+  authService.subscribe(user => {
+    renderProfileUser(user);
+    if (!user) {
+      myListingsCache = [];
+      renderMyListingsTable([]);
+      updateCounts(0, 0, 0);
+    }
+  });
   renderProfileUser(authService.getCurrentUser());
 
   options.subscribeListings?.(() => {
@@ -455,6 +466,7 @@ export function initDashboard(options: DashboardOptions): void {
   }
 
   function openDashboard(initialView: 'profile' | 'listings' = 'profile'): void {
+    if (!requireAuthentication(() => openDashboard(initialView))) return;
     if (!dashContainer) return;
     closeNavbarOverlays();
     dashContainer.classList.add('is-active');
@@ -470,6 +482,11 @@ export function initDashboard(options: DashboardOptions): void {
     } else {
       showProfileView();
     }
+    refreshDashboardData();
+  }
+
+  function refreshDashboardData(): void {
+    if (!authService.isAuthenticated()) return;
     if (isApiConfigured()) {
       void Promise.all([dashboardService.fetchSummary(), dashboardService.fetchMyListings()])
         .then(([summary, apiListings]) => {
@@ -489,6 +506,8 @@ export function initDashboard(options: DashboardOptions): void {
         });
     }
   }
+
+  dashContainer?.addEventListener('tradex:resume', refreshDashboardData);
 
   btnToggleDash?.addEventListener('click', () => openDashboard('profile'));
   btnProfileNav?.addEventListener('click', () => openDashboard('profile'));

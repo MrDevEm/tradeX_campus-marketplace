@@ -1,3 +1,4 @@
+import type { ChatHistoryChange } from './messaging.service';
 import { ENV, isApiConfigured } from '../../config/env.ts';
 import type { CampusMeetupSpot, ChatMessage, Conversation, Listing } from '../../types/marketplace.ts';
 import { apiRequest, getStoredAuthToken } from './client.ts';
@@ -51,6 +52,7 @@ type TypingListener = (data: { conversationId: string; sender: string; isTyping:
 type ConnectionListener = (status: 'connected' | 'connecting' | 'disconnected') => void;
 type MarketplaceEventListener = (event: MarketplaceRealtimeEvent) => void;
 
+const historyListeners = new Set<(change: ChatHistoryChange) => void>();
 const messageListeners = new Set<MessageListener>();
 const typingListeners = new Set<TypingListener>();
 const connectionListeners = new Set<ConnectionListener>();
@@ -126,7 +128,9 @@ export const chatService = {
           const payload = JSON.parse(event.data);
           const { event: eventName, data } = payload;
 
-          if (eventName === 'new-message' && data) {
+          if (eventName === 'chat-history-changed' && data && data.userId === authService.getCurrentUser()?.id) {
+            historyListeners.forEach(listener => listener(data as ChatHistoryChange));
+          } else if (eventName === 'new-message' && data) {
             const currentUserId = authService.getCurrentUser()?.id;
             const incoming: ChatMessage = {
               id: data.id || 'msg-' + Date.now(),
@@ -215,6 +219,11 @@ export const chatService = {
   onMessage(listener: MessageListener): () => void {
     messageListeners.add(listener);
     return () => messageListeners.delete(listener);
+  },
+
+  onHistoryChange(listener: (change: ChatHistoryChange) => void): () => void {
+    historyListeners.add(listener);
+    return () => historyListeners.delete(listener);
   },
 
   onTyping(listener: TypingListener): () => void {

@@ -1,0 +1,108 @@
+/* Action feedback owns a small viewport lane; overlays reserve the same space. */
+:root {
+  --toast-space: 0px;
+  --toast-viewport-top: 0px;
+  --toast-viewport-height: 100dvh;
+}
+
+#tradex-toast-container {
+  position: fixed;
+  inset: var(--toast-viewport-top) 0 auto;
+  z-index: 10080;
+  display: flex;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 8px max(12px, env(safe-area-inset-left, 0px));
+  background: var(--studio-ground, #f7f6f2);
+  pointer-events: none;
+}
+
+#tradex-toast-container[hidden],
+.tradex-toast[hidden] {
+  display: none;
+}
+
+.tradex-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: min(520px, 100%);
+  max-height: min(180px, calc(var(--toast-viewport-height) * 0.25));
+  padding: 8px 10px 8px 14px;
+  border-radius: 14px;
+  background: #112b23;
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(2, 12, 9, 0.18);
+  font: 500 13px/1.45 var(--font-sans, sans-serif);
+  pointer-events: auto;
+  box-sizing: border-box;
+}
+
+.tradex-toast-icon {
+  display: flex;
+  flex: 0 0 16px;
+  color: var(--toast-accent);
+}
+
+.tradex-toast-message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  max-height: min(140px, calc(var(--toast-viewport-height) * 0.19));
+  scrollbar-width: thin;
+}
+
+.tradex-toast-action,
+.tradex-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  color: #fff;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tradex-toast-action { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.tradex-toast button:hover { background: rgba(255, 255, 255, 0.12); }
+.tradex-toast button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+
+/* Reserve space instead of placing feedback on top of the active task. */
+.has-toast body { padding-top: var(--toast-space); }
+.has-toast .top-navbar { top: calc(var(--toast-space) + 16px); }
+.has-toast .mobile-nav-drawer { top: calc(var(--toast-space) + 76px); }
+
+.has-toast :is(.modal-backdrop, .dashboard-view-container, .admin-dashboard-container, .admin-auth-overlay, #tradex-confirm-backdrop) {
+  top: calc(var(--toast-viewport-top) + var(--toast-space)) !important;
+  bottom: auto !important;
+  height: calc(var(--toast-viewport-height) - var(--toast-space)) !important;
+  min-height: 0;
+}
+
+.has-toast .modal-box { max-height: 100%; }
+.has-toast .chat-modal-shell { max-height: 100%; }
+.has-toast #tradex-confirm-backdrop > div,
+.has-toast .admin-auth-card { max-height: 100%; overflow-y: auto; }
+
+@media (max-width: 767px) {
+  .tradex-toast {
+    gap: 8px;
+    padding: 4px 6px 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .tradex-toast-action, .tradex-toast-close { min-width: 36px; min-height: 36px; }
+  .has-toast .top-navbar { top: calc(var(--toast-space) + 10px); }
+  .has-toast .mobile-nav-drawer { top: calc(var(--toast-space) + 72px); }
+}
+
+@media (max-width: 640px) {
+  .has-toast .notif-drawer-card { top: calc(var(--toast-space) + 72px); }
+}

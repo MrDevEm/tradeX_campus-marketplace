@@ -1,3 +1,4 @@
+import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
 import { adminService, authService, listingsService } from '../services/api';
 import type {
@@ -204,10 +205,23 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
   // Open & Close
   function openAdminDashboard(): void {
+    if (!requireAuthentication(openAdminDashboard)) return;
+    if (!['ADMIN', 'SUPERADMIN'].includes(authService.getCurrentUser()?.role ?? '')) {
+      showToast('This area is available to campus staff.', 'info');
+      return;
+    }
     container.classList.add('is-active');
     document.body.style.overflow = 'hidden';
     refreshAllData();
   }
+
+  container.addEventListener('tradex:resume', () => {
+    if (!['ADMIN', 'SUPERADMIN'].includes(authService.getCurrentUser()?.role ?? '')) {
+      closeAdminDashboard();
+      return;
+    }
+    void refreshAllData();
+  });
 
   function closeAdminDashboard(): void {
     container.classList.remove('is-active');
@@ -265,6 +279,8 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
   // Data Loading & Syncing
   async function refreshAllData(): Promise<void> {
+    const user = authService.getCurrentUser();
+    if (!authService.isAuthenticated() || !user || !['ADMIN', 'SUPERADMIN'].includes(user.role ?? '')) return;
     try {
       const [verifs, students, reps, logs, sum, remoteBanner] = await Promise.all([
         adminService.fetchVerifications(),

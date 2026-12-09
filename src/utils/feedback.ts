@@ -3,60 +3,117 @@ export type ToastVariant = 'success' | 'error' | 'warning' | 'info' | 'loading';
 export interface ToastOptions {
   id?: string;
   durationMs?: number;
+  action?: { label: string; onClick: () => void };
 }
 
 const TOAST_CONTAINER_ID = 'tradex-toast-container';
 
+interface ToastEntry {
+  element: HTMLElement;
+  duration: number | null;
+  timer?: number;
+  remaining: number;
+  startedAt: number;
+}
+
+const toastEntries = new Map<string, ToastEntry>();
+let activeToastId: string | null = null;
+let releaseLayout: (() => void) | undefined;
+
 function ensureToastContainer(): HTMLElement {
   let container = document.getElementById(TOAST_CONTAINER_ID);
   if (!container) {
+    // A new document/body (including tests and page navigation) starts a new queue.
+    releaseLayout?.();
+    toastEntries.forEach(entry => window.clearTimeout(entry.timer));
+    toastEntries.clear();
+    activeToastId = null;
     container = document.createElement('div');
     container.id = TOAST_CONTAINER_ID;
+    container.setAttribute('aria-label', 'Notifications');
     container.setAttribute('aria-live', 'polite');
     container.setAttribute('aria-atomic', 'false');
-    container.style.cssText = [
-      'position:fixed',
-      'top:16px',
-      'right:16px',
-      'z-index:10060',
-      'display:flex',
-      'flex-direction:column',
-      'gap:8px',
-      'max-width:min(400px, calc(100vw - 32px))',
-      'width:max-content',
-      'pointer-events:none',
-    ].join(';');
     document.body.appendChild(container);
+
+    const updateLayout = () => {
+      const viewport = window.visualViewport;
+      const offset = viewport?.offsetTop ?? 0;
+      const height = viewport?.height ?? window.innerHeight;
+      const railHeight = container!.hidden ? 0 : Math.ceil(container!.getBoundingClientRect().height);
+      const root = document.documentElement;
+      root.style.setProperty('--toast-space', `${railHeight}px`);
+      root.style.setProperty('--toast-viewport-top', `${offset}px`);
+      root.style.setProperty('--toast-viewport-height', `${height}px`);
+    };
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateLayout) : null;
+    observer?.observe(container);
+    window.addEventListener('resize', updateLayout);
+    window.visualViewport?.addEventListener('resize', updateLayout);
+    window.visualViewport?.addEventListener('scroll', updateLayout);
+    releaseLayout = () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', updateLayout);
+      window.visualViewport?.removeEventListener('resize', updateLayout);
+      window.visualViewport?.removeEventListener('scroll', updateLayout);
+    };
+    container.addEventListener('toast-layout', updateLayout);
   }
   return container;
 }
 
-function getVariantStyles(variant: ToastVariant): { bg: string; border: string; iconSvg: string } {
+function pauseToast(entry: ToastEntry): void {
+  if (entry.timer === undefined) return;
+  window.clearTimeout(entry.timer);
+  entry.timer = undefined;
+  entry.remaining = Math.max(0, entry.remaining - (Date.now() - entry.startedAt));
+}
+
+function resumeToast(entry: ToastEntry): void {
+  if (entry.duration === null || entry.timer !== undefined || entry.element.hidden) return;
+  entry.startedAt = Date.now();
+  entry.timer = window.setTimeout(() => dismissToast(entry.element.id), entry.remaining);
+}
+
+function advanceToastQueue(): void {
+  const container = document.getElementById(TOAST_CONTAINER_ID);
+  if (!container) return;
+  if (!activeToastId) {
+    const next = toastEntries.entries().next().value;
+    if (next) {
+      const [id, entry] = next;
+      activeToastId = id;
+      entry.element.hidden = false;
+      entry.element.setAttribute('role', entry.element.classList.contains('is-error') ? 'alert' : 'status');
+      resumeToast(entry);
+    }
+  }
+  container.hidden = !activeToastId;
+  document.documentElement.classList.toggle('has-toast', Boolean(activeToastId));
+  container.dispatchEvent(new Event('toast-layout'));
+}
+
+function getVariantStyles(variant: ToastVariant): { border: string; iconSvg: string } {
   switch (variant) {
     case 'success':
       return {
-        bg: '#047857',
         border: '#10B981',
         iconSvg:
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>',
       };
     case 'error':
       return {
-        bg: '#9F1239',
         border: '#FB7185',
         iconSvg:
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
       };
     case 'warning':
       return {
-        bg: '#92400E',
         border: '#FBBF24',
         iconSvg:
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
       };
     case 'loading':
       return {
-        bg: '#0F172A',
         border: '#34D399',
         iconSvg:
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>',
@@ -64,7 +121,6 @@ function getVariantStyles(variant: ToastVariant): { bg: string; border: string; 
     case 'info':
     default:
       return {
-        bg: '#0F172A',
         border: '#38BDF8',
         iconSvg:
           '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>',
@@ -73,8 +129,14 @@ function getVariantStyles(variant: ToastVariant): { bg: string; border: string; 
 }
 
 export function dismissToast(id: string): void {
-  const el = document.getElementById(id);
-  if (el) el.remove();
+  const entry = toastEntries.get(id);
+  if (!entry) return;
+  window.clearTimeout(entry.timer);
+  entry.element.hidden = true;
+  entry.element.remove();
+  toastEntries.delete(id);
+  if (activeToastId === id) activeToastId = null;
+  advanceToastQueue();
 }
 
 export function showToast(
@@ -84,73 +146,65 @@ export function showToast(
 ): string {
   if (typeof document === 'undefined') return '';
   const container = ensureToastContainer();
-  const id = options.id || `tradex-toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const id = options.id || `tradex-toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const previous = toastEntries.get(id);
+  const wasActive = activeToastId === id;
+  if (previous) {
+    window.clearTimeout(previous.timer);
+    previous.element.hidden = true;
+    previous.element.remove();
+  }
 
-  const existing = document.getElementById(id);
-  if (existing) existing.remove();
-
-  const { bg, border, iconSvg } = getVariantStyles(variant);
+  const { border, iconSvg } = getVariantStyles(variant);
   const toast = document.createElement('div');
   toast.id = id;
   toast.className = `tradex-toast is-${variant}`;
-  toast.setAttribute('role', variant === 'error' ? 'alert' : 'status');
-  toast.style.cssText = [
-    'pointer-events:auto',
-    'display:flex',
-    'align-items:center',
-    'gap:10px',
-    `background:${bg}`,
-    'color:#FFFFFF',
-    `border:1px solid ${border}`,
-    'border-radius:12px',
-    'padding:11px 14px',
-    'font-size:13.5px',
-    'font-weight:600',
-    'line-height:1.4',
-    'box-shadow:0 12px 30px rgba(0,0,0,0.24)',
-    'max-width:100%',
-    'box-sizing:border-box',
-  ].join(';');
+  toast.style.setProperty('--toast-accent', border);
+  toast.hidden = true;
 
   const iconWrap = document.createElement('span');
-  iconWrap.style.cssText = 'display:inline-flex;align-items:center;flex-shrink:0;';
+  iconWrap.className = 'tradex-toast-icon';
   iconWrap.innerHTML = iconSvg;
-
   const textEl = document.createElement('span');
   textEl.className = 'tradex-toast-message';
   textEl.textContent = message;
-  textEl.style.cssText = 'flex:1;min-width:0;word-break:break-word;';
+  toast.append(iconWrap, textEl);
 
+  if (options.action) {
+    const action = document.createElement('button');
+    action.type = 'button';
+    action.className = 'tradex-toast-action';
+    action.textContent = options.action.label;
+    action.addEventListener('click', () => {
+      dismissToast(id);
+      options.action?.onClick();
+    });
+    toast.appendChild(action);
+  }
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
+  closeBtn.className = 'tradex-toast-close';
   closeBtn.setAttribute('aria-label', 'Dismiss notification');
-  closeBtn.textContent = '×';
-  closeBtn.style.cssText = [
-    'background:transparent',
-    'border:none',
-    'color:rgba(255,255,255,0.85)',
-    'font-size:18px',
-    'line-height:1',
-    'cursor:pointer',
-    'padding:2px 4px',
-    'min-width:28px',
-    'min-height:28px',
-    'flex-shrink:0',
-  ].join(';');
-  closeBtn.addEventListener('click', () => toast.remove());
-
-  toast.appendChild(iconWrap);
-  toast.appendChild(textEl);
+  closeBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>';
+  closeBtn.addEventListener('click', () => dismissToast(id));
   toast.appendChild(closeBtn);
   container.appendChild(toast);
 
-  if (variant !== 'loading') {
-    const duration = options.durationMs ?? (variant === 'error' ? 5000 : 3800);
-    window.setTimeout(() => {
-      toast.remove();
-    }, duration);
-  }
-
+  const readingTime = Math.max(variant === 'error' || options.action ? 6000 : 3800, Math.min(12000, message.length * 45));
+  const duration = variant === 'loading' ? null : Math.max(1000, options.durationMs ?? readingTime);
+  const entry: ToastEntry = { element: toast, duration, remaining: duration ?? 0, startedAt: 0 };
+  toastEntries.set(id, entry);
+  toast.addEventListener('pointerenter', () => pauseToast(entry));
+  toast.addEventListener('pointerleave', () => {
+    if (!toast.contains(document.activeElement)) resumeToast(entry);
+  });
+  toast.addEventListener('focusin', () => pauseToast(entry));
+  toast.addEventListener('focusout', (event) => {
+    if (!toast.contains(event.relatedTarget as Node | null) && !toast.matches(':hover')) resumeToast(entry);
+  });
+  if (wasActive) activeToastId = null;
+  // An update to an active loading/status toast keeps its place in the queue.
+  advanceToastQueue();
   return id;
 }
 
