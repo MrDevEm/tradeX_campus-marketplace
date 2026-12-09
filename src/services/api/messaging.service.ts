@@ -194,9 +194,9 @@ export const messagingService = {
     });
   },
 
-  async reportConversation(conversationId: string, reason = 'campus-safety-report'): Promise<void> {
-    if (!isApiConfigured()) return;
-    await apiRequest<void>(API_ENDPOINTS.messaging.reportConversation(conversationId), {
+  async reportConversation(conversationId: string, reason = 'campus-safety-report'): Promise<{ id: string; duplicate: boolean }> {
+    if (!isApiConfigured()) throw new Error('Connect to TradeX to submit a report.');
+    return apiRequest<{ id: string; duplicate: boolean }>(API_ENDPOINTS.messaging.reportConversation(conversationId), {
       method: 'POST',
       body: { reason },
     });

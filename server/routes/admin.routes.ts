@@ -54,12 +54,9 @@ adminRouter.post(
   adminController.resolveReport
 );
 adminRouter.post('/reports/:id/resolve', (req, res, next) => {
-  req.body = {
-    action: req.body?.action || 'REMOVE_LISTING',
-    resolutionNote: req.body?.notes || req.body?.resolutionNote,
-  };
-  adminController.resolveReport(req, res, next);
-});
+  req.body = { action: req.body?.action, resolutionNote: req.body?.notes || req.body?.resolutionNote };
+  next();
+}, validateBody(moderationActionSchema), adminController.resolveReport);
 
 // Audit Trail
 adminRouter.get('/audit-logs', adminController.getAuditLogs);

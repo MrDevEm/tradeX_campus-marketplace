@@ -810,13 +810,19 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
   }
 
-  function reportCurrentSeller(): void {
+  const reportingConversations = new Set<string>();
+  async function reportCurrentSeller(): Promise<void> {
     if (!requireAuthentication(openInboxModal)) return;
     chatMenuDropdown?.classList.remove('is-open');
-    if (currentConv && isApiConfigured()) {
-      void messagingService.reportConversation(currentConv.id).catch(() => {});
-    }
-    showChatToast(`Reported ${currentConv ? currentConv.seller : 'user'} to Campus Safety`);
+    const conversation = currentConv;
+    if (!conversation || reportingConversations.has(conversation.id)) return;
+    reportingConversations.add(conversation.id);
+    try {
+      const report = await messagingService.reportConversation(conversation.id);
+      showChatToast(report.duplicate ? 'This report is already awaiting review.' : `Reported ${conversation.seller} to Campus Safety`);
+    } catch {
+      showToast('Could not submit your report. Please try again.', 'error');
+    } finally { reportingConversations.delete(conversation.id); }
   }
 
   document.getElementById('btn-chat-pin')?.addEventListener('click', togglePinCurrentConv);

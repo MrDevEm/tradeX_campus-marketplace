@@ -1,3 +1,4 @@
+import { reportInclude, formatReport, resolveReport, notifyReportChange } from '../services/report.service.ts';
 import type { Request, Response, NextFunction } from 'express';
 import { hashPassword, verifyPassword } from '../services/password.service.ts';
 import { revokeAllUserRefreshTokens } from '../services/token.service.ts';
@@ -220,6 +221,7 @@ export const adminController = {
         },
       });
 
+      await notifyReportChange();
       return sendSuccess(res, updated);
     } catch (err) {
       next(err);
@@ -232,21 +234,11 @@ export const adminController = {
 
       const reports = await prisma.moderationReport.findMany({
         where: status ? { status: status as 'OPEN' | 'RESOLVED' | 'DISMISSED' } : undefined,
-        include: {
-          reporter: {
-            select: { id: true, fullName: true, email: true },
-          },
-          reportedUser: {
-            select: { id: true, fullName: true, email: true },
-          },
-          listing: {
-            select: { id: true, title: true, status: true },
-          },
-        },
+        include: reportInclude,
         orderBy: { createdAt: 'desc' },
       });
 
-      return sendSuccess(res, reports, 200, { total: reports.length });
+      return sendSuccess(res, reports.map(formatReport), 200, { total: reports.length });
     } catch (err) {
       next(err);
     }
@@ -257,57 +249,7 @@ export const adminController = {
       const { id } = req.params;
       const { action, resolutionNote } = req.body;
 
-      const report = await prisma.moderationReport.findUnique({
-        where: { id: String(id) },
-        include: { listing: true, reportedUser: true },
-      });
-
-      if (!report) {
-        throw new AppError('Report not found.', 404, 'NOT_FOUND');
-      }
-
-      // Execute moderation action
-      if (action === 'REMOVE_LISTING' && report.listingId) {
-        await prisma.listing.update({
-          where: { id: report.listingId },
-          data: { status: 'REMOVED' },
-        });
-        broadcastMarketplaceEvent('listing-deleted', { id: report.listingId });
-      } else if (action === 'SUSPEND_USER' && report.reportedUserId) {
-        await prisma.user.update({
-          where: { id: report.reportedUserId },
-          data: { status: 'SUSPENDED' },
-        });
-        await prisma.listing.updateMany({
-          where: { sellerId: report.reportedUserId, status: 'ACTIVE' },
-          data: { status: 'REMOVED' },
-        });
-      }
-
-      const isDismissed = action === 'DISMISS';
-      const updated = await prisma.moderationReport.update({
-        where: { id: String(id) },
-        data: {
-          status: isDismissed ? 'DISMISSED' : 'RESOLVED',
-          actionTaken: action,
-          resolutionNote: resolutionNote || null,
-          resolvedBy: req.user?.id,
-          resolvedAt: new Date(),
-        },
-      });
-
-      // Audit Log
-      await prisma.auditLog.create({
-        data: {
-          actorId: req.user?.id || 'system-admin',
-          actorName: req.user?.fullName || 'Campus Moderator',
-          action: `REPORT_${action}`,
-          targetType: report.targetType,
-          targetName: report.listing?.title || report.reportedUser?.fullName || 'Item',
-          notes: resolutionNote || `Report ${action.toLowerCase()} executed.`,
-        },
-      });
-
+      const updated = await resolveReport(String(id), req.user!, action, resolutionNote);
       return sendSuccess(res, updated);
     } catch (err) {
       next(err);

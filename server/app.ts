@@ -1,3 +1,4 @@
+import { reportRouter } from './routes/report.routes.ts';
 import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
@@ -132,6 +133,7 @@ export function createApp() {
   app.use('/api/chat', chatRouter);
   app.use('/api/conversations', chatRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/reports', reportRouter);
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/upload', uploadRouter);
 

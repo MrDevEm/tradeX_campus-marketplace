@@ -1,6 +1,6 @@
 import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
-import { adminService, authService, listingsService } from '../services/api';
+import { adminService, authService, listingsService, chatService } from '../services/api';
 import type {
   AdminStudent,
   AdminSummary,
@@ -278,9 +278,15 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   }
 
   // Data Loading & Syncing
+  let refreshRunning = false;
+  let refreshAgain = false;
+  let refreshVersion = 0;
   async function refreshAllData(): Promise<void> {
     const user = authService.getCurrentUser();
     if (!authService.isAuthenticated() || !user || !['ADMIN', 'SUPERADMIN'].includes(user.role ?? '')) return;
+    const version = ++refreshVersion;
+    if (refreshRunning) { refreshAgain = true; return; }
+    refreshRunning = true;
     try {
       const [verifs, students, reps, logs, sum, remoteBanner] = await Promise.all([
         adminService.fetchVerifications(),
@@ -291,6 +297,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         adminService.fetchBanner().catch(() => null),
       ]);
 
+      if (version !== refreshVersion || authService.getCurrentUser()?.id !== user.id) return;
       verificationQueue = verifs.filter((v) => v.status === 'PENDING_APPROVAL');
       studentsList = students;
       reportsList = reps;
@@ -316,8 +323,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       if (activeTab === 'audit') renderAuditTrail();
     } catch (err) {
       console.error('[Admin] Error refreshing admin dashboard data:', err);
+    } finally {
+      refreshRunning = false;
+      if (refreshAgain) { refreshAgain = false; void refreshAllData(); }
     }
   }
+  chatService.onReportChange(() => { void refreshAllData(); });
+  chatService.onConnectionChange(status => { if (status === 'connected') void refreshAllData(); });
 
   function updateSummaryCounts(): void {
     const pendingCount = verificationQueue.length;
@@ -1192,7 +1204,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       reportsCountBadge.textContent = `${openReports.length} Open Report${openReports.length === 1 ? '' : 's'}`;
     }
 
-    if (openReports.length === 0) {
+    if (reportsList.length === 0) {
       reportsContainer.innerHTML = `
         <div class="admin-queue-empty-card">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="margin: 0 auto 12px; color: var(--admin-emerald);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -1203,9 +1215,9 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       return;
     }
 
-    reportsContainer.innerHTML = openReports
+    reportsContainer.innerHTML = [...openReports, ...reportsList.filter(report => report.status !== 'OPEN')]
       .map((report) => `
-        <div class="admin-report-card" data-report-id="${report.id}">
+        <div class="admin-report-card" data-report-id="${escapeHtml(report.id)}">
           <div class="admin-report-top">
             <div style="min-width: 0;">
               <div class="admin-report-title">
@@ -1213,50 +1225,53 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
                 <span>${escapeHtml(report.targetTitle)}</span>
               </div>
               <div class="admin-report-meta">
-                Reported by <strong style="color: var(--admin-text-primary);">${escapeHtml(report.reporterName)}</strong> • ${escapeHtml(report.timestamp)}
+                Reported by <strong style="color: var(--admin-text-primary);">${escapeHtml(report.reporterName)}</strong> • ${escapeHtml(Number.isNaN(Date.parse(report.timestamp)) ? report.timestamp : new Date(report.timestamp).toLocaleString())}
               </div>
             </div>
-            <span class="admin-report-badge">${escapeHtml(report.reason)}</span>
+            <span class="admin-report-badge">${escapeHtml(report.status)} · ${escapeHtml(report.reason)}</span>
           </div>
-          <div class="admin-report-details">
-            "${escapeHtml(report.details)}"
-          </div>
-          <div class="admin-report-actions">
-            <button type="button" class="btn-table-action is-danger" data-report-action="REMOVE_LISTING" data-id="${report.id}" title="Remove this flagged listing from marketplace">
+          ${report.details ? `<div class="admin-report-details">${escapeHtml(report.details)}</div>` : ''}
+          ${report.reportedUser ? `<p class="admin-report-meta">Reported user: ${escapeHtml(report.reportedUser.fullName)} · ${escapeHtml(report.reportedUser.email)} · ${escapeHtml(report.reportedUser.status)}${report.reportedUser.studentProfile?.department ? ` · ${escapeHtml(report.reportedUser.studentProfile.department)}` : ''}</p>` : ''}
+          ${report.resolutionNote ? `<p class="admin-report-details">${escapeHtml(report.resolutionNote)}${report.resolvedAt ? ` · ${escapeHtml(new Date(report.resolvedAt).toLocaleString())}` : ''}</p>` : ''}
+          ${report.status === 'OPEN' ? `<div class="admin-report-actions">
+            <button type="button" class="btn-table-action is-danger" data-report-action="REMOVE_LISTING" data-id="${escapeHtml(report.id)}" ${report.listingId ? '' : 'disabled'} title="Remove this flagged listing from marketplace">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
               Remove Listing
             </button>
-            <button type="button" class="btn-table-action is-danger" data-report-action="SUSPEND_USER" data-id="${report.id}" title="Suspend user account from publishing listings">
+            <button type="button" class="btn-table-action is-danger" data-report-action="SUSPEND_USER" data-id="${escapeHtml(report.id)}" ${report.reportedUserId ? '' : 'disabled'} title="Suspend user account from publishing listings">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="18" y1="8" x2="23" y2="13"></line><line x1="23" y1="8" x2="18" y2="13"></line></svg>
-              Suspend Seller
+              Suspend User
             </button>
             <button type="button" class="btn-table-action" data-report-action="DISMISS" data-id="${report.id}" title="Dismiss report if no violation occurred">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
               Dismiss Report
             </button>
-          </div>
+          </div>` : ''}
         </div>
       `)
       .join('');
   }
 
+  const resolvingReports = new Set<string>();
   async function handleReportAction(reportId: string, action: 'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS'): Promise<void> {
     const actionMessages: Record<'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS', string> = {
       REMOVE_LISTING: 'Report resolved: flagged listing removed from the marketplace.',
       SUSPEND_USER: 'Report resolved: seller account suspended.',
       DISMISS: 'Report dismissed: no policy violation recorded.',
     };
+    if (resolvingReports.has(reportId)) return;
+    resolvingReports.add(reportId);
     try {
-      await adminService.resolveReport(reportId, action, `Staff resolved report with ${action}`);
-      reportsList = reportsList.filter((r) => r.id !== reportId);
-      updateSummaryCounts();
-      renderReportsQueue();
-      renderOverview();
-      showToast(actionMessages[action], 'success');
+      const resolution = await adminService.resolveReport(reportId, action, actionMessages[action]);
+      if (!resolution) throw new Error('Report was not updated.');
+      await refreshAllData();
+      showToast(typeof resolution === 'object' && resolution.actionTaken !== action
+        ? 'Another moderator already handled this report. Its latest status is now shown.'
+        : actionMessages[action], 'success');
     } catch (err) {
       console.error('[Admin] Error resolving report:', err);
       showToast('Could not resolve this report. Check your connection and try again.', 'error');
-    }
+    } finally { resolvingReports.delete(reportId); }
   }
 
   // --- Audit Trail View ---

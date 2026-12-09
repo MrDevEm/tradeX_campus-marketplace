@@ -52,6 +52,7 @@ type TypingListener = (data: { conversationId: string; sender: string; isTyping:
 type ConnectionListener = (status: 'connected' | 'connecting' | 'disconnected') => void;
 type MarketplaceEventListener = (event: MarketplaceRealtimeEvent) => void;
 
+const reportListeners = new Set<() => void>();
 const historyListeners = new Set<(change: ChatHistoryChange) => void>();
 const messageListeners = new Set<MessageListener>();
 const typingListeners = new Set<TypingListener>();
@@ -114,7 +115,7 @@ export const chatService = {
 
       socket.onopen = () => {
         notifyConnectionChange('connected');
-        const authToken = token || getStoredAuthToken() || undefined;
+        const authToken = getStoredAuthToken() || token || undefined;
         if (authToken) {
           socket?.send(JSON.stringify({ type: 'auth', token: authToken }));
         }
@@ -128,7 +129,9 @@ export const chatService = {
           const payload = JSON.parse(event.data);
           const { event: eventName, data } = payload;
 
-          if (eventName === 'chat-history-changed' && data && data.userId === authService.getCurrentUser()?.id) {
+          if (eventName === 'report-changed' || eventName === 'authenticated') {
+            reportListeners.forEach(listener => listener());
+          } else if (eventName === 'chat-history-changed' && data && data.userId === authService.getCurrentUser()?.id) {
             historyListeners.forEach(listener => listener(data as ChatHistoryChange));
           } else if (eventName === 'new-message' && data) {
             const currentUserId = authService.getCurrentUser()?.id;
@@ -189,7 +192,7 @@ export const chatService = {
         if (isApiConfigured() && !reconnectTimer && typeof window !== 'undefined') {
           reconnectTimer = window.setTimeout(() => {
             reconnectTimer = null;
-            this.connectWebSocket(token);
+            this.connectWebSocket(getStoredAuthToken() || undefined);
           }, 3000);
         }
       };
@@ -219,6 +222,11 @@ export const chatService = {
   onMessage(listener: MessageListener): () => void {
     messageListeners.add(listener);
     return () => messageListeners.delete(listener);
+  },
+
+  onReportChange(listener: () => void): () => void {
+    reportListeners.add(listener);
+    return () => reportListeners.delete(listener);
   },
 
   onHistoryChange(listener: (change: ChatHistoryChange) => void): () => void {
@@ -298,3 +306,10 @@ export const chatService = {
     return sentMessage;
   },
 };
+
+// Keep private real-time subscriptions authenticated when the HTTP client rotates a session.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('tradex:token-refreshed', () => {
+    if (socket?.readyState === WebSocket.OPEN) chatService.connectWebSocket(getStoredAuthToken() || undefined);
+  });
+}
