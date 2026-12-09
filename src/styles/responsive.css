@@ -1050,9 +1050,6 @@
     opacity: 0.78;
   }
 
-  .chat-toast {
-    top: 66px;
-  }
 }
 
 /* Compact Phone Chat Tuning (<= 420px) */
@@ -1111,13 +1108,6 @@
   }
 }
 
-@media (max-width: 480px) {
-  .chat-toast {
-    white-space: normal;
-    text-align: center;
-    line-height: 1.35;
-  }
-}
 
 /* Ultra-Narrow Viewports (<= 365px) */
 @media (max-width: 365px) {

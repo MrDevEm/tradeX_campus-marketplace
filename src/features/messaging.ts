@@ -1,3 +1,5 @@
+import type { ChatHistoryChange } from '../services/api/messaging.service';
+import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
 import { INITIAL_CONVERSATIONS } from '../data/marketplaceSeed';
 import { authService, messagingService, chatService, notificationService, CAMPUS_MEETUP_SPOTS } from '../services/api';
@@ -42,9 +44,6 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const btnChatPlus = document.getElementById('btn-chat-plus');
   const chatPhotoInput = document.getElementById('chat-photo-input') as HTMLInputElement | null;
   const chatMenuDropdown = document.getElementById('chat-menu-dropdown');
-  const chatToastEl = document.getElementById('chat-toast');
-  const chatToastTextEl = document.getElementById('chat-toast-text');
-  const btnChatUndo = document.getElementById('btn-chat-undo');
   const chatLightbox = document.getElementById('chat-lightbox');
   const chatLightboxImg = document.getElementById('chat-lightbox-img') as HTMLImageElement | null;
 
@@ -65,9 +64,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       }));
 
   let currentConv: Conversation | null = activeConversations[0] || null;
+  let conversationToRestore: string | undefined;
+  let historyRevision = 0;
+  const deletedMessageIds = new Set<string>();
+  const pendingHistoryChanges = new Set<string>();
   let showAllMediaFlag = false;
-  let chatToastTimer: number | undefined;
-  let undoActionFn: (() => void) | null = null;
   let chatReturnToDetailsId: string | null = null;
 
   function getFormattedNow(): string {
@@ -76,32 +77,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function showChatToast(msg: string, onUndo?: () => void): void {
-    if (!chatToastEl || !chatToastTextEl) return;
-    chatToastTextEl.textContent = msg;
-    undoActionFn = typeof onUndo === 'function' ? onUndo : null;
-    if (btnChatUndo) {
-      btnChatUndo.style.display = undoActionFn ? 'inline-block' : 'none';
-    }
-    chatToastEl.classList.add('is-visible');
-    window.clearTimeout(chatToastTimer);
-    chatToastTimer = window.setTimeout(
-      () => {
-        chatToastEl.classList.remove('is-visible');
-        undoActionFn = null;
-      },
-      undoActionFn ? 4800 : 2400
-    );
+    showToast(msg, 'info', {
+      durationMs: onUndo ? 4800 : 2400,
+      action: onUndo ? { label: 'Undo', onClick: onUndo } : undefined,
+    });
   }
-
-  btnChatUndo?.addEventListener('click', () => {
-    if (typeof undoActionFn === 'function') {
-      const fn = undoActionFn;
-      undoActionFn = null;
-      chatToastEl?.classList.remove('is-visible');
-      window.clearTimeout(chatToastTimer);
-      fn();
-    }
-  });
 
   function setChatMobileView(view: ChatMobileView): void {
     if (chatShell) chatShell.setAttribute('data-mobile-view', view);
@@ -182,37 +162,78 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     chatLightbox.classList.add('is-open');
   }
 
-  function deleteMessageById(mid: string): void {
-    if (!currentConv || !mid) return;
-    const idx = currentConv.messages.findIndex((m) => m.id === mid);
-    if (idx === -1) return;
-    const removed = currentConv.messages[idx];
-    const convRef = currentConv;
-
-    const domNode = chatThread ? chatThread.querySelector(`.chat-msg-group[data-mid="${mid}"]`) : null;
-    if (domNode) {
-      domNode.classList.add('is-removing');
-      window.setTimeout(() => {
-        if (domNode.parentNode) domNode.parentNode.removeChild(domNode);
-      }, 170);
+  function applyHistoryChange(change: ChatHistoryChange): void {
+    historyRevision++;
+    if (change.restored) {
+      change.messageIds.forEach(id => deletedMessageIds.delete(id));
+      refreshRemoteConversations();
+      if (currentConv?.id === change.conversationId) void loadConversationMessages(change.conversationId);
+      return;
     }
-
-    currentConv.messages.splice(idx, 1);
-    renderConversations();
-
-    if (isApiConfigured()) {
-      void messagingService.deleteMessage(convRef.id, mid).catch(() => {
-        // Preserve local undo experience if offline.
-      });
-    }
-
-    showChatToast('Message deleted', () => {
-      convRef.messages.splice(Math.min(idx, convRef.messages.length), 0, removed);
-      if (currentConv && currentConv.id === convRef.id) {
-        renderChatMessages();
+    change.messageIds.forEach(id => deletedMessageIds.add(id));
+    if (change.conversationDeleted) {
+      activeConversations = activeConversations.filter(conv => conv.id !== change.conversationId);
+      if (currentConv?.id === change.conversationId) {
+        currentConv = activeConversations[0] || null;
+        if (window.innerWidth <= 767) setChatMobileView('inbox');
       }
-      renderConversations();
-    });
+    } else {
+      const conv = activeConversations.find(item => item.id === change.conversationId);
+      if (conv) {
+        const removedMedia = new Set(conv.messages.filter(message => deletedMessageIds.has(message.id)).map(message => message.img));
+        conv.messages = conv.messages.filter(message => !deletedMessageIds.has(message.id));
+        conv.sharedMedia = conv.messages.length ? conv.sharedMedia.filter(url => !removedMedia.has(url)) : [];
+        conv.lastTime = conv.messages[conv.messages.length - 1]?.time || '';
+      }
+    }
+    renderConversations();
+    renderChatMessages();
+    renderChatInfoPanel();
+    refreshRemoteConversations();
+  }
+
+  async function persistHistoryChange(
+    conversationId: string,
+    mutate: () => Promise<ChatHistoryChange | null>,
+    successMessage: string,
+    restore?: ChatHistoryChange
+  ): Promise<void> {
+    if (pendingHistoryChanges.has(conversationId)) return;
+    if (!isApiConfigured()) {
+      showToast('Connect to TradeX before changing your chat history.', 'error');
+      return;
+    }
+    const userId = authService.getCurrentUser()?.id;
+    pendingHistoryChanges.add(conversationId);
+    if (restore?.conversationDeleted) conversationToRestore = conversationId;
+    // Ignore message-list requests that began before this operation.
+    historyRevision++;
+    try {
+      const change = await mutate();
+      if (!change) throw new Error('Your chat history could not be saved. Please try again.');
+      if (authService.getCurrentUser()?.id !== userId) return;
+      applyHistoryChange(change);
+      const undoable = !restore && (change.conversationDeleted || change.messageIds.length > 0);
+      showChatToast(successMessage, undoable ? () => {
+        void persistHistoryChange(conversationId, () => messagingService.restoreHistory(change), 'Chat history restored', change);
+      } : undefined);
+    } catch {
+      if (restore?.conversationDeleted) conversationToRestore = undefined;
+      if (authService.getCurrentUser()?.id === userId) {
+        showToast(restore
+          ? 'Could not restore chat history. Please try again.'
+          : 'Could not save your chat changes. Please check your connection and try again.', 'error');
+      }
+    } finally {
+      pendingHistoryChanges.delete(conversationId);
+    }
+  }
+
+  function deleteMessageById(mid: string): void {
+    if (!requireAuthentication(openInboxModal)) return;
+    if (!currentConv || !mid) return;
+    const convId = currentConv.id;
+    void persistHistoryChange(convId, () => messagingService.deleteMessage(convId, mid), 'Message deleted');
   }
 
   function buildMessageElement(m: ChatMessage, isNew: boolean): HTMLDivElement {
@@ -294,61 +315,18 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function deleteConversationById(cid: string | null): void {
+    if (!requireAuthentication(openInboxModal)) return;
     if (!cid) return;
-    const idx = activeConversations.findIndex((c) => c.id === cid);
-    if (idx === -1) return;
-    const removedConv = activeConversations[idx];
-    const wasCurrent = currentConv && currentConv.id === cid;
-
-    activeConversations.splice(idx, 1);
-    if (wasCurrent) {
-      currentConv = activeConversations[0] || null;
-    }
-
-    renderConversations();
-    renderChatMessages();
-    renderChatInfoPanel();
-
-    if (window.innerWidth <= 767 && activeConversations.length > 0 && wasCurrent) {
-      setChatMobileView('inbox');
-    }
-
-    if (isApiConfigured()) {
-      void messagingService.deleteConversation(cid).catch(() => {});
-    }
-
-    showChatToast(`Deleted chat with ${removedConv.seller}`, () => {
-      activeConversations.splice(Math.min(idx, activeConversations.length), 0, removedConv);
-      currentConv = removedConv;
-      renderConversations();
-      renderChatMessages();
-      renderChatInfoPanel();
-      setChatMobileView('chat');
-    });
+    const conv = activeConversations.find(item => item.id === cid);
+    if (!conv) return;
+    void persistHistoryChange(cid, () => messagingService.deleteConversation(cid), `Deleted chat with ${conv.seller}`);
   }
 
   function clearCurrentChat(): void {
-    if (!currentConv || currentConv.messages.length === 0) {
-      showChatToast('No messages to clear');
-      return;
-    }
-    const convRef = currentConv;
-    const backupMsgs = [...convRef.messages];
-    convRef.messages = [];
-    renderConversations();
-    renderChatMessages();
-
-    if (isApiConfigured()) {
-      void messagingService.clearConversation(convRef.id).catch(() => {});
-    }
-
-    showChatToast('Chat messages cleared', () => {
-      convRef.messages = backupMsgs;
-      if (currentConv && currentConv.id === convRef.id) {
-        renderChatMessages();
-      }
-      renderConversations();
-    });
+    if (!requireAuthentication(openInboxModal)) return;
+    if (!currentConv) return;
+    const convId = currentConv.id;
+    void persistHistoryChange(convId, () => messagingService.clearConversation(convId), 'Chat messages cleared');
   }
 
   function renderConversations(): void {
@@ -620,25 +598,20 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     chatThread.scrollTop = chatThread.scrollHeight;
   }
 
-  function requireLoggedInForChat() {
-    const user = authService.getCurrentUser();
-    if (!user) {
-      modalDetails?.classList.remove('is-open');
-      document.getElementById('modal-auth')?.classList.add('is-open');
-      return null;
-    }
-    return user;
-  }
-
   async function loadConversationMessages(convId: string): Promise<void> {
     if (!isApiConfigured()) return;
     chatService.subscribeConversation(convId);
     void notificationService.markConversationNotificationsRead(convId);
+    const revision = historyRevision;
+    const userId = authService.getCurrentUser()?.id;
     try {
       const msgs = await messagingService.fetchMessages(convId);
+      if (revision !== historyRevision || authService.getCurrentUser()?.id !== userId) return;
       const target = activeConversations.find((c) => c.id === convId);
       if (target && Array.isArray(msgs)) {
-        target.messages = msgs;
+        target.messages = msgs.filter(message => !deletedMessageIds.has(message.id));
+        target.sharedMedia = target.messages.flatMap(message => message.img ? [message.img] : []);
+        target.lastTime = target.messages[target.messages.length - 1]?.time || '';
         if (currentConv?.id === convId) {
           renderChatMessages();
           renderConversations();
@@ -651,7 +624,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
 
   async function openChatForListing(item: Listing): Promise<void> {
     if (!item) return;
-    const currentUser = requireLoggedInForChat();
+    if (!requireAuthentication(() => { void openChatForListing(item); }, 'Please sign in to chat with the seller.')) return;
+    const currentUser = authService.getCurrentUser();
     if (!currentUser) return;
     if (item.sellerId && item.sellerId === currentUser.id) {
       showToast('You cannot start a buyer chat on your own listing.', 'warning');
@@ -730,7 +704,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function openInboxModal(): void {
-    const currentUser = requireLoggedInForChat();
+    if (!requireAuthentication(openInboxModal, 'Please sign in to view your messages.')) return;
+    const currentUser = authService.getCurrentUser();
     if (!currentUser) return;
     setChatMobileView(window.innerWidth <= 767 ? 'inbox' : 'chat');
     renderConversations();
@@ -814,6 +789,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function togglePinCurrentConv(): void {
+    if (!requireAuthentication(openInboxModal)) return;
     if (!currentConv) return;
     currentConv.pinned = !currentConv.pinned;
     renderConversations();
@@ -835,6 +811,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function reportCurrentSeller(): void {
+    if (!requireAuthentication(openInboxModal)) return;
     chatMenuDropdown?.classList.remove('is-open');
     if (currentConv && isApiConfigured()) {
       void messagingService.reportConversation(currentConv.id).catch(() => {});
@@ -896,6 +873,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   if (btnChatUploadPhoto && chatPhotoInput) {
     btnChatUploadPhoto.addEventListener('click', () => chatPhotoInput.click());
     chatPhotoInput.addEventListener('change', (e) => {
+      if (!requireAuthentication(openInboxModal, 'Please sign in to send a photo.')) return;
       const input = e.target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file || !currentConv) return;
@@ -966,12 +944,18 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
   }
 
+  modalMsg?.addEventListener('tradex:resume', () => {
+    setChatSendFeedback('', null);
+    syncChatMobileViewport();
+  });
+
   async function sendMessageText(
     text: string,
     meetupDetails?: CampusMeetupSpot,
     idempotencyKey?: string
   ): Promise<boolean> {
     if (!text || !currentConv) return false;
+    if (!requireAuthentication(openInboxModal, 'Please sign in to send your message.')) return false;
     const convId = currentConv.id;
     try {
       const sentMsg = await chatService.sendMessage(convId, { text, meetupDetails, idempotencyKey });
@@ -995,6 +979,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
 
   // Subscribe to real-time chat service events
   chatService.onMessage((msg, convId) => {
+    if (deletedMessageIds.has(msg.id)) return;
     const convTarget = activeConversations.find((c) => c.id === convId);
     if (!convTarget) {
       if (isApiConfigured() && authService.getCurrentUser()) {
@@ -1136,7 +1121,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
 
   const refreshRemoteConversations = () => {
     if (!isApiConfigured()) return;
-    if (!authService.getCurrentUser()) {
+    if (!authService.isAuthenticated() || !authService.getCurrentUser()) {
+      conversationToRestore = currentConv?.id ?? conversationToRestore;
       activeConversations = [];
       currentConv = null;
       renderConversations();
@@ -1144,11 +1130,16 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       renderChatInfoPanel();
       return;
     }
+    const revision = historyRevision;
+    const userId = authService.getCurrentUser()?.id;
     void messagingService
       .fetchConversations()
       .then((remoteConvs) => {
+        if (revision !== historyRevision || authService.getCurrentUser()?.id !== userId) return;
         if (remoteConvs) {
-          const prevActiveId = currentConv?.id;
+          remoteConvs.forEach(conv => { conv.messages = conv.messages.filter(message => !deletedMessageIds.has(message.id)); });
+          const prevActiveId = conversationToRestore ?? currentConv?.id;
+          conversationToRestore = undefined;
           activeConversations = remoteConvs;
           currentConv =
             (prevActiveId ? activeConversations.find((c) => c.id === prevActiveId) : null) ||
@@ -1166,8 +1157,26 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       .catch(() => {});
   };
 
+  chatService.onHistoryChange(applyHistoryChange);
+  let connectionInterrupted = false;
+  chatService.onConnectionChange(status => {
+    if (status !== 'connected') connectionInterrupted = true;
+    else if (connectionInterrupted) {
+      connectionInterrupted = false;
+      historyRevision++;
+      deletedMessageIds.clear();
+      refreshRemoteConversations();
+    }
+  });
   refreshRemoteConversations();
+  let sessionUserId = authService.getCurrentUser()?.id;
   authService.subscribe(() => {
+    const userId = authService.getCurrentUser()?.id;
+    if (userId !== sessionUserId) {
+      historyRevision++;
+      deletedMessageIds.clear();
+      sessionUserId = userId;
+    }
     refreshRemoteConversations();
   });
 

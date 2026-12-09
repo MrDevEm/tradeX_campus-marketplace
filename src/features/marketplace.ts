@@ -1,3 +1,4 @@
+import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
 import { CATEGORIES_DATA } from '../data/marketplaceSeed';
 import { adminService, authService, chatService, listingsService } from '../services/api';
@@ -202,6 +203,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (bkmkBtn) {
       bkmkBtn.textContent = item.saved ? 'Saved ✓' : 'Save Item';
       bkmkBtn.onclick = () => {
+        if (!requireAuthentication(() => bkmkBtn.click(), 'Please sign in to save items.')) return;
         const nextSaved = !item.saved;
         item.saved = nextSaved;
         bkmkBtn.textContent = item.saved ? 'Saved ✓' : 'Save Item';
@@ -586,7 +588,10 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     ].join(';');
   }
 
+  modalCreate?.addEventListener('tradex:resume', () => setCreateFormFeedback('', null));
+
   function openCreateListingModal(): void {
+    if (!requireAuthentication(openCreateListingModal, 'Please sign in to post a listing.')) return;
     const wasEditing = Boolean(editingListingId);
     editingListingId = null;
     if (!pendingPublishKey) {
@@ -605,6 +610,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   }
 
   function openEditListingModal(listing: Listing): void {
+    if (!requireAuthentication(() => openEditListingModal(listing))) return;
     editingListingId = listing.id;
     pendingPublishKey = null;
     const modalTitle = modalCreate?.querySelector('.modal-title');
@@ -652,6 +658,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   formCreate?.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (isPublishingListing || isUploadingCreateImage) return;
+    if (!requireAuthentication(() => modalCreate?.classList.add('is-open'), 'Please sign in to finish your listing.')) return;
 
     const titleEl = document.getElementById('create-title') as HTMLInputElement | null;
     const categoryEl = document.getElementById('create-category') as HTMLSelectElement | null;

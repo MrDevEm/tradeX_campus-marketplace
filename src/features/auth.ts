@@ -2,6 +2,8 @@ import { isApiConfigured } from '../config/env';
 import { authService } from '../services/api';
 import type { AuthTab, AuthUser, UserStatus } from '../types/marketplace';
 import { showToast } from '../utils/feedback';
+import { configureAuthenticationNavigation, resumeAfterAuthentication } from '../utils/authNavigation';
+import { closeNavbarOverlays } from './navbar';
 
 interface GoogleCredentialResponse {
   credential?: string;
@@ -325,6 +327,16 @@ export function initAuth(): void {
     });
   });
 
+  configureAuthenticationNavigation(() => {
+    closeNavbarOverlays();
+    setAuthTab('login');
+    modalAuth?.classList.add('is-open');
+    window.requestAnimationFrame(() => {
+      renderResponsiveGoogleButton();
+      formLogin?.querySelector<HTMLInputElement>('input')?.focus();
+    });
+  });
+
   btnLogin?.addEventListener('click', () => {
     setAuthTab('login');
     modalAuth?.classList.add('is-open');
@@ -356,7 +368,11 @@ export function initAuth(): void {
     user: AuthUser | null | undefined,
     flow: 'login' | 'register' | 'google' = 'login'
   ): void {
-    if (user?.status === 'PENDING_UPLOAD' && !user.department) {
+    if (!user) {
+      showToast('We could not sign you in. Please try again.', 'error');
+      return;
+    }
+    if (user.status === 'PENDING_UPLOAD' && !user.department) {
       setAuthTab('upload-id');
       modalAuth?.classList.add('is-open');
       return;
@@ -369,7 +385,7 @@ export function initAuth(): void {
         'Signed in! Your student verification is pending review — you can browse listings now.',
         'info'
       );
-      navigateToMarketplace();
+      if (!resumeAfterAuthentication()) navigateToMarketplace();
       return;
     }
 
@@ -378,7 +394,7 @@ export function initAuth(): void {
         'Signed in. Action required: check your verification status in your Profile.',
         'warning'
       );
-      navigateToMarketplace();
+      if (!resumeAfterAuthentication()) navigateToMarketplace();
       return;
     }
 
@@ -387,7 +403,7 @@ export function initAuth(): void {
     } else {
       showToast('Welcome back! Login successful.', 'success');
     }
-    navigateToMarketplace();
+    if (!resumeAfterAuthentication()) navigateToMarketplace();
   }
 
   let googleClientIdConfigured = '';
@@ -482,7 +498,7 @@ export function initAuth(): void {
 
   btnGoogleFallback?.addEventListener('click', () => {
     if (!googleClientIdConfigured) {
-      showToast('Google Sign-In is not configured yet. Ask the admin to set GOOGLE_CLIENT_ID on the server.', 'warning');
+      showToast('Google sign-in is currently unavailable. Please use your email and password.', 'warning');
       return;
     }
     (window as GoogleAccountsWindow).google?.accounts?.id?.prompt();
@@ -626,7 +642,7 @@ export function initAuth(): void {
       } else {
         showToast('Account created successfully!', 'success');
       }
-      navigateToMarketplace();
+      if (!resumeAfterAuthentication()) navigateToMarketplace();
     } catch (err) {
       const message =
         err instanceof Error ? err.message : 'Could not submit your student profile. Check your connection and try again.';

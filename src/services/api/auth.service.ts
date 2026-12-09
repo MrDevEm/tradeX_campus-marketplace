@@ -44,7 +44,9 @@ export const authService = {
   },
 
   isAuthenticated(): boolean {
-    return Boolean(getStoredAuthToken() || getStoredAuthUser());
+    return isApiConfigured()
+      ? Boolean(getStoredAuthToken())
+      : Boolean(getStoredAuthToken() || getStoredAuthUser());
   },
 
   setCurrentUser(user: AuthUser | null): void {
@@ -103,7 +105,7 @@ export const authService = {
 
   async loginWithGoogle(idToken: string): Promise<AuthSession | null> {
     if (!isApiConfigured()) {
-      throw new Error('Backend API is not configured for Google Sign-In.');
+      throw new Error('Google sign-in is currently unavailable. Please use your email and password.');
     }
 
     const session = await apiRequest<AuthSession>(API_ENDPOINTS.auth.googleLogin, {
@@ -301,7 +303,8 @@ export const authService = {
     }
     try {
       const res = await apiRequest<{ user?: AuthUser; data?: { user?: AuthUser } }>(
-        API_ENDPOINTS.auth.session
+        API_ENDPOINTS.auth.session,
+        { authFailure: 'silent' }
       );
       const user = res?.user || res?.data?.user || getStoredAuthUser();
       if (user) {
@@ -325,6 +328,7 @@ export const authService = {
       if (isApiConfigured()) {
         await apiRequest<void>(API_ENDPOINTS.auth.logout, {
           method: 'POST',
+          authFailure: 'silent',
           ...(refreshToken ? { body: { refreshToken } } : {}),
         });
       }

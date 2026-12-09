@@ -60,9 +60,5 @@ jobs:
       - name: Build frontend & admin bundles
         run: npm run build && npm run build:admin
 
-      - name: Serve bundles and run Playwright E2E & axe-core tests
-        run: |
-          npx vite preview --port 4173 --host 127.0.0.1 &
-          npx vite preview --config vite.admin.config.ts --port 4174 --host 127.0.0.1 &
-          sleep 3
-          npx playwright test
+      - name: Run Playwright E2E & axe-core tests
+        run: npx playwright test

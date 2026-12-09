@@ -127,6 +127,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
   timeoutMs?: number;
   skipAuthRefresh?: boolean;
+  authFailure?: 'prompt' | 'silent';
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -187,6 +188,41 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         if (refreshed) {
           return apiRequest<T>(path, { ...options, skipAuthRefresh: true });
         }
+      }
+
+      if (response.status === 401) {
+        if (!isAuthEndpoint) {
+          setStoredAuthToken(null);
+          setStoredRefreshToken(null);
+          setStoredAuthUser(null);
+          if (options.authFailure !== 'silent') {
+            window.dispatchEvent(new Event('tradex:authentication-required'));
+          }
+        }
+        const message = path.startsWith('/auth/login')
+          ? 'Email or password is incorrect. Please try again.'
+          : path.startsWith('/auth/google')
+            ? 'Google sign-in could not be verified. Please try again.'
+            : 'Please sign in to continue.';
+        throw new ApiError(message, response.status);
+      }
+
+      if (response.status === 403) {
+        const code = payload?.error?.code;
+        const message = code === 'VERIFICATION_REQUIRED'
+          ? 'Your student account needs to be approved before you can do this.'
+          : code === 'ACCOUNT_SUSPENDED'
+            ? 'Your account is suspended. Please contact campus support.'
+            : code === 'EMAIL_NOT_VERIFIED'
+              ? 'Please verify your email address with Google, then try again.'
+              : code === 'GMAIL_ONLY'
+                ? 'Please use a Gmail account to sign in with Google.'
+                : 'You do not have permission to do this.';
+        throw new ApiError(message, response.status);
+      }
+
+      if (isAuthEndpoint && (response.status >= 500 || response.status === 404)) {
+        throw new ApiError('Account access is temporarily unavailable. Please try again shortly.', response.status);
       }
 
       const errorMessage =

@@ -1597,54 +1597,7 @@ body.chat-modal-open {
   background: #047857;
 }
 
-/* Inline Toast with Undo & Lightbox inside Chat Modal */
-.chat-toast {
-  position: absolute;
-  top: 18px;
-  left: 50%;
-  transform: translateX(-50%) translateY(-12px);
-  background: #0F2F26;
-  color: #E6FBF6;
-  border: 1px solid rgba(6, 214, 160, 0.45);
-  padding: 8px 14px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  font-weight: 600;
-  box-shadow: 0 12px 28px rgba(2, 12, 9, 0.55);
-  opacity: 0;
-  pointer-events: none;
-  z-index: 45;
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  white-space: nowrap;
-  max-width: calc(100% - 28px);
-}
-
-.chat-toast.is-visible {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateX(-50%) translateY(0);
-}
-
-.chat-toast-undo {
-  background: rgba(6, 214, 160, 0.18);
-  color: var(--emerald-500);
-  border: 1px solid rgba(6, 214, 160, 0.35);
-  border-radius: 6px;
-  padding: 3px 10px;
-  font-family: var(--font-sans);
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.chat-toast-undo:hover {
-  background: var(--emerald-500);
-  color: #051611;
-}
-
+/* Photo lightbox inside Chat Modal */
 .chat-lightbox {
   position: absolute;
   inset: 0;

@@ -3,6 +3,14 @@ import type { CampusMeetupSpot, ChatMessage, Conversation } from '../../types/ma
 import { getStoredAuthUser, apiRequest } from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 
+export interface ChatHistoryChange {
+  conversationId: string;
+  messageIds: string[];
+  conversationDeleted: boolean;
+  restored?: boolean;
+  userId?: string;
+}
+
 interface BackendConversation {
   id: string;
   listingId?: string;
@@ -44,6 +52,7 @@ interface BackendChatMessage {
   time?: string;
   createdAt?: string;
   img?: string;
+  mediaUrl?: string | null;
   isMeetupProposal?: boolean;
   meetupSpot?: CampusMeetupSpot | null;
   meetupDetails?: CampusMeetupSpot;
@@ -72,7 +81,7 @@ export function normalizeBackendMessage(raw: BackendChatMessage): ChatMessage {
     in: isIncoming,
     time: raw.time || formatMessageTime(raw.createdAt),
     text: raw.text,
-    ...(raw.img ? { img: raw.img } : {}),
+    ...(raw.img || raw.mediaUrl ? { img: raw.img || raw.mediaUrl || undefined } : {}),
     ...(raw.isMeetupProposal ? { isMeetupProposal: true } : {}),
     ...(raw.meetupDetails || raw.meetupSpot
       ? { meetupDetails: raw.meetupDetails || raw.meetupSpot || undefined }
@@ -146,24 +155,34 @@ export const messagingService = {
     return raw ? normalizeBackendMessage(raw) : null;
   },
 
-  async deleteMessage(conversationId: string, messageId: string): Promise<void> {
-    if (!isApiConfigured()) return;
-    await apiRequest<void>(API_ENDPOINTS.messaging.deleteMessage(conversationId, messageId), {
+  async deleteMessage(conversationId: string, messageId: string): Promise<ChatHistoryChange | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest<ChatHistoryChange>(API_ENDPOINTS.messaging.deleteMessage(conversationId, messageId), {
       method: 'DELETE',
     });
   },
 
-  async clearConversation(conversationId: string): Promise<void> {
-    if (!isApiConfigured()) return;
-    await apiRequest<void>(API_ENDPOINTS.messaging.messages(conversationId), {
+  async clearConversation(conversationId: string): Promise<ChatHistoryChange | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest<ChatHistoryChange>(API_ENDPOINTS.messaging.messages(conversationId), {
       method: 'DELETE',
     });
   },
 
-  async deleteConversation(conversationId: string): Promise<void> {
-    if (!isApiConfigured()) return;
-    await apiRequest<void>(API_ENDPOINTS.messaging.conversationDetail(conversationId), {
+  async deleteConversation(conversationId: string): Promise<ChatHistoryChange | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest<ChatHistoryChange>(API_ENDPOINTS.messaging.conversationDetail(conversationId), {
       method: 'DELETE',
+    });
+  },
+
+  async restoreHistory(change: ChatHistoryChange): Promise<ChatHistoryChange | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest<ChatHistoryChange>(change.conversationDeleted
+      ? API_ENDPOINTS.messaging.restoreConversation(change.conversationId)
+      : API_ENDPOINTS.messaging.restoreMessages(change.conversationId), {
+      method: 'POST',
+      body: { messageIds: change.messageIds },
     });
   },
 

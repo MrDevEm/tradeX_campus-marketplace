@@ -136,6 +136,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('shows Publishing... pending state, disables duplicate submits, handles errors, and redirects on API confirmation', async () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
     vi.spyOn(listingsService, 'fetchListings').mockResolvedValue([]);
     let resolveCreate!: (val: ReturnType<typeof Object>) => void;
@@ -198,6 +199,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('does not auto-send on chat open, keeps input empty with "Write a message" placeholder, and persists messages only on explicit Send', async () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
     vi.spyOn(authService, 'getCurrentUser').mockReturnValue({
       id: 'buyer-1',
@@ -317,6 +319,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('allows owner to mark listing Sold/Swapped/Given Away, edit, and delete in dashboard while hiding unavailable items from marketplace', async () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
     const ownerUser = {
       id: 'owner-1',
@@ -416,6 +419,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('shows immediate image preview, upload progress %, optimized status, and saves uploaded URL on publish', async () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     const apiSpy = vi.spyOn(envModule, 'isApiConfigured').mockReturnValue(true);
     vi.spyOn(listingsService, 'fetchListings').mockResolvedValue([]);
     const compressSpy = vi.spyOn(imageUploadUtils, 'compressImageFile').mockResolvedValue({
@@ -485,6 +489,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('supports browser popstate back and left-to-right swipe-back without losing unsaved draft data', async () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     const modalCreate = document.getElementById('modal-create-listing')!;
     const titleInput = document.getElementById('create-title') as HTMLInputElement;
 
@@ -779,6 +784,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('closes notification dropdown on notification click, profile open, outside click, and Escape', async () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     vi.spyOn(authService, 'getCurrentUser').mockReturnValue({
       id: 'user-notif-1',
       email: 'notif@student.edu',
@@ -886,6 +892,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(dashContainer.textContent).not.toContain('Peer Trust Score');
 
     // Logged in: visible and opens My Listings view inside student profile
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     getUserSpy.mockReturnValue({
       id: 'user-myl-1',
       email: 'student@campus.edu',
@@ -908,6 +915,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('plays notification chime via Web Audio API when unmuted and toggles mute in notification drawer', () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     setNotificationSoundMuted(false);
     const startMock = vi.fn();
     const stopMock = vi.fn();
@@ -974,6 +982,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
   });
 
   it('deduplicates notifications by id, keeps unread count in sync on dismiss, and places send feedback below composer', async () => {
+    localStorage.setItem('tradex_auth_token', 'test-session-token');
     notificationService.clearNotifications();
     await notificationService.pushNotification({
       id: 'dup-notif-1',

@@ -2,9 +2,35 @@ import type { Request, Response, NextFunction } from 'express';
 import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
+import { deleteChatHistory, restoreChatHistory } from '../services/chatDeletion.service.ts';
 import { broadcastToConversation, broadcastToUser } from '../realtime/gateway.ts';
 
+function publicChatRecord<T extends { deletedFor: string[] }>(message: T) {
+  const { deletedFor: _deletedFor, ...result } = message;
+  return result;
+}
+
+function historyHandler(action: 'delete-message' | 'clear' | 'delete-conversation' | 'restore' | 'restore-conversation') {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user) throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+      const conversationId = String(req.params.id);
+      const result = action === 'restore' || action === 'restore-conversation'
+        ? await restoreChatHistory(req.user.id, conversationId, req.body.messageIds, action === 'restore-conversation')
+        : await deleteChatHistory(req.user.id, conversationId, action === 'delete-message' ? String(req.params.messageId) : undefined, action === 'delete-conversation');
+      // Broadcast only after commit, to every device belonging to the deleting user.
+      broadcastToUser(req.user.id, 'chat-history-changed', { ...result, userId: req.user.id });
+      return sendSuccess(res, result);
+    } catch (error) { next(error); }
+  };
+}
+
 export const chatController = {
+  deleteMessage: historyHandler('delete-message'),
+  clearMessages: historyHandler('clear'),
+  deleteConversation: historyHandler('delete-conversation'),
+  restoreMessages: historyHandler('restore'),
+  restoreConversation: historyHandler('restore-conversation'),
   async getConversations(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user) {
@@ -14,6 +40,7 @@ export const chatController = {
       const conversations = await prisma.conversation.findMany({
         where: {
           OR: [{ buyerId: req.user.id }, { sellerId: req.user.id }],
+          NOT: { deletedFor: { has: req.user.id } },
         },
         include: {
           listing: {
@@ -41,6 +68,7 @@ export const chatController = {
             },
           },
           messages: {
+            where: { NOT: { deletedFor: { has: req.user.id } } },
             orderBy: { createdAt: 'desc' },
             take: 1,
           },
@@ -57,6 +85,7 @@ export const chatController = {
               conversationId: conv.id,
               senderId: { not: req.user?.id },
               read: false,
+              NOT: { deletedFor: { has: req.user!.id } },
             },
           });
 
@@ -67,7 +96,7 @@ export const chatController = {
             lastMessageAt: conv.lastMessageAt,
             pinned: isBuyer ? conv.pinnedByBuyer : conv.pinnedBySeller,
             unreadCount,
-            lastMessage: conv.messages[0] || null,
+            lastMessage: conv.messages[0] ? publicChatRecord(conv.messages[0]) : null,
             participant: {
               id: otherParty.id,
               fullName: otherParty.fullName,
@@ -120,7 +149,8 @@ export const chatController = {
       });
 
       if (existingConversation) {
-        return sendSuccess(res, existingConversation, 200);
+        await prisma.$executeRaw`UPDATE "Conversation" SET "deletedFor" = array_remove("deletedFor", ${req.user.id}) WHERE "id" = ${existingConversation.id}`;
+        return sendSuccess(res, publicChatRecord(existingConversation), 200);
       }
 
       if (listing.status !== 'ACTIVE') {
@@ -153,7 +183,7 @@ export const chatController = {
         },
       });
 
-      return sendSuccess(res, conversation, 201);
+      return sendSuccess(res, publicChatRecord(conversation), 201);
     } catch (err) {
       next(err);
     }
@@ -184,12 +214,13 @@ export const chatController = {
           conversationId: String(id),
           senderId: { not: req.user.id },
           read: false,
+          NOT: { deletedFor: { has: req.user.id } },
         },
         data: { read: true },
       });
 
       const messages = await prisma.chatMessage.findMany({
-        where: { conversationId: String(id) },
+        where: { conversationId: String(id), NOT: { deletedFor: { has: req.user.id } } },
         include: {
           sender: {
             select: { id: true, fullName: true },
@@ -199,7 +230,7 @@ export const chatController = {
         orderBy: { createdAt: 'asc' },
       });
 
-      return sendSuccess(res, messages, 200, { total: messages.length });
+      return sendSuccess(res, messages.map(publicChatRecord), 200, { total: messages.length });
     } catch (err) {
       next(err);
     }
@@ -243,7 +274,10 @@ export const chatController = {
           },
         });
         if (existingMessage) {
-          return sendSuccess(res, existingMessage, 200);
+          if (existingMessage.deletedFor.includes(req.user.id)) {
+            throw new AppError('This message was deleted. Please send a new message.', 409, 'MESSAGE_DELETED');
+          }
+          return sendSuccess(res, publicChatRecord(existingMessage), 200);
         }
       }
 
@@ -280,7 +314,10 @@ export const chatController = {
             },
           });
           if (existingMessage) {
-            return sendSuccess(res, existingMessage, 200);
+            if (existingMessage.deletedFor.includes(req.user.id)) {
+              throw new AppError('This message was deleted. Please send a new message.', 409, 'MESSAGE_DELETED');
+            }
+            return sendSuccess(res, publicChatRecord(existingMessage), 200);
           }
         }
         throw createErr;
@@ -289,7 +326,7 @@ export const chatController = {
       // Update conversation lastMessageAt
       await prisma.conversation.update({
         where: { id: String(id) },
-        data: { lastMessageAt: new Date() },
+        data: { lastMessageAt: new Date(), deletedFor: [] },
       });
 
       // Notify the recipient
@@ -327,7 +364,7 @@ export const chatController = {
         createdAt: notif.createdAt,
       });
 
-      return sendSuccess(res, message, 201);
+      return sendSuccess(res, publicChatRecord(message), 201);
     } catch (err) {
       next(err);
     }
