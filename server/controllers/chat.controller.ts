@@ -132,14 +132,14 @@ export const chatController = {
         throw new AppError('You cannot initiate a chat for your own listing.', 400, 'CANNOT_CHAT_OWN_LISTING');
       }
 
-      const existingConversation = await prisma.conversation.findUnique({
+      const existingConversation = await prisma.conversation.findFirst({
         where: {
-          listingId_buyerId_sellerId: {
-            listingId: String(listingId),
-            buyerId: req.user.id,
-            sellerId: listing.sellerId,
-          },
+          OR: [
+            { buyerId: req.user.id, sellerId: listing.sellerId },
+            { buyerId: listing.sellerId, sellerId: req.user.id },
+          ],
         },
+        orderBy: { lastMessageAt: 'desc' },
         include: {
           listing: true,
           seller: {
@@ -161,16 +161,8 @@ export const chatController = {
         );
       }
 
-      const conversation = await prisma.conversation.upsert({
-        where: {
-          listingId_buyerId_sellerId: {
-            listingId: String(listingId),
-            buyerId: req.user.id,
-            sellerId: listing.sellerId,
-          },
-        },
-        update: {},
-        create: {
+      const conversation = await prisma.conversation.create({
+        data: {
           listingId: String(listingId),
           buyerId: req.user.id,
           sellerId: listing.sellerId,
