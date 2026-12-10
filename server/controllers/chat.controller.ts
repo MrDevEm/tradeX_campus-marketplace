@@ -102,6 +102,17 @@ export const chatController = {
         }
       }
 
+      if (duplicatesByPrimary.size > 0) {
+        await prisma.$transaction(async (tx) => {
+          for (const { primary, dupIds } of duplicatesByPrimary.values()) {
+            await tx.chatMessage.updateMany({
+              where: { conversationId: { in: dupIds } },
+              data: { conversationId: primary.id },
+            });
+          }
+        });
+      }
+
       const uniqueConversations = Array.from(seenByOtherParty.values());
 
       const formatted = await Promise.all(
