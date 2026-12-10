@@ -5,8 +5,20 @@ import { sendSuccess } from '../middleware/envelope.ts';
 import { deleteChatHistory, restoreChatHistory } from '../services/chatDeletion.service.ts';
 import { broadcastToConversation, broadcastToUser } from '../realtime/gateway.ts';
 
-function publicChatRecord<T extends { deletedFor: string[] }>(message: T) {
+type SellerContext = { sellerId: string; listing: { publicSellerName: string | null } };
+function publicChatRecord<T extends { deletedFor: string[]; sender?: { id: string; fullName: string } }>(message: T, context?: SellerContext) {
   const { deletedFor: _deletedFor, ...result } = message;
+  if (result.sender && context?.listing.publicSellerName && result.sender.id === context.sellerId) {
+    result.sender = { ...result.sender, fullName: context.listing.publicSellerName };
+  }
+  return result;
+}
+
+function publicConversation<T extends SellerContext & { deletedFor: string[]; seller: { fullName: string; studentProfile: unknown } }>(conversation: T) {
+  const result = publicChatRecord(conversation);
+  if (conversation.listing.publicSellerName) {
+    result.seller = { ...result.seller, fullName: conversation.listing.publicSellerName, studentProfile: null };
+  }
   return result;
 }
 
@@ -47,6 +59,8 @@ export const chatController = {
             select: {
               id: true,
               title: true,
+              publicSellerName: true,
+              sellerId: true,
               price: true,
               type: true,
               images: true,
@@ -99,9 +113,9 @@ export const chatController = {
             lastMessage: conv.messages[0] ? publicChatRecord(conv.messages[0]) : null,
             participant: {
               id: otherParty.id,
-              fullName: otherParty.fullName,
-              department: otherParty.studentProfile?.department || 'Student',
-              avatarUrl: otherParty.studentProfile?.avatarUrl || null,
+              fullName: isBuyer ? conv.listing.publicSellerName || otherParty.fullName : otherParty.fullName,
+              department: isBuyer && conv.listing.publicSellerName ? 'Campus seller' : otherParty.studentProfile?.department || 'Student',
+              avatarUrl: isBuyer && conv.listing.publicSellerName ? null : otherParty.studentProfile?.avatarUrl || null,
             },
           };
         })
@@ -143,14 +157,14 @@ export const chatController = {
         include: {
           listing: true,
           seller: {
-            include: { studentProfile: true },
+            select: { id: true, fullName: true, studentProfile: true },
           },
         },
       });
 
       if (existingConversation) {
         await prisma.$executeRaw`UPDATE "Conversation" SET "deletedFor" = array_remove("deletedFor", ${req.user.id}) WHERE "id" = ${existingConversation.id}`;
-        return sendSuccess(res, publicChatRecord(existingConversation), 200);
+        return sendSuccess(res, publicConversation(existingConversation), 200);
       }
 
       if (listing.status !== 'ACTIVE') {
@@ -178,12 +192,12 @@ export const chatController = {
         include: {
           listing: true,
           seller: {
-            include: { studentProfile: true },
+            select: { id: true, fullName: true, studentProfile: true },
           },
         },
       });
 
-      return sendSuccess(res, publicChatRecord(conversation), 201);
+      return sendSuccess(res, publicConversation(conversation), 201);
     } catch (err) {
       next(err);
     }
@@ -198,6 +212,7 @@ export const chatController = {
       const { id } = req.params;
       const conversation = await prisma.conversation.findUnique({
         where: { id: String(id) },
+        include: { listing: { select: { publicSellerName: true } } },
       });
 
       if (!conversation) {
@@ -230,7 +245,7 @@ export const chatController = {
         orderBy: { createdAt: 'asc' },
       });
 
-      return sendSuccess(res, messages.map(publicChatRecord), 200, { total: messages.length });
+      return sendSuccess(res, messages.map(message => publicChatRecord(message, conversation)), 200, { total: messages.length });
     } catch (err) {
       next(err);
     }
@@ -249,6 +264,7 @@ export const chatController = {
 
       const conversation = await prisma.conversation.findUnique({
         where: { id: String(id) },
+        include: { listing: { select: { publicSellerName: true } } },
       });
 
       if (!conversation) {
@@ -277,7 +293,7 @@ export const chatController = {
           if (existingMessage.deletedFor.includes(req.user.id)) {
             throw new AppError('This message was deleted. Please send a new message.', 409, 'MESSAGE_DELETED');
           }
-          return sendSuccess(res, publicChatRecord(existingMessage), 200);
+          return sendSuccess(res, publicChatRecord(existingMessage, conversation), 200);
         }
       }
 
@@ -317,7 +333,7 @@ export const chatController = {
             if (existingMessage.deletedFor.includes(req.user.id)) {
               throw new AppError('This message was deleted. Please send a new message.', 409, 'MESSAGE_DELETED');
             }
-            return sendSuccess(res, publicChatRecord(existingMessage), 200);
+            return sendSuccess(res, publicChatRecord(existingMessage, conversation), 200);
           }
         }
         throw createErr;
@@ -329,13 +345,16 @@ export const chatController = {
         data: { lastMessageAt: new Date(), deletedFor: [] },
       });
 
+      const senderName = conversation.sellerId === req.user.id
+        ? conversation.listing.publicSellerName || req.user.fullName
+        : req.user.fullName;
       // Notify the recipient
       const recipientId = conversation.buyerId === req.user.id ? conversation.sellerId : conversation.buyerId;
       const notif = await prisma.campusNotification.create({
         data: {
           userId: recipientId,
           type: 'CHAT',
-          title: `New message from ${req.user.fullName}`,
+          title: `New message from ${senderName}`,
           message: text.slice(0, 100),
           entityId: String(id),
         },
@@ -346,7 +365,7 @@ export const chatController = {
         id: message.id,
         conversationId: String(id),
         senderId: req.user.id,
-        senderName: req.user.fullName,
+        senderName,
         text: message.text,
         isMeetupProposal: message.isMeetupProposal,
         meetupSpot: message.meetupSpot,
@@ -364,7 +383,7 @@ export const chatController = {
         createdAt: notif.createdAt,
       });
 
-      return sendSuccess(res, publicChatRecord(message), 201);
+      return sendSuccess(res, publicChatRecord(message, conversation), 201);
     } catch (err) {
       next(err);
     }

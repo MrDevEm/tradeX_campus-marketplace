@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const createListingSchema = z.object({
+  publicSellerName: z.string().trim().min(1, "Enter a seller name").max(80, "Seller name must be at most 80 characters").optional(),
   title: z.string().min(3, 'Title must be at least 3 characters'),
   category: z.string().min(1, 'Category is required'),
   type: z.string().optional().default('SELL'),
@@ -21,6 +22,7 @@ export const createListingSchema = z.object({
 });
 
 export const updateListingSchema = z.object({
+  publicSellerName: z.string().trim().min(1, "Enter a seller name").max(80, "Seller name must be at most 80 characters").optional(),
   title: z.string().min(3).optional(),
   category: z.string().min(1).optional(),
   type: z.string().optional(),

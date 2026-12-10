@@ -292,6 +292,11 @@
                 </div>
                 <form id="admin-add-product-form" class="bento-form-grid">
                   <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-new-seller-name">Public seller name *</label>
+                    <input type="text" id="admin-new-seller-name" class="admin-text-input" maxlength="80" required aria-describedby="admin-seller-name-help" placeholder="Name shown on this listing" />
+                    <small id="admin-seller-name-help">Shown on the listing and in chat. Replies go to your admin account.</small>
+                  </div>
+                  <div class="admin-field-group">
                     <label class="admin-input-label" for="admin-new-title">Title *</label>
                     <input type="text" id="admin-new-title" class="admin-text-input" placeholder="e.g. Engineering Mathematics Textbook" required />
                   </div>
@@ -316,7 +321,7 @@
                   </div>
                   <div class="admin-field-group">
                     <label class="admin-input-label" for="admin-new-price">Price (ETB)</label>
-                    <input type="number" id="admin-new-price" class="admin-text-input" placeholder="e.g. 450" min="0" />
+                    <input type="number" id="admin-new-price" class="admin-text-input" placeholder="e.g. 450" min="0" step="0.01" />
                   </div>
                   <div class="admin-field-group">
                     <label class="admin-input-label" for="admin-new-condition">Condition</label>
@@ -334,6 +339,15 @@
                   <div class="admin-field-group bento-span-2">
                     <label class="admin-input-label" for="admin-new-img-url">Image URL</label>
                     <input type="text" id="admin-new-img-url" class="admin-text-input" placeholder="/images/products/book.png" />
+                  </div>
+                  <div class="admin-field-group bento-span-2 full-width admin-product-upload">
+                    <label class="admin-input-label" for="admin-new-image-file">Upload product photo</label>
+                    <input type="file" id="admin-new-image-file" class="admin-text-input" accept="image/jpeg,image/png,image/webp" aria-describedby="admin-image-status" />
+                    <small id="admin-image-status" role="status">JPEG, PNG or WebP, up to 10 MB. A selected photo replaces the image URL.</small>
+                    <div id="admin-image-preview-panel" hidden>
+                      <img id="admin-image-preview" alt="Selected product photo" />
+                      <button type="button" id="admin-remove-image" class="btn-table-action">Remove photo</button>
+                    </div>
                   </div>
                   <div class="admin-field-group bento-span-2">
                     <label class="admin-input-label" for="admin-new-desc">Description</label>

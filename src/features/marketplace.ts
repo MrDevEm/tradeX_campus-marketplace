@@ -878,7 +878,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   };
 
   function addListing(listing: Listing): void {
-    marketplaceListings.unshift(listing);
+    marketplaceListings = [listing, ...marketplaceListings.filter(item => item.id !== listing.id)];
     renderListings();
     notifyListeners();
   }

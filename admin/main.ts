@@ -38,7 +38,7 @@ const standaloneMarketplaceCtrl: MarketplaceController = {
   getListings: () => listingsCache,
   getSelectedListing: () => listingsCache[0],
   addListing: (listing: Listing) => {
-    listingsCache.unshift(listing);
+    listingsCache = [listing, ...listingsCache.filter(item => item.id !== listing.id)];
     notifySubscribers();
   },
   deleteListing: (id: string) => {

@@ -15,6 +15,8 @@ interface BackendConversation {
   id: string;
   listingId?: string;
   listing?: {
+    sellerId?: string;
+    publicSellerName?: string | null;
     id?: string;
     title?: string;
     price?: number | string;
@@ -111,6 +113,8 @@ export function normalizeBackendConversation(raw: BackendConversation): Conversa
     id: raw.id,
     listingId: raw.listingId || raw.listing?.id,
     seller: sellerName,
+    ...(raw.listing?.publicSellerName && raw.listing.sellerId !== getStoredAuthUser()?.id
+      ? { publicSellerName: raw.listing.publicSellerName } : {}),
     item: title,
     priceLabel,
     img,

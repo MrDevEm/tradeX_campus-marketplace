@@ -1746,21 +1746,26 @@
               <div class="admin-form-card">
                 <div class="admin-form-header">
                   <div>
-                    <h3 class="admin-form-title">Create &amp; Publish Official Campus Product</h3>
-                    <p class="admin-form-desc">This product will immediately appear in the marketplace catalog with official administrator verification.</p>
+                    <h3 class="admin-form-title">Create &amp; Publish Product</h3>
+                    <p class="admin-form-desc">Choose a public seller name for this listing. Your admin account manages the listing and replies.</p>
                   </div>
                   <button type="button" class="admin-close-btn" id="btn-admin-close-add-product" aria-label="Close add product form">✕</button>
                 </div>
 
                 <form id="admin-add-product-form" class="admin-product-form-grid">
                   <div class="admin-field-group">
+                    <label class="admin-input-label" for="admin-new-seller-name">Public seller name *</label>
+                    <input type="text" id="admin-new-seller-name" class="admin-text-input" maxlength="80" required aria-describedby="admin-seller-name-help" placeholder="Name shown on this listing" />
+                    <small id="admin-seller-name-help">Shown on the listing and in chat. Replies go to your admin account.</small>
+                  </div>
+                  <div class="admin-field-group">
                     <label class="admin-input-label" for="admin-new-title">Product Title <span style="color: #06D6A0;">*</span></label>
-                    <input type="text" id="admin-new-title" class="admin-text-input" placeholder="e.g. Official AAU Campus Hoodie - Navy (Medium)" required />
+                    <input type="text" id="admin-new-title" class="admin-text-input" placeholder="e.g. Campus Hoodie - Navy (Medium)" required />
                   </div>
 
                   <div class="admin-field-group">
                     <label class="admin-input-label" for="admin-new-price">Price in ETB <span style="color: #06D6A0;">*</span></label>
-                    <input type="number" id="admin-new-price" class="admin-text-input" placeholder="e.g. 1200" min="0" step="10" required />
+                    <input type="number" id="admin-new-price" class="admin-text-input" placeholder="e.g. 1200" min="0" step="0.01" required />
                   </div>
 
                   <div class="admin-field-group">
@@ -1787,7 +1792,7 @@
                   <div class="admin-field-group">
                     <label class="admin-input-label" for="admin-new-condition">Condition</label>
                     <select id="admin-new-condition" class="admin-select-input">
-                      <option value="Brand New">Brand New (Official Campus Stock)</option>
+                      <option value="Brand New">Brand New</option>
                       <option value="Like New">Like New (Mint Condition)</option>
                       <option value="Good Condition">Good Condition</option>
                     </select>
@@ -1815,6 +1820,15 @@
                     <input type="url" id="admin-new-img-url" class="admin-text-input" style="margin-top: 8px;" placeholder="Or paste custom image URL: https://..." value="/images/listings/college-textbooks.jpg" />
                   </div>
 
+                  <div class="admin-field-group bento-span-2 full-width admin-product-upload">
+                    <label class="admin-input-label" for="admin-new-image-file">Upload product photo</label>
+                    <input type="file" id="admin-new-image-file" class="admin-text-input" accept="image/jpeg,image/png,image/webp" aria-describedby="admin-image-status" />
+                    <small id="admin-image-status" role="status">JPEG, PNG or WebP, up to 10 MB. A selected photo replaces the image URL.</small>
+                    <div id="admin-image-preview-panel" hidden>
+                      <img id="admin-image-preview" alt="Selected product photo" />
+                      <button type="button" id="admin-remove-image" class="btn-table-action">Remove photo</button>
+                    </div>
+                  </div>
                   <div class="admin-field-group full-width">
                     <label class="admin-input-label" for="admin-new-desc">Product Description</label>
                     <textarea id="admin-new-desc" class="admin-textarea-input" rows="3" placeholder="Describe the item, features, and official pickup instructions..."></textarea>

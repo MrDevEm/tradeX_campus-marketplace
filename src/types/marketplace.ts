@@ -51,6 +51,7 @@ export interface Listing {
 }
 
 export interface CreateListingPayload {
+  publicSellerName?: string;
   title: string;
   category: string;
   type: ListingType;
@@ -82,6 +83,7 @@ export interface ChatMessage {
 }
 
 export interface Conversation {
+  publicSellerName?: string;
   id: string;
   listingId?: string;
   seller: string;
