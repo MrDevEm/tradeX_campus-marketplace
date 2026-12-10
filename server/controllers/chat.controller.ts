@@ -126,6 +126,10 @@ export const chatController = {
                 primary.pinnedBySeller = true;
               }
             }
+
+            await tx.conversation.deleteMany({
+              where: { id: { in: dupIds } },
+            });
           }
         });
       }
