@@ -727,6 +727,13 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     });
   });
 
+  modalMsg?.addEventListener('click', (e) => {
+    if (e.target === modalMsg) {
+      chatReturnToDetailsId = null;
+      closeChatModal();
+    }
+  });
+
   document.querySelectorAll('[data-chat-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
       const view = tab.getAttribute('data-chat-tab') as ChatMobileView | null;
