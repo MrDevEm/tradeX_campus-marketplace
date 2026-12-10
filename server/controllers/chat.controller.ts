@@ -78,11 +78,27 @@ export const chatController = {
 
       // Deduplicate/merge any legacy conversations between the same two users
       const seenByOtherParty = new Map<string, (typeof conversations)[number]>();
+      const duplicatesByPrimary = new Map<string, { primary: (typeof conversations)[number]; dupIds: string[]; anyPinned: boolean }>();
+
       for (const conv of conversations) {
         const isBuyer = conv.buyerId === req.user.id;
         const otherPartyId = isBuyer ? conv.sellerId : conv.buyerId;
-        if (!seenByOtherParty.has(otherPartyId)) {
+        const isPinned = isBuyer ? conv.pinnedByBuyer : conv.pinnedBySeller;
+        const existingPrimary = seenByOtherParty.get(otherPartyId);
+
+        if (!existingPrimary) {
           seenByOtherParty.set(otherPartyId, conv);
+        } else {
+          let entry = duplicatesByPrimary.get(existingPrimary.id);
+          if (!entry) {
+            const primaryPinned = existingPrimary.buyerId === req.user.id
+              ? existingPrimary.pinnedByBuyer
+              : existingPrimary.pinnedBySeller;
+            entry = { primary: existingPrimary, dupIds: [], anyPinned: primaryPinned };
+            duplicatesByPrimary.set(existingPrimary.id, entry);
+          }
+          entry.dupIds.push(conv.id);
+          if (isPinned) entry.anyPinned = true;
         }
       }
 
