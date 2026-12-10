@@ -76,8 +76,20 @@ export const chatController = {
         orderBy: { lastMessageAt: 'desc' },
       });
 
+      // Deduplicate/merge any legacy conversations between the same two users
+      const seenByOtherParty = new Map<string, (typeof conversations)[number]>();
+      for (const conv of conversations) {
+        const isBuyer = conv.buyerId === req.user.id;
+        const otherPartyId = isBuyer ? conv.sellerId : conv.buyerId;
+        if (!seenByOtherParty.has(otherPartyId)) {
+          seenByOtherParty.set(otherPartyId, conv);
+        }
+      }
+
+      const uniqueConversations = Array.from(seenByOtherParty.values());
+
       const formatted = await Promise.all(
-        conversations.map(async (conv) => {
+        uniqueConversations.map(async (conv) => {
           const isBuyer = conv.buyerId === req.user?.id;
           const otherParty = isBuyer ? conv.seller : conv.buyer;
           const unreadCount = await prisma.chatMessage.count({
