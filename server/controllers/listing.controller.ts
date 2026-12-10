@@ -73,10 +73,10 @@ export function formatListing(item: ListingWithRelations, currentUserId?: string
   const imagesList = Array.isArray(item.images) && item.images.length > 0 ? item.images : [];
   const primaryImg = imagesList[0] || '/images/products/book.png';
 
-  const sellerName = item.seller?.fullName || 'Campus Student';
-  const deptLabel = item.seller?.studentProfile
+  const sellerName = item.publicSellerName || item.seller?.fullName || 'Campus Student';
+  const deptLabel = item.publicSellerName ? 'Campus seller' : item.seller?.studentProfile
     ? `${item.seller.studentProfile.department}, ${item.seller.studentProfile.academicYear}`
-    : 'Mekelle University Student';
+    : 'Campus seller';
 
   return {
     id: item.id,
@@ -116,7 +116,7 @@ function parseListingType(val?: string): ListingType {
 function parseListingCondition(val?: string): ListingCondition {
   if (!val) return ListingCondition.GOOD;
   const normalized = val.toUpperCase().replace(/\s+/g, '_').trim();
-  if (normalized.includes('BRAND')) return ListingCondition.BRAND_NEW;
+  if (normalized === 'NEW' || normalized.includes('BRAND')) return ListingCondition.BRAND_NEW;
   if (normalized.includes('LIKE')) return ListingCondition.LIKE_NEW;
   if (normalized.includes('EXCELLENT')) return ListingCondition.EXCELLENT;
   if (normalized.includes('FAIR')) return ListingCondition.FAIR;
@@ -330,6 +330,12 @@ export const listingController = {
         idempotencyKey: bodyIdempotencyKey,
       } = req.body;
 
+      const isAdmin = req.user.role === UserRole.ADMIN || req.user.role === UserRole.SUPERADMIN;
+      const publicSellerName = req.body.publicSellerName;
+      if (publicSellerName !== undefined && !isAdmin) {
+        throw new AppError('Only admins can set a public seller name.', 403, 'FORBIDDEN');
+      }
+
       const rawIdempotencyKey = (req.header('Idempotency-Key') || bodyIdempotencyKey || '').trim();
       const idempotencyKey = rawIdempotencyKey ? rawIdempotencyKey.slice(0, 128) : null;
 
@@ -385,27 +391,42 @@ export const listingController = {
       }
 
       try {
-        const newListing = await prisma.listing.create({
-          data: {
-            sellerId: req.user.id,
-            title: String(title).trim(),
-            category: String(category).trim(),
-            type: resolvedType,
-            price: Number(price),
-            condition: resolvedCondition,
-            campusSpot: resolvedSpot,
-            description: resolvedDesc,
-            images: storedImages,
-            status: ListingStatus.ACTIVE,
-            ...(idempotencyKey ? { idempotencyKey } : {}),
-          },
-          include: {
-            seller: {
-              include: {
-                studentProfile: true,
+        const newListing = await prisma.$transaction(async (tx) => {
+          const created = await tx.listing.create({
+            data: {
+              sellerId: req.user!.id,
+              publicSellerName,
+              title: String(title).trim(),
+              category: String(category).trim(),
+              type: resolvedType,
+              price: Number(price),
+              condition: resolvedCondition,
+              campusSpot: resolvedSpot,
+              description: resolvedDesc,
+              images: storedImages,
+              status: ListingStatus.ACTIVE,
+              ...(idempotencyKey ? { idempotencyKey } : {}),
+            },
+            include: {
+              seller: {
+                include: {
+                  studentProfile: true,
+                },
               },
             },
-          },
+          });
+
+          if (isAdmin) {
+            await tx.auditLog.create({ data: {
+              actorId: req.user!.id,
+              actorName: req.user!.fullName,
+              action: 'CREATE_LISTING',
+              targetType: 'LISTING',
+              targetName: created.title,
+              notes: `Listing ${created.id}; public seller: ${publicSellerName || req.user!.fullName}`,
+            } });
+          }
+          return created;
         });
 
         const formatted = formatListing(newListing, req.user.id);
@@ -485,6 +506,10 @@ export const listingController = {
 
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const dataToUpdate: any = {};
+      if (req.body.publicSellerName !== undefined) {
+        if (!isAdmin) throw new AppError('Only admins can set a public seller name.', 403, 'FORBIDDEN');
+        dataToUpdate.publicSellerName = req.body.publicSellerName;
+      }
       if (title !== undefined) dataToUpdate.title = String(title).trim();
       if (category !== undefined) dataToUpdate.category = String(category).trim();
       if (type !== undefined) dataToUpdate.type = parseListingType(type);

@@ -161,6 +161,7 @@ model VerificationRequest {
 model Listing {
   id          String           @id @default(uuid())
   sellerId    String
+  publicSellerName String? @db.VarChar(80) // Per-listing display name; ownership stays with the admin
   title       String
   category    String // Books, Electronics, Dorm, Supplies, Clothing
   type        ListingType      @default(SELL)

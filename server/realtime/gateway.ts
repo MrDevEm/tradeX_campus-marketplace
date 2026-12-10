@@ -164,17 +164,21 @@ function handleInboundMessage(ws: WebSocket, msg: InboundMessage): void {
           sendToSocket(ws, 'auth_error', { message: 'Unauthorized typing event.' });
           break;
         }
-        // Broadcast typing indicator to the other participant in the conversation
-        broadcastToChannel(
-          channelName,
-          'typing',
-          {
-            conversationId: msg.conversationId,
-            sender: user.fullName || 'Student',
-            isTyping: Boolean(msg.isTyping),
-          },
-          ws // Exclude sender
-        );
+        void prisma.conversation.findUnique({
+          where: { id: msg.conversationId },
+          select: { sellerId: true, buyerId: true, listing: { select: { publicSellerName: true } },
+            seller: { select: { fullName: true } }, buyer: { select: { fullName: true } } },
+        }).then(conversation => {
+          // Recheck access after the asynchronous lookup, including account switches.
+          if (!conversation || socketUsers.get(ws) !== user || !socketChannels.get(ws)?.has(channelName)) return;
+          if (user.userId !== conversation.sellerId && user.userId !== conversation.buyerId) return;
+          const sender = user.userId === conversation.sellerId
+            ? conversation.listing.publicSellerName || conversation.seller.fullName
+            : conversation.buyer.fullName;
+          broadcastToChannel(channelName, 'typing', {
+            conversationId: msg.conversationId, sender, isTyping: Boolean(msg.isTyping),
+          }, ws);
+        }).catch(() => { /* A failed typing lookup must not interrupt chat. */ });
       }
       break;
 

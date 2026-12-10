@@ -1,4 +1,5 @@
 import { requireAuthentication } from '../utils/authNavigation';
+import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
 import { isApiConfigured } from '../config/env';
 import { adminService, authService, listingsService, chatService } from '../services/api';
 import type {
@@ -87,6 +88,11 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const btnCloseAddProduct = document.getElementById('btn-admin-close-add-product');
   const btnCancelProduct = document.getElementById('btn-admin-cancel-product');
   const addProductForm = document.getElementById('admin-add-product-form') as HTMLFormElement | null;
+  const inputNewSellerName = document.getElementById('admin-new-seller-name') as HTMLInputElement | null;
+  const inputNewImageFile = document.getElementById('admin-new-image-file') as HTMLInputElement | null;
+  const imagePreview = document.getElementById('admin-image-preview') as HTMLImageElement | null;
+  const imagePreviewPanel = document.getElementById('admin-image-preview-panel');
+  const imageStatus = document.getElementById('admin-image-status');
   const inputNewTitle = document.getElementById('admin-new-title') as HTMLInputElement | null;
   const inputNewPrice = document.getElementById('admin-new-price') as HTMLInputElement | null;
   const inputNewCategory = document.getElementById('admin-new-category') as HTMLSelectElement | null;
@@ -650,12 +656,47 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         const imgUrl = btn.getAttribute('data-img');
         if (imgUrl && inputNewImgUrl) {
           inputNewImgUrl.value = imgUrl;
+          adminPublishKey = null;
         }
       });
     });
 
     let isAdminPublishing = false;
     let adminPublishKey: string | null = null;
+
+    let selectedPhoto: File | null = null;
+    let photoUrl: string | null = null;
+    let previewUrl: string | null = null;
+    const resetPhoto = () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = null;
+      selectedPhoto = null;
+      photoUrl = null;
+      if (inputNewImageFile) inputNewImageFile.value = '';
+      if (imagePreview) imagePreview.removeAttribute('src');
+      if (imagePreviewPanel) imagePreviewPanel.hidden = true;
+      if (imageStatus) imageStatus.textContent = 'JPEG, PNG or WebP, up to 10 MB. A selected photo replaces the image URL.';
+    };
+    inputNewImageFile?.addEventListener('change', () => {
+      adminPublishKey = null;
+      const file = inputNewImageFile.files?.[0];
+      resetPhoto();
+      if (!file) return;
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
+        showToast('Choose a JPEG, PNG or WebP photo up to 10 MB.', 'warning');
+        return;
+      }
+      selectedPhoto = file;
+      previewUrl = URL.createObjectURL(file);
+      if (imagePreview) imagePreview.src = previewUrl;
+      if (imagePreviewPanel) imagePreviewPanel.hidden = false;
+      if (imageStatus) imageStatus.textContent = `${file.name} — ready to upload.`;
+    });
+    document.getElementById('admin-remove-image')?.addEventListener('click', () => {
+      resetPhoto();
+      adminPublishKey = null;
+    });
+    addProductForm?.addEventListener('input', () => { if (!isAdminPublishing) adminPublishKey = null; });
 
     // Form Submit
     addProductForm?.addEventListener('submit', async (e) => {
@@ -664,14 +705,25 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
       const submitBtn = addProductForm.querySelector<HTMLButtonElement>('button[type="submit"]');
       const title = inputNewTitle?.value.trim() || '';
-      const price = parseFloat(inputNewPrice?.value || '0') || 0;
+      const publicSellerName = inputNewSellerName?.value.trim() || '';
+      const enteredPrice = Number(inputNewPrice?.value || '0');
       const category = inputNewCategory?.value || 'Books';
       const type = (inputNewType?.value || 'Buy / Sell') as Listing['type'];
+      const price = type === 'Giveaway' ? 0 : enteredPrice;
       const condition = inputNewCondition?.value || 'Brand New';
-      const spot = inputNewSpot?.value.trim() || 'Official Campus Store / Bookstore';
+      const spot = inputNewSpot?.value.trim() || 'Main Library Plaza';
       const img = inputNewImgUrl?.value.trim() || '/images/listings/college-textbooks.jpg';
-      const desc = inputNewDesc?.value.trim() || 'Official university campus product verified by TradeX.';
+      const desc = inputNewDesc?.value.trim() || '';
 
+      if (!publicSellerName || publicSellerName.length > 80) {
+        showToast('Enter a public seller name (up to 80 characters).', 'warning');
+        inputNewSellerName?.focus();
+        return;
+      }
+      if (!Number.isFinite(price) || price < 0) {
+        showToast('Enter a valid price of zero or more.', 'warning');
+        return;
+      }
       if (title.length < 3) {
         showToast('Enter a product title (at least 3 characters) before publishing.', 'warning');
         return;
@@ -684,6 +736,9 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             : `adm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       }
 
+      const controls = Array.from(addProductForm.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea, button'));
+      const disabledStates = controls.map(control => control.disabled);
+      controls.forEach(control => { control.disabled = true; });
       const originalText = submitBtn?.textContent || 'Publish Product';
       isAdminPublishing = true;
       if (submitBtn) {
@@ -692,61 +747,32 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       }
 
       try {
-        let newListing: Listing = {
-          id: 'admin-prod-' + Date.now(),
-          title,
-          price,
-          category,
-          type,
-          condition,
-          spot,
-          img,
-          desc,
-          seller: 'tradeX Official (Admin Store)',
-          dept: 'Verified Campus Administration',
-          priceLabel: price > 0 ? `${price.toLocaleString()} ETB` : 'FREE',
-          typeClass: type === 'Swap' ? 'type-swap' : type === 'Giveaway' ? 'type-free' : 'type-sell',
-          saved: false,
-          sold: false,
-        };
-
-        if (isApiConfigured()) {
-          const created = await listingsService.createListing({
-            title,
-            category,
-            type,
-            price,
-            condition,
-            spot,
-            desc,
-            ...(img.startsWith('data:image/') ? { imageDataUrl: img } : { img }),
-            idempotencyKey: adminPublishKey,
+        if (!isApiConfigured()) throw new Error('The server is unavailable. Please try again when connected.');
+        if (selectedPhoto && !photoUrl) {
+          if (imageStatus) imageStatus.textContent = 'Preparing photo…';
+          const compressed = await compressImageFile(selectedPhoto);
+          photoUrl = await uploadOptimizedImage(compressed, 'listings', percent => {
+            if (imageStatus) imageStatus.textContent = `Uploading photo: ${percent}%`;
           });
-          if (!created) {
-            throw new Error('Server did not confirm product publication.');
-          }
-          newListing = created;
         }
+        const productImage = photoUrl || img;
+        const newListing = await listingsService.createListing({
+          title, category, type, price, condition, spot, desc, publicSellerName,
+          ...(productImage.startsWith('data:image/') ? { imageDataUrl: productImage } : { img: productImage }),
+          idempotencyKey: adminPublishKey,
+        });
+        if (!newListing) throw new Error('Server did not confirm product publication. Please try again.');
 
         if (marketplaceCtrl) {
           marketplaceCtrl.addListing(newListing);
         }
 
-        const logEntry: AuditLogEntry = {
-          id: 'audit-' + Date.now(),
-          timestamp: 'Just now',
-          actorName: 'Admin Staff',
-          action: 'CREATE_LISTING',
-          targetType: 'PRODUCT',
-          targetName: newListing.title,
-          notes: `Published official campus product in category "${category}" (${newListing.priceLabel})`,
-        };
-        auditLogs.unshift(logEntry);
-
         showToast(`"${newListing.title}" is now live on the campus marketplace.`, 'success');
 
         adminPublishKey = null;
         addProductForm.reset();
+        resetPhoto();
+        void refreshAllData();
         if (addProductPanel) addProductPanel.style.display = 'none';
 
         updateSummaryCounts();
@@ -756,6 +782,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         showToast(err instanceof Error ? err.message : 'Failed to publish product to the database.', 'error');
       } finally {
         isAdminPublishing = false;
+        controls.forEach((control, index) => { control.disabled = disabledStates[index]; });
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = originalText;
