@@ -104,11 +104,28 @@ export const chatController = {
 
       if (duplicatesByPrimary.size > 0) {
         await prisma.$transaction(async (tx) => {
-          for (const { primary, dupIds } of duplicatesByPrimary.values()) {
+          for (const { primary, dupIds, anyPinned } of duplicatesByPrimary.values()) {
             await tx.chatMessage.updateMany({
               where: { conversationId: { in: dupIds } },
               data: { conversationId: primary.id },
             });
+
+            if (anyPinned) {
+              const isPrimaryBuyer = primary.buyerId === req.user!.id;
+              if (isPrimaryBuyer && !primary.pinnedByBuyer) {
+                await tx.conversation.update({
+                  where: { id: primary.id },
+                  data: { pinnedByBuyer: true },
+                });
+                primary.pinnedByBuyer = true;
+              } else if (!isPrimaryBuyer && !primary.pinnedBySeller) {
+                await tx.conversation.update({
+                  where: { id: primary.id },
+                  data: { pinnedBySeller: true },
+                });
+                primary.pinnedBySeller = true;
+              }
+            }
           }
         });
       }
