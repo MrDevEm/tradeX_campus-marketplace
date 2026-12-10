@@ -3800,3 +3800,31 @@ body.chat-modal-open {
 }
 
 
+
+/* Keep report details and persistent history readable in both admin entry points. */
+#admin-reports-container .admin-report-card {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#admin-reports-container .admin-report-top {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+#admin-reports-container .admin-report-meta {
+  margin-block: 6px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+#admin-reports-container .admin-report-actions { flex-wrap: wrap; }
+@media (max-width: 820px) {
+  /* The standalone shell otherwise keeps a desktop column beside the reports. */
+  .admin-standalone-body .admin-dashboard-container:has(#admin-pane-reports.is-active) {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+    grid-auto-rows: max-content;
+    align-content: start;
+    overflow-y: auto;
+  }
+}

@@ -109,6 +109,7 @@ async function attemptTokenRefresh(): Promise<boolean> {
       if (nextToken) setStoredAuthToken(nextToken);
       if (nextRefresh) setStoredRefreshToken(nextRefresh);
       if (nextUser) setStoredAuthUser(nextUser);
+      if (nextToken && typeof window.dispatchEvent === 'function') window.dispatchEvent(new Event('tradex:token-refreshed'));
       return Boolean(nextToken);
     } catch {
       return false;

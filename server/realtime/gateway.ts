@@ -105,6 +105,11 @@ export function initWebSocketServer(server: http.Server): WebSocketServer {
 }
 
 function authenticateSocket(ws: WebSocket, token: string): void {
+  // A reused connection must not retain another account's private report subscriptions.
+  for (const channel of socketChannels.get(ws) || []) {
+    if (channel.startsWith('private-')) unsubscribeChannel(ws, channel);
+  }
+  socketUsers.delete(ws);
   try {
     const decoded = jwt.verify(token, ENV.JWT_SECRET) as {
       userId: string;

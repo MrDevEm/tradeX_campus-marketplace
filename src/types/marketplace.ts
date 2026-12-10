@@ -205,6 +205,11 @@ export interface ModerationReport {
   timestamp: string;
   status: 'OPEN' | 'RESOLVED' | 'DISMISSED';
   resolutionNote?: string;
+  listingId?: string | null;
+  reportedUserId?: string | null;
+  reportedUser?: { id: string; fullName: string; email: string; status: string; studentProfile?: { department?: string } | null } | null;
+  resolvedAt?: string | null;
+  actionTaken?: string | null;
 }
 
 export interface AuditLogEntry {

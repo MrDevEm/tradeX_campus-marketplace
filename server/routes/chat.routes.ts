@@ -1,3 +1,4 @@
+import { conversationReport } from './report.routes.ts';
 import { Router } from 'express';
 import { chatController } from '../controllers/chat.controller.ts';
 import { authenticateToken } from '../middleware/auth.ts';
@@ -73,3 +74,6 @@ for (const prefix of ['', '/conversations']) {
   chatRouter.post(`${prefix}/:id/messages/restore`, authenticateToken, validateBody(restoreChatHistorySchema), chatController.restoreMessages);
   chatRouter.post(`${prefix}/:id/restore`, authenticateToken, validateBody(restoreChatHistorySchema), chatController.restoreConversation);
 }
+
+chatRouter.post('/:id/report', ...conversationReport);
+chatRouter.post('/conversations/:id/report', ...conversationReport);

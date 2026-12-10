@@ -1,3 +1,4 @@
+import { submitListingReport } from '../services/api/report.service';
 import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
 import { CATEGORIES_DATA } from '../data/marketplaceSeed';
@@ -6,7 +7,7 @@ import { getStoredAuthToken } from '../services/api/client';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
-import { showToast } from '../utils/feedback';
+import { showPromptDialog, showToast } from '../utils/feedback';
 
 export interface MarketplaceController {
   openItemDetails: (id: string) => void;
@@ -173,6 +174,21 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     }
   }
 
+  const reportingListings = new Set<string>();
+  async function reportListing(id: string): Promise<void> {
+    if (!requireAuthentication(() => { void reportListing(id); }, 'Please sign in to report a listing.')) return;
+    if (reportingListings.has(id)) return;
+    reportingListings.add(id);
+    try {
+      const reason = await showPromptDialog({ title: 'Report listing', message: 'Tell Campus Safety why this listing needs review.', confirmLabel: 'Submit report' });
+      if (reason === null) return;
+      if (reason.trim().length < 3) { showToast('Please enter a reason for your report.', 'warning'); return; }
+      const report = await submitListingReport(id, reason.trim());
+      showToast(report.duplicate ? 'This report is already awaiting review.' : 'Your report has been sent to Campus Safety.', 'success');
+    } catch { showToast('Could not submit your report. Please try again.', 'error'); }
+    finally { reportingListings.delete(id); }
+  }
+
   function openItemDetails(id: string): void {
     const item = marketplaceListings.find((l) => l.id === id);
     if (!item || !modalDetails) return;
@@ -216,6 +232,17 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       };
     }
 
+    let reportButton = document.getElementById('btn-report-listing') as HTMLButtonElement | null;
+    if (!reportButton) {
+      reportButton = document.createElement('button');
+      reportButton.id = 'btn-report-listing';
+      reportButton.type = 'button';
+      reportButton.className = 'btn-view-listing';
+      reportButton.textContent = 'Report listing';
+      modalDetails.querySelector('.modal-detail-actions')?.appendChild(reportButton);
+    }
+    reportButton.hidden = Boolean(item.sellerId && item.sellerId === authService.getCurrentUser()?.id);
+    reportButton.onclick = () => { void reportListing(item.id); };
     modalDetails.classList.add('is-open');
   }
 

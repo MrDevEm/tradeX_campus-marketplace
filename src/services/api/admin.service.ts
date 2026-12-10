@@ -182,7 +182,7 @@ export const adminService = {
     id: string,
     action: 'REMOVE_LISTING' | 'WARN_USER' | 'SUSPEND_USER' | 'DISMISS',
     notes: string
-  ): Promise<boolean> {
+  ): Promise<boolean | ModerationReport> {
     if (!isApiConfigured()) {
       const rep = localReports.find((r) => r.id === id);
       if (!rep) return false;
@@ -201,11 +201,10 @@ export const adminService = {
       return true;
     }
 
-    await apiRequest<void>(API_ENDPOINTS.admin.resolveReport(id), {
+    return apiRequest<ModerationReport>(API_ENDPOINTS.admin.resolveReport(id), {
       method: 'POST',
       body: { action, notes },
     });
-    return true;
   },
 
   async fetchAuditLogs(): Promise<AuditLogEntry[]> {
