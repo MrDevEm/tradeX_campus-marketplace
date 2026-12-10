@@ -10,7 +10,7 @@ export const verificationController = {
         throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
       }
 
-      const { idDocument, idDocumentDataUrl, studentId, department, academicYear } = req.body;
+      const { idDocument, idDocumentDataUrl, fullName, studentId, department, academicYear } = req.body;
       const documentUrl = idDocument || idDocumentDataUrl;
 
       // Update student profile if metadata provided
@@ -31,21 +31,27 @@ export const verificationController = {
         });
       }
 
-      // Create a pending verification request
+      // Profile-only completion (no manual ID photo) auto-approves the student immediately
+      // since Google Auth students no longer require manual admin approval.
+      const nextStatus = documentUrl ? 'PENDING_APPROVAL' : 'APPROVED';
+      const isAutoApproved = nextStatus === 'APPROVED';
+
+      // Create verification request record
       const verification = await prisma.verificationRequest.create({
         data: {
           userId: req.user.id,
-          idDocumentUrl: documentUrl,
-          status: 'PENDING_APPROVAL',
+          idDocumentUrl: documentUrl || 'PROFILE_SUBMITTED',
+          status: nextStatus,
         },
       });
 
-      // Update user status to PENDING_APPROVAL
+      // Update user profile & status
       await prisma.user.update({
         where: { id: req.user.id },
         data: {
-          status: 'PENDING_APPROVAL',
-          studentIdVerified: false,
+          ...(fullName ? { fullName } : {}),
+          status: nextStatus,
+          studentIdVerified: isAutoApproved,
           rejectionReason: null,
         },
       });
@@ -55,15 +61,17 @@ export const verificationController = {
         {
           id: verification.id,
           userId: verification.userId,
-          status: 'PENDING_APPROVAL',
-          badge: 'Pending Review',
+          status: nextStatus,
+          badge: isAutoApproved ? 'Verified Student' : 'Pending Review',
           emailConfirmed: true,
-          idDocumentUploaded: true,
+          idDocumentUploaded: Boolean(documentUrl),
           rejectionReason: null,
           feeTier: '0% Student Tier',
           submittedAt: verification.submittedAt,
           idDocumentUrl: verification.idDocumentUrl,
-          message: 'Student ID uploaded successfully. Awaiting campus admin approval.',
+          message: documentUrl
+            ? 'Student ID uploaded successfully. Awaiting campus admin approval.'
+            : 'Student profile completed and verified.',
         },
         201
       );

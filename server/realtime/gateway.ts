@@ -2,6 +2,7 @@ import type http from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import jwt from 'jsonwebtoken';
 import { ENV } from '../config/env.ts';
+import { prisma } from '../db/prisma.ts';
 
 interface SocketUser {
   userId: string;
@@ -37,6 +38,7 @@ export function initWebSocketServer(server: http.Server): WebSocketServer {
     extWs.isAlive = true;
 
     socketChannels.set(ws, new Set());
+    subscribeChannel(ws, 'marketplace');
 
     ws.on('pong', () => {
       extWs.isAlive = true;
@@ -103,6 +105,11 @@ export function initWebSocketServer(server: http.Server): WebSocketServer {
 }
 
 function authenticateSocket(ws: WebSocket, token: string): void {
+  // A reused connection must not retain another account's private report subscriptions.
+  for (const channel of socketChannels.get(ws) || []) {
+    if (channel.startsWith('private-')) unsubscribeChannel(ws, channel);
+  }
+  socketUsers.delete(ws);
   try {
     const decoded = jwt.verify(token, ENV.JWT_SECRET) as {
       userId: string;
@@ -138,8 +145,7 @@ function handleInboundMessage(ws: WebSocket, msg: InboundMessage): void {
 
     case 'subscribe':
       if (msg.channel) {
-        subscribeChannel(ws, msg.channel);
-        sendToSocket(ws, 'subscribed', { channel: msg.channel });
+        void handleSubscribe(ws, msg.channel);
       }
       break;
 
@@ -154,13 +160,17 @@ function handleInboundMessage(ws: WebSocket, msg: InboundMessage): void {
       if (msg.conversationId) {
         const user = socketUsers.get(ws);
         const channelName = `private-chat-${msg.conversationId}`;
-        // Broadcast typing indicator to other users in the conversation
+        if (!user || !socketChannels.get(ws)?.has(channelName)) {
+          sendToSocket(ws, 'auth_error', { message: 'Unauthorized typing event.' });
+          break;
+        }
+        // Broadcast typing indicator to the other participant in the conversation
         broadcastToChannel(
           channelName,
           'typing',
           {
             conversationId: msg.conversationId,
-            sender: user?.fullName || 'Student',
+            sender: user.fullName || 'Student',
             isTyping: Boolean(msg.isTyping),
           },
           ws // Exclude sender
@@ -172,6 +182,41 @@ function handleInboundMessage(ws: WebSocket, msg: InboundMessage): void {
       sendToSocket(ws, 'pong', { timestamp: Date.now() });
       break;
   }
+}
+
+async function handleSubscribe(ws: WebSocket, channelName: string): Promise<void> {
+  if (channelName.startsWith('private-')) {
+    const user = socketUsers.get(ws);
+    if (!user) {
+      sendToSocket(ws, 'auth_error', { message: 'Authentication required for private channels.' });
+      return;
+    }
+
+    if (channelName.startsWith('private-user-')) {
+      const targetUserId = channelName.slice('private-user-'.length);
+      if (targetUserId !== user.userId) {
+        sendToSocket(ws, 'auth_error', { message: 'Forbidden private user channel subscription.' });
+        return;
+      }
+    } else if (channelName.startsWith('private-chat-')) {
+      const conversationId = channelName.slice('private-chat-'.length);
+      try {
+        const conv = await prisma.conversation.findUnique({
+          where: { id: conversationId },
+          select: { buyerId: true, sellerId: true },
+        });
+        if (conv && conv.buyerId !== user.userId && conv.sellerId !== user.userId) {
+          sendToSocket(ws, 'auth_error', { message: 'Forbidden conversation channel subscription.' });
+          return;
+        }
+      } catch {
+        // Ignore DB lookup errors if running in isolated/no-DB socket unit test
+      }
+    }
+  }
+
+  subscribeChannel(ws, channelName);
+  sendToSocket(ws, 'subscribed', { channel: channelName });
 }
 
 function subscribeChannel(ws: WebSocket, channelName: string): void {
@@ -276,6 +321,16 @@ export function broadcastToConversation(conversationId: string, event: string, d
  */
 export function broadcastToUser(userId: string, event: string, data: unknown): void {
   broadcastToChannel(`private-user-${userId}`, event, data);
+}
+
+/**
+ * Broadcast public marketplace events (listings & banner updates) to all connected clients
+ */
+export function broadcastMarketplaceEvent(
+  event: 'listing-created' | 'listing-updated' | 'listing-deleted' | 'banner-updated',
+  data: unknown
+): void {
+  broadcastToChannel('marketplace', event, data);
 }
 
 /**

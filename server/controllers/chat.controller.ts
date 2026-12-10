@@ -2,9 +2,35 @@ import type { Request, Response, NextFunction } from 'express';
 import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
+import { deleteChatHistory, restoreChatHistory } from '../services/chatDeletion.service.ts';
 import { broadcastToConversation, broadcastToUser } from '../realtime/gateway.ts';
 
+function publicChatRecord<T extends { deletedFor: string[] }>(message: T) {
+  const { deletedFor: _deletedFor, ...result } = message;
+  return result;
+}
+
+function historyHandler(action: 'delete-message' | 'clear' | 'delete-conversation' | 'restore' | 'restore-conversation') {
+  return async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      if (!req.user) throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+      const conversationId = String(req.params.id);
+      const result = action === 'restore' || action === 'restore-conversation'
+        ? await restoreChatHistory(req.user.id, conversationId, req.body.messageIds, action === 'restore-conversation')
+        : await deleteChatHistory(req.user.id, conversationId, action === 'delete-message' ? String(req.params.messageId) : undefined, action === 'delete-conversation');
+      // Broadcast only after commit, to every device belonging to the deleting user.
+      broadcastToUser(req.user.id, 'chat-history-changed', { ...result, userId: req.user.id });
+      return sendSuccess(res, result);
+    } catch (error) { next(error); }
+  };
+}
+
 export const chatController = {
+  deleteMessage: historyHandler('delete-message'),
+  clearMessages: historyHandler('clear'),
+  deleteConversation: historyHandler('delete-conversation'),
+  restoreMessages: historyHandler('restore'),
+  restoreConversation: historyHandler('restore-conversation'),
   async getConversations(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user) {
@@ -14,6 +40,7 @@ export const chatController = {
       const conversations = await prisma.conversation.findMany({
         where: {
           OR: [{ buyerId: req.user.id }, { sellerId: req.user.id }],
+          NOT: { deletedFor: { has: req.user.id } },
         },
         include: {
           listing: {
@@ -41,6 +68,7 @@ export const chatController = {
             },
           },
           messages: {
+            where: { NOT: { deletedFor: { has: req.user.id } } },
             orderBy: { createdAt: 'desc' },
             take: 1,
           },
@@ -57,6 +85,7 @@ export const chatController = {
               conversationId: conv.id,
               senderId: { not: req.user?.id },
               read: false,
+              NOT: { deletedFor: { has: req.user!.id } },
             },
           });
 
@@ -67,7 +96,7 @@ export const chatController = {
             lastMessageAt: conv.lastMessageAt,
             pinned: isBuyer ? conv.pinnedByBuyer : conv.pinnedBySeller,
             unreadCount,
-            lastMessage: conv.messages[0] || null,
+            lastMessage: conv.messages[0] ? publicChatRecord(conv.messages[0]) : null,
             participant: {
               id: otherParty.id,
               fullName: otherParty.fullName,
@@ -103,6 +132,35 @@ export const chatController = {
         throw new AppError('You cannot initiate a chat for your own listing.', 400, 'CANNOT_CHAT_OWN_LISTING');
       }
 
+      const existingConversation = await prisma.conversation.findUnique({
+        where: {
+          listingId_buyerId_sellerId: {
+            listingId: String(listingId),
+            buyerId: req.user.id,
+            sellerId: listing.sellerId,
+          },
+        },
+        include: {
+          listing: true,
+          seller: {
+            include: { studentProfile: true },
+          },
+        },
+      });
+
+      if (existingConversation) {
+        await prisma.$executeRaw`UPDATE "Conversation" SET "deletedFor" = array_remove("deletedFor", ${req.user.id}) WHERE "id" = ${existingConversation.id}`;
+        return sendSuccess(res, publicChatRecord(existingConversation), 200);
+      }
+
+      if (listing.status !== 'ACTIVE') {
+        throw new AppError(
+          'This listing is no longer available for new inquiries.',
+          400,
+          'LISTING_UNAVAILABLE'
+        );
+      }
+
       const conversation = await prisma.conversation.upsert({
         where: {
           listingId_buyerId_sellerId: {
@@ -125,7 +183,7 @@ export const chatController = {
         },
       });
 
-      return sendSuccess(res, conversation, 201);
+      return sendSuccess(res, publicChatRecord(conversation), 201);
     } catch (err) {
       next(err);
     }
@@ -156,12 +214,13 @@ export const chatController = {
           conversationId: String(id),
           senderId: { not: req.user.id },
           read: false,
+          NOT: { deletedFor: { has: req.user.id } },
         },
         data: { read: true },
       });
 
       const messages = await prisma.chatMessage.findMany({
-        where: { conversationId: String(id) },
+        where: { conversationId: String(id), NOT: { deletedFor: { has: req.user.id } } },
         include: {
           sender: {
             select: { id: true, fullName: true },
@@ -171,7 +230,7 @@ export const chatController = {
         orderBy: { createdAt: 'asc' },
       });
 
-      return sendSuccess(res, messages, 200, { total: messages.length });
+      return sendSuccess(res, messages.map(publicChatRecord), 200, { total: messages.length });
     } catch (err) {
       next(err);
     }
@@ -184,7 +243,9 @@ export const chatController = {
       }
 
       const { id } = req.params;
-      const { text, isMeetupProposal, meetupSpotId } = req.body;
+      const { text, isMeetupProposal, meetupSpotId, idempotencyKey: bodyIdempotencyKey } = req.body;
+      const rawIdempotencyKey = (req.header('Idempotency-Key') || bodyIdempotencyKey || '').trim();
+      const idempotencyKey = rawIdempotencyKey ? rawIdempotencyKey.slice(0, 128) : null;
 
       const conversation = await prisma.conversation.findUnique({
         where: { id: String(id) },
@@ -198,24 +259,74 @@ export const chatController = {
         throw new AppError('Access to this conversation is forbidden.', 403, 'FORBIDDEN');
       }
 
-      const message = await prisma.chatMessage.create({
-        data: {
-          conversationId: String(id),
-          senderId: req.user.id,
-          text: String(text),
-          isMeetupProposal: Boolean(isMeetupProposal),
-          meetupSpotId: meetupSpotId ? String(meetupSpotId) : null,
-        },
-        include: {
-          sender: { select: { id: true, fullName: true } },
-          meetupSpot: true,
-        },
-      });
+      if (idempotencyKey) {
+        const existingMessage = await prisma.chatMessage.findUnique({
+          where: {
+            conversationId_senderId_idempotencyKey: {
+              conversationId: String(id),
+              senderId: req.user.id,
+              idempotencyKey,
+            },
+          },
+          include: {
+            sender: { select: { id: true, fullName: true } },
+            meetupSpot: true,
+          },
+        });
+        if (existingMessage) {
+          if (existingMessage.deletedFor.includes(req.user.id)) {
+            throw new AppError('This message was deleted. Please send a new message.', 409, 'MESSAGE_DELETED');
+          }
+          return sendSuccess(res, publicChatRecord(existingMessage), 200);
+        }
+      }
+
+      let message;
+      try {
+        message = await prisma.chatMessage.create({
+          data: {
+            conversationId: String(id),
+            senderId: req.user.id,
+            text: String(text),
+            isMeetupProposal: Boolean(isMeetupProposal),
+            meetupSpotId: meetupSpotId ? String(meetupSpotId) : null,
+            ...(idempotencyKey ? { idempotencyKey } : {}),
+          },
+          include: {
+            sender: { select: { id: true, fullName: true } },
+            meetupSpot: true,
+          },
+        });
+      } catch (createErr) {
+        const errCode = (createErr as { code?: string })?.code;
+        if (idempotencyKey && errCode === 'P2002') {
+          const existingMessage = await prisma.chatMessage.findUnique({
+            where: {
+              conversationId_senderId_idempotencyKey: {
+                conversationId: String(id),
+                senderId: req.user.id,
+                idempotencyKey,
+              },
+            },
+            include: {
+              sender: { select: { id: true, fullName: true } },
+              meetupSpot: true,
+            },
+          });
+          if (existingMessage) {
+            if (existingMessage.deletedFor.includes(req.user.id)) {
+              throw new AppError('This message was deleted. Please send a new message.', 409, 'MESSAGE_DELETED');
+            }
+            return sendSuccess(res, publicChatRecord(existingMessage), 200);
+          }
+        }
+        throw createErr;
+      }
 
       // Update conversation lastMessageAt
       await prisma.conversation.update({
         where: { id: String(id) },
-        data: { lastMessageAt: new Date() },
+        data: { lastMessageAt: new Date(), deletedFor: [] },
       });
 
       // Notify the recipient
@@ -231,7 +342,7 @@ export const chatController = {
       });
 
       // Real-time WebSocket broadcasts
-      broadcastToConversation(String(id), 'new-message', {
+      const messagePayload = {
         id: message.id,
         conversationId: String(id),
         senderId: req.user.id,
@@ -240,7 +351,9 @@ export const chatController = {
         isMeetupProposal: message.isMeetupProposal,
         meetupSpot: message.meetupSpot,
         createdAt: message.createdAt,
-      });
+      };
+      broadcastToConversation(String(id), 'new-message', messagePayload);
+      broadcastToUser(recipientId, 'new-message', messagePayload);
 
       broadcastToUser(recipientId, 'new-notification', {
         id: notif.id,
@@ -251,7 +364,7 @@ export const chatController = {
         createdAt: notif.createdAt,
       });
 
-      return sendSuccess(res, message, 201);
+      return sendSuccess(res, publicChatRecord(message), 201);
     } catch (err) {
       next(err);
     }

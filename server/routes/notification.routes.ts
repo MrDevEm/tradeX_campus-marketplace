@@ -16,8 +16,20 @@ notificationRouter.post(
   notificationController.markAsRead
 );
 
+notificationRouter.patch(
+  '/:id/read',
+  authenticateToken,
+  notificationController.markAsRead
+);
+
 notificationRouter.post(
   '/read-all',
   authenticateToken,
   notificationController.markAllAsRead
+);
+
+notificationRouter.delete(
+  '/:id',
+  authenticateToken,
+  notificationController.dismissNotification
 );

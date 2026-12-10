@@ -9,6 +9,7 @@ import {
   verifyEmailSchema,
   resendOtpSchema,
   refreshTokenSchema,
+  googleAuthSchema,
 } from '../validators/auth.validator.ts';
 
 export const authRouter = Router();
@@ -20,6 +21,10 @@ authRouter.post('/verify-email', authRateLimiter, validateBody(verifyEmailSchema
 authRouter.post('/verify-otp', authRateLimiter, validateBody(verifyEmailSchema), authController.verifyEmail);
 authRouter.post('/resend-otp', authRateLimiter, validateBody(resendOtpSchema), authController.resendOtp);
 authRouter.post('/send-otp', authRateLimiter, validateBody(resendOtpSchema), authController.resendOtp);
+
+// Google OAuth (Gmail-only Identity Services ID Token flow)
+authRouter.get('/google/config', authController.getGoogleConfig);
+authRouter.post('/google', authRateLimiter, validateBody(googleAuthSchema), authController.googleAuth);
 
 // Refresh token rotation (short-lived access tokens + revocable refresh tokens)
 authRouter.post('/refresh', authRateLimiter, validateBody(refreshTokenSchema), authController.refreshToken);

@@ -1,15 +1,18 @@
+import { configureAuthenticationNavigation, resumeAfterAuthentication } from '../src/utils/authNavigation';
 import '../src/styles/index.css';
 import './admin.css';
 
 import { initAdmin } from '../src/features/admin.ts';
 import { authService } from '../src/services/api/auth.service.ts';
+import { chatService } from '../src/services/api/chat.service.ts';
+import { getStoredAuthToken } from '../src/services/api/client.ts';
 import { listingsService } from '../src/services/api/listings.service.ts';
-import { INITIAL_MARKETPLACE_LISTINGS } from '../src/data/marketplaceSeed.ts';
+import { isApiConfigured } from '../src/config/env.ts';
 import type { Listing } from '../src/types/marketplace.ts';
 import type { MarketplaceController } from '../src/features/marketplace.ts';
 
 let adminInitialized = false;
-let listingsCache: Listing[] = [...INITIAL_MARKETPLACE_LISTINGS];
+let listingsCache: Listing[] = [];
 const subscribers = new Set<() => void>();
 
 function notifySubscribers() {
@@ -54,8 +57,8 @@ const standaloneMarketplaceCtrl: MarketplaceController = {
 
 async function syncLiveListings() {
   try {
-    const liveListings = await listingsService.getListings();
-    if (liveListings && liveListings.length > 0) {
+    const liveListings = await listingsService.fetchListings();
+    if (Array.isArray(liveListings)) {
       listingsCache = liveListings;
       notifySubscribers();
     }
@@ -117,6 +120,29 @@ function launchAdminConsole() {
     syncLiveListings();
     updateStaffProfileUI();
     updateTelemetryStatus();
+
+    if (isApiConfigured()) {
+      chatService.connectWebSocket(getStoredAuthToken() || undefined);
+      chatService.onMarketplaceEvent((evt) => {
+        if (evt.type === 'listing-created') {
+          listingsCache = [evt.listing, ...listingsCache.filter((item) => item.id !== evt.listing.id)];
+          notifySubscribers();
+        } else if (evt.type === 'listing-updated') {
+          const isAvailable = !evt.listing.sold && (!evt.listing.status || evt.listing.status === 'ACTIVE');
+          if (!isAvailable) {
+            listingsCache = listingsCache.filter((item) => item.id !== evt.listing.id);
+          } else if (listingsCache.some((item) => item.id === evt.listing.id)) {
+            listingsCache = listingsCache.map((item) => (item.id === evt.listing.id ? evt.listing : item));
+          } else {
+            listingsCache = [evt.listing, ...listingsCache];
+          }
+          notifySubscribers();
+        } else if (evt.type === 'listing-deleted') {
+          listingsCache = listingsCache.filter((item) => item.id !== evt.id);
+          notifySubscribers();
+        }
+      });
+    }
   }
 
   // Ensure Exit buttons navigate to main marketplace
@@ -211,6 +237,10 @@ function launchAdminConsole() {
 }
 
 function setupAuthGate() {
+  configureAuthenticationNavigation(() => {
+    document.body.classList.remove('is-authenticated');
+    document.getElementById('admin-auth-email')?.focus();
+  });
   const form = document.getElementById('admin-login-form') as HTMLFormElement | null;
   const emailInput = document.getElementById('admin-auth-email') as HTMLInputElement | null;
   const passInput = document.getElementById('admin-auth-password') as HTMLInputElement | null;
@@ -260,12 +290,13 @@ function setupAuthGate() {
         throw new Error('Authentication failed. Please check your credentials.');
       }
 
-      if (session.user.role !== 'ADMIN') {
+      if (session.user.role !== 'ADMIN' && session.user.role !== 'SUPERADMIN') {
         await authService.logout();
-        throw new Error('Access denied: this account does not possess staff administrative privileges.');
+        throw new Error('Please sign in with a campus staff account to access this area.');
       }
 
       launchAdminConsole();
+      resumeAfterAuthentication();
     } catch (err) {
       if (errorBox) {
         errorBox.textContent = err instanceof Error ? err.message : 'Login failed. Please verify credentials.';
@@ -279,9 +310,9 @@ function setupAuthGate() {
     }
   });
 
-  // Check if existing session has ADMIN role
+  // Check if existing session has ADMIN or SUPERADMIN role
   const currentUser = authService.getCurrentUser();
-  if (currentUser && currentUser.role === 'ADMIN') {
+  if (authService.isAuthenticated() && currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'SUPERADMIN')) {
     launchAdminConsole();
   }
 }

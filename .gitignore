@@ -11,6 +11,8 @@ coverage/
 
 uploads/
 .neon
+test-results/
+playwright-report/
 
 # Local AI agent & UI skill directories
 .agent/

@@ -44,6 +44,8 @@ enum ListingStatus {
   ACTIVE
   PENDING_SWAP
   SOLD
+  SWAPPED
+  GIVEN_AWAY
   REMOVED
 }
 
@@ -80,7 +82,9 @@ enum NotificationType {
 model User {
   id                String     @id @default(uuid())
   email             String     @unique
-  passwordHash      String
+  passwordHash      String?
+  googleId          String?    @unique
+  authProvider      String     @default("LOCAL")
   fullName          String
   role              UserRole   @default(STUDENT)
   status            UserStatus @default(PENDING_EMAIL_VERIFICATION)
@@ -165,16 +169,18 @@ model Listing {
   campusSpot  String // e.g., Main Library Plaza
   description String           @db.Text
   images      String[]
-  status      ListingStatus    @default(ACTIVE)
-  viewsCount  Int              @default(0)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  status         ListingStatus    @default(ACTIVE)
+  viewsCount     Int              @default(0)
+  idempotencyKey String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
 
   seller        User               @relation(fields: [sellerId], references: [id], onDelete: Cascade)
   conversations Conversation[]
   reports       ModerationReport[]
   savedBy       SavedListing[]
 
+  @@unique([sellerId, idempotencyKey])
   @@index([category])
   @@index([status])
   @@index([sellerId])
@@ -187,6 +193,7 @@ model Conversation {
   sellerId       String
   pinnedByBuyer  Boolean  @default(false)
   pinnedBySeller Boolean  @default(false)
+  deletedFor     String[] @default([]) // Persistent per-user inbox deletion
   lastMessageAt  DateTime @default(now())
   createdAt      DateTime @default(now())
 
@@ -208,12 +215,15 @@ model ChatMessage {
   isMeetupProposal Boolean  @default(false)
   meetupSpotId     String?
   read             Boolean  @default(false)
+  deletedFor       String[] @default([]) // Users who deleted this message from their history
+  idempotencyKey   String?
   createdAt        DateTime @default(now())
 
   conversation Conversation      @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User              @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
   meetupSpot   CampusMeetupSpot? @relation(fields: [meetupSpotId], references: [id])
 
+  @@unique([conversationId, senderId, idempotencyKey])
   @@index([conversationId, createdAt])
 }
 
@@ -315,4 +325,26 @@ model RefreshToken {
 
   @@index([userId])
   @@index([tokenHash])
+}
+
+model HeroBanner {
+  id        String   @id @default("default")
+  badgeTag  String   @default("")
+  badgeText String   @default("University campus marketplace")
+  headline1 String   @default("Buy, sell, and swap")
+  headline2 String   @default("across your campus")
+  subline   String   @default("Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup")
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+}
+
+model UploadedAsset {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  mimeType  String
+  data      Bytes
+  sizeBytes Int
+  createdAt DateTime @default(now())
+
+  @@index([key])
 }

@@ -1,0 +1,64 @@
+name: tradeX QA & Security CI
+
+on:
+  push:
+    branches: [main, ab-pro]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-and-tests:
+    name: Typecheck, Lint, Unit, DOM & Isolated DB/API Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: TypeScript typecheck
+        run: npm run lint
+
+      - name: Build frontend & admin bundles
+        run: npm run build && npm run build:admin
+
+      - name: Run Vitest unit, DOM & Testcontainers PostgreSQL/Supertest suites with coverage
+        run: npx vitest run --coverage
+
+      - name: Run security dependency audit
+        run: npm audit --audit-level=high
+        continue-on-error: true
+
+  e2e-and-accessibility:
+    name: Playwright E2E, Responsive & axe-core Accessibility
+    runs-on: ubuntu-latest
+    needs: quality-and-tests
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+
+      - name: Build frontend & admin bundles
+        run: npm run build && npm run build:admin
+
+      - name: Run Playwright E2E & axe-core tests
+        run: npx playwright test

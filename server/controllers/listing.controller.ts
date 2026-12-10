@@ -3,6 +3,7 @@ import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
 import { storageService } from '../services/storage.service.ts';
+import { broadcastMarketplaceEvent } from '../realtime/gateway.ts';
 import {
   ListingType,
   ListingCondition,
@@ -97,6 +98,7 @@ export function formatListing(item: ListingWithRelations, currentUserId?: string
     images: imagesList,
     saved: isSaved,
     status: item.status,
+    sold: item.status !== ListingStatus.ACTIVE,
     viewsCount: item.viewsCount,
     createdAt: item.createdAt,
     updatedAt: item.updatedAt,
@@ -146,16 +148,23 @@ export const listingController = {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const where: any = {};
 
-      // Status filter (default ACTIVE unless explicitly specified)
+      // Status filter: include ACTIVE plus completed statuses (SOLD, SWAPPED, GIVEN_AWAY) by default;
+      // exclude WITHDRAWN and REMOVED unless explicitly requested.
       if (status && status !== 'ALL') {
         const upperStatus = String(status).toUpperCase();
         if (Object.values(ListingStatus).includes(upperStatus as ListingStatus)) {
           where.status = upperStatus as ListingStatus;
         } else {
-          where.status = ListingStatus.ACTIVE;
+          where.status = {
+            in: [ListingStatus.ACTIVE, ListingStatus.SOLD, ListingStatus.SWAPPED, ListingStatus.GIVEN_AWAY],
+          };
         }
-      } else if (!status) {
-        where.status = ListingStatus.ACTIVE;
+      } else if (status === 'ALL') {
+        where.status = { not: ListingStatus.REMOVED };
+      } else {
+        where.status = {
+          in: [ListingStatus.ACTIVE, ListingStatus.SOLD, ListingStatus.SWAPPED, ListingStatus.GIVEN_AWAY],
+        };
       }
 
       // Category filter
@@ -318,7 +327,33 @@ export const listingController = {
         images,
         img,
         imageDataUrl,
+        idempotencyKey: bodyIdempotencyKey,
       } = req.body;
+
+      const rawIdempotencyKey = (req.header('Idempotency-Key') || bodyIdempotencyKey || '').trim();
+      const idempotencyKey = rawIdempotencyKey ? rawIdempotencyKey.slice(0, 128) : null;
+
+      if (idempotencyKey) {
+        const existingListing = await prisma.listing.findUnique({
+          where: {
+            sellerId_idempotencyKey: {
+              sellerId: req.user.id,
+              idempotencyKey,
+            },
+          },
+          include: {
+            seller: {
+              include: {
+                studentProfile: true,
+              },
+            },
+          },
+        });
+
+        if (existingListing) {
+          return sendSuccess(res, formatListing(existingListing, req.user.id), 200);
+        }
+      }
 
       const resolvedSpot = String(campusSpot || spot || 'Main Library Plaza').trim();
       const resolvedDesc = String(description || desc || '').trim();
@@ -337,40 +372,69 @@ export const listingController = {
       }
 
       // Offload any Base64 payloads to S3 / object storage so PostgreSQL never stores bloat
+      const host = req.get('host');
+      const requestOrigin = host ? `${req.protocol}://${host}` : undefined;
       const storedImages: string[] = [];
       for (const rawImg of resolvedImages) {
         if (rawImg.startsWith('data:image/')) {
-          const offloadedUrl = await storageService.uploadBase64Image(rawImg, 'listings');
+          const offloadedUrl = await storageService.uploadBase64Image(rawImg, 'listings', requestOrigin);
           storedImages.push(offloadedUrl);
         } else {
           storedImages.push(rawImg);
         }
       }
 
-      const newListing = await prisma.listing.create({
-        data: {
-          sellerId: req.user.id,
-          title: String(title).trim(),
-          category: String(category).trim(),
-          type: resolvedType,
-          price: Number(price),
-          condition: resolvedCondition,
-          campusSpot: resolvedSpot,
-          description: resolvedDesc,
-          images: storedImages,
-          status: ListingStatus.ACTIVE,
-        },
-        include: {
-          seller: {
-            include: {
-              studentProfile: true,
+      try {
+        const newListing = await prisma.listing.create({
+          data: {
+            sellerId: req.user.id,
+            title: String(title).trim(),
+            category: String(category).trim(),
+            type: resolvedType,
+            price: Number(price),
+            condition: resolvedCondition,
+            campusSpot: resolvedSpot,
+            description: resolvedDesc,
+            images: storedImages,
+            status: ListingStatus.ACTIVE,
+            ...(idempotencyKey ? { idempotencyKey } : {}),
+          },
+          include: {
+            seller: {
+              include: {
+                studentProfile: true,
+              },
             },
           },
-        },
-      });
+        });
 
-      const formatted = formatListing(newListing, req.user.id);
-      return sendSuccess(res, formatted, 201);
+        const formatted = formatListing(newListing, req.user.id);
+        broadcastMarketplaceEvent('listing-created', formatted);
+        return sendSuccess(res, formatted, 201);
+      } catch (createErr) {
+        const errCode = (createErr as { code?: string })?.code;
+        if (idempotencyKey && errCode === 'P2002') {
+          const existingListing = await prisma.listing.findUnique({
+            where: {
+              sellerId_idempotencyKey: {
+                sellerId: req.user.id,
+                idempotencyKey,
+              },
+            },
+            include: {
+              seller: {
+                include: {
+                  studentProfile: true,
+                },
+              },
+            },
+          });
+          if (existingListing) {
+            return sendSuccess(res, formatListing(existingListing, req.user.id), 200);
+          }
+        }
+        throw createErr;
+      }
     } catch (err) {
       next(err);
     }
@@ -414,6 +478,8 @@ export const listingController = {
         description,
         desc,
         images,
+        img,
+        imageDataUrl,
         status,
       } = req.body;
 
@@ -430,10 +496,16 @@ export const listingController = {
       if (description !== undefined || desc !== undefined) {
         dataToUpdate.description = String(description || desc).trim();
       }
-      if (Array.isArray(images)) {
+      const rawImgList = Array.isArray(images)
+        ? images.map(String)
+        : imageDataUrl
+          ? [String(imageDataUrl)]
+          : img
+            ? [String(img)]
+            : null;
+      if (rawImgList) {
         const offloadedUpdateImages: string[] = [];
-        for (const item of images) {
-          const str = String(item);
+        for (const str of rawImgList) {
           if (str.startsWith('data:image/')) {
             const url = await storageService.uploadBase64Image(str, 'listings');
             offloadedUpdateImages.push(url);
@@ -458,6 +530,7 @@ export const listingController = {
       });
 
       const formatted = formatListing(updated, req.user.id);
+      broadcastMarketplaceEvent('listing-updated', formatted);
       return sendSuccess(res, formatted, 200);
     } catch (err) {
       next(err);
@@ -492,12 +565,18 @@ export const listingController = {
         );
       }
 
-      let newStatus: ListingStatus = ListingStatus.SOLD;
-      const normalizedReason = String(reason || 'SOLD').toUpperCase();
-      if (normalizedReason === 'SWAPPED' || normalizedReason === 'PENDING_SWAP') {
-        newStatus = ListingStatus.PENDING_SWAP;
-      } else if (normalizedReason === 'WITHDRAWN' || normalizedReason === 'REMOVED') {
+      let newStatus: ListingStatus;
+      const normalizedReason = String(reason || '').toUpperCase().trim();
+      if (normalizedReason === 'WITHDRAWN' || normalizedReason === 'REMOVED') {
         newStatus = ListingStatus.REMOVED;
+      } else if (normalizedReason === 'SWAPPED' || normalizedReason === 'PENDING_SWAP') {
+        newStatus = ListingStatus.SWAPPED;
+      } else if (normalizedReason === 'GIVEN_AWAY' || normalizedReason === 'FREE') {
+        newStatus = ListingStatus.GIVEN_AWAY;
+      } else if (listing.type === ListingType.SWAP) {
+        newStatus = ListingStatus.SWAPPED;
+      } else if (Number(listing.price) === 0) {
+        newStatus = ListingStatus.GIVEN_AWAY;
       } else {
         newStatus = ListingStatus.SOLD;
       }
@@ -515,8 +594,9 @@ export const listingController = {
       });
 
       const formatted = formatListing(updated, req.user.id);
+      broadcastMarketplaceEvent('listing-updated', formatted);
       return sendSuccess(res, formatted, 200, {
-        closureReason: normalizedReason,
+        closureReason: normalizedReason || newStatus,
       });
     } catch (err) {
       next(err);
@@ -596,6 +676,7 @@ export const listingController = {
         data: { status: ListingStatus.REMOVED },
       });
 
+      broadcastMarketplaceEvent('listing-deleted', { id });
       return sendSuccess(res, { id, status: 'REMOVED', message: 'Listing successfully deleted.' }, 200);
     } catch (err) {
       next(err);

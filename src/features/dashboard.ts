@@ -1,13 +1,21 @@
+import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
-import { authService, dashboardService } from '../services/api';
-import type { AuthUser, Listing } from '../types/marketplace';
+import { authService, dashboardService, listingsService } from '../services/api';
+import type { AuthUser, Listing, ListingAvailabilityStatus } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
+import { showConfirmDialog, showToast } from '../utils/feedback';
+import { closeNavbarOverlays } from './navbar';
 
 interface DashboardOptions {
   openCreateListingModal: () => void;
+  openEditListingModal?: (listing: Listing) => void;
   openInboxModal: () => void;
   getListings?: () => Listing[];
   openItemDetails?: (id: string) => void;
+  addListing?: (listing: Listing) => void;
+  updateListing?: (id: string, updates: Partial<Listing>) => void;
+  deleteListing?: (id: string) => void;
+  subscribeListings?: (fn: () => void) => () => void;
 }
 
 export function initDashboard(options: DashboardOptions): void {
@@ -50,6 +58,54 @@ export function initDashboard(options: DashboardOptions): void {
     });
   }
 
+  function showDashboardToast(message: string, variant: 'success' | 'error'): void {
+    showToast(message, variant);
+  }
+
+  function getPrimaryUnavailableStatus(item: Listing): ListingAvailabilityStatus {
+    if (item.type === 'Swap') return 'SWAPPED';
+    if (item.type === 'Giveaway' || item.category === 'Free' || item.price === 0) return 'GIVEN_AWAY';
+    return 'SOLD';
+  }
+
+  function getStatusMeta(item: Listing): { code: ListingAvailabilityStatus; label: string; style: string } {
+    const code: ListingAvailabilityStatus =
+      item.status || (item.sold ? getPrimaryUnavailableStatus(item) : 'ACTIVE');
+    switch (code) {
+      case 'SOLD':
+        return { code, label: 'SOLD', style: 'background: #fee2e2; color: #b91c1c;' };
+      case 'SWAPPED':
+        return { code, label: 'SWAPPED', style: 'background: #fef3c7; color: #b45309;' };
+      case 'GIVEN_AWAY':
+        return { code, label: 'GIVEN AWAY', style: 'background: #e0f2fe; color: #0369a1;' };
+      default:
+        return {
+          code: 'ACTIVE',
+          label: item.type === 'Swap' ? 'Swap Available' : item.type === 'Giveaway' ? 'Free Available' : 'Available',
+          style: 'background: #d1fae5; color: #065f46;',
+        };
+    }
+  }
+
+  function syncListingAvailabilityWithMarketplace(updatedItem: Listing): void {
+    if (updatedItem.status === 'REMOVED') {
+      options.deleteListing?.(updatedItem.id);
+      return;
+    }
+    const isAvailable = !updatedItem.sold && (!updatedItem.status || updatedItem.status === 'ACTIVE');
+    const normalizedItem: Listing = {
+      ...updatedItem,
+      sold: !isAvailable,
+      status: updatedItem.status ?? (isAvailable ? 'ACTIVE' : 'SOLD'),
+    };
+    const existsInFeed = (options.getListings?.() ?? []).some((l) => l.id === updatedItem.id);
+    if (existsInFeed) {
+      options.updateListing?.(updatedItem.id, normalizedItem);
+    } else {
+      options.addListing?.(normalizedItem);
+    }
+  }
+
   function renderMyListingsTable(listings: Listing[]): void {
     myListingsCache = listings;
     if (!dashListingsTbody) return;
@@ -71,42 +127,169 @@ export function initDashboard(options: DashboardOptions): void {
 
     dashListingsTbody.innerHTML = listings
       .map((item) => {
-        const statusLabel = item.sold ? 'Sold' : item.type === 'Swap' ? 'Swap' : 'Available';
-        const statusStyle = item.sold
-          ? 'background: #fee2e2; color: #b91c1c;'
-          : item.type === 'Swap'
-            ? 'background: #fef3c7; color: #b45309;'
-            : 'background: #efede6; color: var(--emerald-700);';
+        const meta = getStatusMeta(item);
+        const targetUnavailable = getPrimaryUnavailableStatus(item);
+        const quickLabel =
+          meta.code === 'ACTIVE'
+            ? targetUnavailable === 'SWAPPED'
+              ? 'Mark Swapped'
+              : targetUnavailable === 'GIVEN_AWAY'
+                ? 'Mark Given Away'
+                : 'Mark Sold'
+            : 'Reactivate';
+        const quickTargetStatus = meta.code === 'ACTIVE' ? targetUnavailable : 'ACTIVE';
         return `
-          <tr style="border-bottom: 1px solid var(--brand-border);">
+          <tr data-listing-id="${escapeHtml(item.id)}" style="border-bottom: 1px solid var(--brand-border);">
             <td style="padding: 16px 20px; font-weight: 500; color: var(--brand-ink);">${escapeHtml(item.title)}</td>
             <td style="padding: 16px 20px; color: var(--brand-muted);">${escapeHtml(item.category)}</td>
             <td style="padding: 16px 20px; font-weight: 600; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brand-ink);">${escapeHtml(item.priceLabel)}</td>
-            <td style="padding: 16px 20px;"><span class="dash-status-pill" style="${statusStyle} padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 500;">${statusLabel}</span></td>
-            <td style="padding: 16px 20px;"><button type="button" class="dash-edit-btn" data-id="${escapeHtml(item.id)}" style="border: none; background: none; color: var(--emerald-700); font-weight: 500; cursor: pointer;">Edit</button></td>
+            <td style="padding: 16px 20px;"><span class="dash-status-pill" style="${meta.style} padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;">${meta.label}</span></td>
+            <td style="padding: 16px 20px;">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" class="dash-quick-status-btn" data-id="${escapeHtml(item.id)}" data-target-status="${quickTargetStatus}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; color: #0f172a; font-size: 12.5px; font-weight: 600; cursor: pointer;">${quickLabel}</button>
+                <select class="dash-status-select" data-id="${escapeHtml(item.id)}" aria-label="Availability status for ${escapeHtml(item.title)}" style="height: 32px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; font-size: 12.5px; color: var(--brand-ink); cursor: pointer;">
+                  <option value="ACTIVE" ${meta.code === 'ACTIVE' ? 'selected' : ''}>Available</option>
+                  <option value="SOLD" ${meta.code === 'SOLD' ? 'selected' : ''}>SOLD</option>
+                  <option value="SWAPPED" ${meta.code === 'SWAPPED' ? 'selected' : ''}>SWAPPED</option>
+                  <option value="GIVEN_AWAY" ${meta.code === 'GIVEN_AWAY' ? 'selected' : ''}>GIVEN AWAY</option>
+                </select>
+                <button type="button" class="dash-edit-btn" data-id="${escapeHtml(item.id)}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--brand-border); background: #fff; color: var(--emerald-700); font-size: 12.5px; font-weight: 600; cursor: pointer;">Edit</button>
+                <button type="button" class="dash-delete-btn" data-id="${escapeHtml(item.id)}" style="height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #fecaca; background: #fff; color: #b91c1c; font-size: 12.5px; font-weight: 600; cursor: pointer;">Delete</button>
+              </div>
+            </td>
           </tr>
         `;
       })
       .join('');
 
+    async function applyDashboardStatusChange(id: string, nextStatus: ListingAvailabilityStatus): Promise<void> {
+      if (!requireAuthentication(() => openDashboard('listings'))) return;
+      const item = myListingsCache.find((l) => l.id === id);
+      if (!item) return;
+      let updatedItem: Listing = {
+        ...item,
+        status: nextStatus,
+        sold: nextStatus !== 'ACTIVE',
+      };
+      if (isApiConfigured()) {
+        const res = await listingsService.updateListing(id, { status: nextStatus });
+        if (res) updatedItem = res;
+      }
+      myListingsCache = myListingsCache.map((l) => (l.id === id ? updatedItem : l));
+      syncListingAvailabilityWithMarketplace(updatedItem);
+      renderMyListingsTable(myListingsCache);
+      const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
+      const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
+      updateCounts(activeCount, savedCount, 0);
+      const statusLabel = getStatusMeta(updatedItem).label;
+      showDashboardToast(`"${updatedItem.title}" marked as ${statusLabel}.`, 'success');
+    }
+
+    dashListingsTbody.querySelectorAll<HTMLButtonElement>('.dash-quick-status-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const nextStatus = btn.getAttribute('data-target-status') as ListingAvailabilityStatus | null;
+        if (!id || !nextStatus) return;
+        btn.disabled = true;
+        try {
+          await applyDashboardStatusChange(id, nextStatus);
+        } catch (err) {
+          showDashboardToast(
+            err instanceof Error ? err.message : 'Could not update listing status.',
+            'error'
+          );
+          btn.disabled = false;
+        }
+      });
+    });
+
+    dashListingsTbody.querySelectorAll<HTMLSelectElement>('.dash-status-select').forEach((select) => {
+      select.addEventListener('change', async () => {
+        const id = select.getAttribute('data-id');
+        const nextStatus = select.value as ListingAvailabilityStatus;
+        const item = myListingsCache.find((l) => l.id === id);
+        if (!id || !item) return;
+        if (!requireAuthentication(() => openDashboard('listings'))) return;
+
+        const prevStatus = item.status || (item.sold ? getPrimaryUnavailableStatus(item) : 'ACTIVE');
+        select.disabled = true;
+        try {
+          await applyDashboardStatusChange(id, nextStatus);
+        } catch (err) {
+          select.value = prevStatus;
+          showDashboardToast(
+            err instanceof Error ? err.message : 'Could not update listing status.',
+            'error'
+          );
+        } finally {
+          select.disabled = false;
+        }
+      });
+    });
+
     dashListingsTbody.querySelectorAll<HTMLButtonElement>('.dash-edit-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-id');
         const item = myListingsCache.find((l) => l.id === id);
-        if (item) {
+        if (!item) return;
+        if (options.openEditListingModal) {
+          options.openEditListingModal(item);
+        } else {
           const titleInput = document.getElementById('create-title') as HTMLInputElement | null;
           const categorySelect = document.getElementById('create-category') as HTMLSelectElement | null;
           const priceInput = document.getElementById('create-price') as HTMLInputElement | null;
           if (titleInput) titleInput.value = item.title;
           if (categorySelect) categorySelect.value = item.category;
           if (priceInput) priceInput.value = String(item.price ?? 0);
+          options.openCreateListingModal();
         }
-        options.openCreateListingModal();
+      });
+    });
+
+    dashListingsTbody.querySelectorAll<HTMLButtonElement>('.dash-delete-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const item = myListingsCache.find((l) => l.id === id);
+        if (!id || !item) return;
+        if (!requireAuthentication(() => openDashboard('listings'))) return;
+
+        const confirmed = await showConfirmDialog({
+          title: 'Delete Listing',
+          message: `Delete "${item.title}" permanently? Students will no longer see it.`,
+          confirmLabel: 'Delete',
+          danger: true,
+        });
+        if (!confirmed) {
+          return;
+        }
+
+        const originalText = btn.textContent || 'Delete';
+        btn.disabled = true;
+        btn.textContent = 'Deleting…';
+        try {
+          if (isApiConfigured()) {
+            await listingsService.deleteListing(id);
+          }
+          myListingsCache = myListingsCache.filter((l) => l.id !== id);
+          options.deleteListing?.(id);
+          renderMyListingsTable(myListingsCache);
+          const activeCount = myListingsCache.filter((l) => !l.sold && (!l.status || l.status === 'ACTIVE')).length;
+          const savedCount = (options.getListings?.() ?? []).filter((l) => l.saved).length;
+          updateCounts(activeCount, savedCount, 0);
+          showDashboardToast(`"${item.title}" deleted from marketplace.`, 'success');
+        } catch (err) {
+          btn.disabled = false;
+          btn.textContent = originalText;
+          showDashboardToast(
+            err instanceof Error ? err.message : 'Failed to delete listing.',
+            'error'
+          );
+        }
       });
     });
   }
 
-  function updateCounts(activeCount: number, savedCount: number, unreadCount: number, trustScore: string): void {
+  function updateCounts(activeCount: number, savedCount: number, unreadCount: number): void {
     if (dashNavMessagesLabel) {
       dashNavMessagesLabel.textContent = unreadCount > 0 ? `Messages (${unreadCount})` : 'Messages';
     }
@@ -120,21 +303,19 @@ export function initDashboard(options: DashboardOptions): void {
     if (statNums?.[0]) statNums[0].textContent = String(activeCount);
     if (statNums?.[1]) statNums[1].textContent = String(savedCount);
     if (statNums?.[2]) statNums[2].textContent = String(unreadCount);
-    if (statNums?.[3]) statNums[3].textContent = trustScore;
   }
 
   function renderProfileUser(user: AuthUser | null): void {
     const localListings = getLocalMyListings(user);
     const localSavedCount = (options.getListings?.() ?? []).filter((item) => item.saved).length;
-    const defaultTrust = user?.status === 'APPROVED' ? '100%' : 'Pending';
     renderMyListingsTable(localListings);
-    updateCounts(localListings.length, localSavedCount, 0, user ? defaultTrust : '--');
+    updateCounts(localListings.length, localSavedCount, 0);
 
     if (!user) {
       if (dashWelcomeSubtitle) dashWelcomeSubtitle.textContent = 'Sign in to manage your campus listings and verification status';
       if (dashAccountAvatar) dashAccountAvatar.textContent = '?';
       if (dashAccountName) dashAccountName.textContent = 'Guest Student';
-      if (dashAccountEmail) dashAccountEmail.textContent = 'Sign in with your university email to sync your account';
+      if (dashAccountEmail) dashAccountEmail.textContent = 'Sign in to sync your campus account';
       if (dashVerifiedBadge) {
         dashVerifiedBadge.textContent = 'Not signed in';
         dashVerifiedBadge.style.background = '#efede6';
@@ -155,7 +336,7 @@ export function initDashboard(options: DashboardOptions): void {
     }
     if (dashVerifiedBadge) {
       if (user.status === 'APPROVED') {
-        dashVerifiedBadge.textContent = 'Verified Student ID';
+        dashVerifiedBadge.textContent = 'Verified Student';
         dashVerifiedBadge.style.background = '#efede6';
         dashVerifiedBadge.style.color = 'var(--emerald-700)';
       } else if (user.status === 'PENDING_APPROVAL') {
@@ -174,8 +355,23 @@ export function initDashboard(options: DashboardOptions): void {
     }
   }
 
-  authService.subscribe(renderProfileUser);
+  authService.subscribe(user => {
+    renderProfileUser(user);
+    if (!user) {
+      myListingsCache = [];
+      renderMyListingsTable([]);
+      updateCounts(0, 0, 0);
+    }
+  });
   renderProfileUser(authService.getCurrentUser());
+
+  options.subscribeListings?.(() => {
+    if (dashContainer?.classList.contains('is-active') && isApiConfigured()) {
+      void dashboardService.fetchMyListings().then((apiListings) => {
+        if (apiListings) renderMyListingsTable(apiListings);
+      }).catch(() => {});
+    }
+  });
 
   function setActiveTab(tab: 'profile' | 'listings' | 'saved'): void {
     const sidebarMap = {
@@ -261,18 +457,36 @@ export function initDashboard(options: DashboardOptions): void {
     });
   }
 
+  const btnMyListingsNav = document.getElementById('btn-my-listings-nav');
+
   function closeDashboard(): void {
     dashContainer?.classList.remove('is-active');
     btnProfileNav?.classList.remove('is-active');
+    btnMyListingsNav?.classList.remove('is-active');
   }
 
-  function openDashboard(): void {
+  function openDashboard(initialView: 'profile' | 'listings' = 'profile'): void {
+    if (!requireAuthentication(() => openDashboard(initialView))) return;
     if (!dashContainer) return;
+    closeNavbarOverlays();
     dashContainer.classList.add('is-active');
     document.querySelectorAll('#nav-links .nav-item').forEach((el) => el.classList.remove('is-active'));
-    btnProfileNav?.classList.add('is-active');
+    if (initialView === 'listings') {
+      btnMyListingsNav?.classList.add('is-active');
+    } else {
+      btnProfileNav?.classList.add('is-active');
+    }
     renderProfileUser(authService.getCurrentUser());
-    showProfileView();
+    if (initialView === 'listings') {
+      showListingsView();
+    } else {
+      showProfileView();
+    }
+    refreshDashboardData();
+  }
+
+  function refreshDashboardData(): void {
+    if (!authService.isAuthenticated()) return;
     if (isApiConfigured()) {
       void Promise.all([dashboardService.fetchSummary(), dashboardService.fetchMyListings()])
         .then(([summary, apiListings]) => {
@@ -283,8 +497,7 @@ export function initDashboard(options: DashboardOptions): void {
             updateCounts(
               summary.activeListingsCount,
               summary.savedItemsCount,
-              summary.unreadChatsCount,
-              summary.trustScore
+              summary.unreadChatsCount
             );
           }
         })
@@ -294,9 +507,14 @@ export function initDashboard(options: DashboardOptions): void {
     }
   }
 
-  btnToggleDash?.addEventListener('click', openDashboard);
-  btnProfileNav?.addEventListener('click', openDashboard);
-  document.getElementById('user-menu-profile')?.addEventListener('click', openDashboard);
+  dashContainer?.addEventListener('tradex:resume', refreshDashboardData);
+
+  btnToggleDash?.addEventListener('click', () => openDashboard('profile'));
+  btnProfileNav?.addEventListener('click', () => openDashboard('profile'));
+  document.getElementById('user-menu-profile')?.addEventListener('click', () => openDashboard('profile'));
+  btnMyListingsNav?.addEventListener('click', () => openDashboard('listings'));
+  document.getElementById('user-menu-my-listings')?.addEventListener('click', () => openDashboard('listings'));
+  document.getElementById('mobile-btn-my-listings')?.addEventListener('click', () => openDashboard('listings'));
 
   document.querySelectorAll('#nav-links a.nav-item').forEach((link) => {
     link.addEventListener('click', () => {

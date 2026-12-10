@@ -24,6 +24,7 @@ export const ENV = {
   DATABASE_URL: process.env.DATABASE_URL || '',
   JWT_SECRET: resolveJwtSecret(),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '15m',
+  GOOGLE_CLIENT_ID: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   CORS_ORIGINS: [
     'https://tradex-campus.onrender.com',
     'https://tradex-admin-dashboard03.onrender.com',

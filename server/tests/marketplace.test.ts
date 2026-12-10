@@ -15,6 +15,7 @@ describe('Phase 2: Developer 1 Marketplace Backend Test Suite', () => {
   let approvedStudentId = '';
   let otherStudentId = '';
   let testListingId = '';
+  const seededFixtureIds: string[] = [];
 
   before(async () => {
     // 1. Get pre-seeded approved student (Dawit M.)
@@ -39,14 +40,46 @@ describe('Phase 2: Developer 1 Marketplace Backend Test Suite', () => {
     if (!kal) throw new Error('Seeded student kal.a@campus.edu not found');
     otherStudentId = kal.id;
     otherStudentToken = signUserToken(kal);
+
+    // 4. Seed self-contained active fixture listings for browsing/search/filter tests
+    const fixtureMac = await prisma.listing.create({
+      data: {
+        title: 'MacBook Pro M2 (Test Fixture)',
+        description: 'Self-contained fixture listing for search and sort tests',
+        price: 45000,
+        category: 'Electronics',
+        condition: 'LIKE_NEW',
+        type: 'SELL',
+        status: 'ACTIVE',
+        campusSpot: 'Main Library',
+        sellerId: approvedStudentId,
+        images: [],
+      },
+    });
+    const fixtureBook = await prisma.listing.create({
+      data: {
+        title: 'Calculus III Textbook (Test Fixture)',
+        description: 'Self-contained fixture listing for category and price sort tests',
+        price: 450,
+        category: 'Books',
+        condition: 'GOOD',
+        type: 'SELL',
+        status: 'ACTIVE',
+        campusSpot: 'Main Library',
+        sellerId: approvedStudentId,
+        images: [],
+      },
+    });
+    seededFixtureIds.push(fixtureMac.id, fixtureBook.id);
   });
 
   after(async () => {
-    // Clean up test listing if created
-    if (testListingId) {
+    // Clean up test listings if created
+    const idsToDelete = [...seededFixtureIds, ...(testListingId ? [testListingId] : [])];
+    if (idsToDelete.length > 0) {
       try {
-        await prisma.savedListing.deleteMany({ where: { listingId: testListingId } });
-        await prisma.listing.deleteMany({ where: { id: testListingId } });
+        await prisma.savedListing.deleteMany({ where: { listingId: { in: idsToDelete } } });
+        await prisma.listing.deleteMany({ where: { id: { in: idsToDelete } } });
       } catch {
         // Ignore cleanup
       }

@@ -1,4 +1,6 @@
-import { adminService, authService } from '../services/api';
+import { requireAuthentication } from '../utils/authNavigation';
+import { isApiConfigured } from '../config/env';
+import { adminService, authService, listingsService, chatService } from '../services/api';
 import type {
   AdminStudent,
   AdminSummary,
@@ -8,6 +10,7 @@ import type {
   VerificationQueueItem,
 } from '../types/marketplace';
 import type { MarketplaceController } from './marketplace';
+import { showConfirmDialog, showPromptDialog, showToast } from '../utils/feedback';
 
 interface BannerConfig {
   badgeTag: string;
@@ -62,6 +65,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const kpiProductsCount = document.getElementById('admin-kpi-products-count');
   const kpiVolumeCount = document.getElementById('admin-kpi-volume-count');
   const kpiVerifsCount = document.getElementById('admin-kpi-verifs-count');
+  const kpiReportsCount = document.getElementById('admin-kpi-reports-count');
   const overviewVerifCount = document.getElementById('admin-overview-verif-count');
   const categoryBarsList = document.getElementById('admin-category-bars-list');
   const categoryTotalBadge = document.getElementById('admin-category-total-badge');
@@ -201,10 +205,23 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
   // Open & Close
   function openAdminDashboard(): void {
+    if (!requireAuthentication(openAdminDashboard)) return;
+    if (!['ADMIN', 'SUPERADMIN'].includes(authService.getCurrentUser()?.role ?? '')) {
+      showToast('This area is available to campus staff.', 'info');
+      return;
+    }
     container.classList.add('is-active');
     document.body.style.overflow = 'hidden';
     refreshAllData();
   }
+
+  container.addEventListener('tradex:resume', () => {
+    if (!['ADMIN', 'SUPERADMIN'].includes(authService.getCurrentUser()?.role ?? '')) {
+      closeAdminDashboard();
+      return;
+    }
+    void refreshAllData();
+  });
 
   function closeAdminDashboard(): void {
     container.classList.remove('is-active');
@@ -261,21 +278,40 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   }
 
   // Data Loading & Syncing
+  let refreshRunning = false;
+  let refreshAgain = false;
+  let refreshVersion = 0;
   async function refreshAllData(): Promise<void> {
+    const user = authService.getCurrentUser();
+    if (!authService.isAuthenticated() || !user || !['ADMIN', 'SUPERADMIN'].includes(user.role ?? '')) return;
+    const version = ++refreshVersion;
+    if (refreshRunning) { refreshAgain = true; return; }
+    refreshRunning = true;
     try {
-      const [verifs, students, reps, logs, sum] = await Promise.all([
+      const [verifs, students, reps, logs, sum, remoteBanner] = await Promise.all([
         adminService.fetchVerifications(),
         adminService.fetchStudents(),
         adminService.fetchReports(),
         adminService.fetchAuditLogs(),
         adminService.fetchSummary(),
+        adminService.fetchBanner().catch(() => null),
       ]);
 
+      if (version !== refreshVersion || authService.getCurrentUser()?.id !== user.id) return;
       verificationQueue = verifs.filter((v) => v.status === 'PENDING_APPROVAL');
       studentsList = students;
       reportsList = reps;
       auditLogs = logs;
       summary = sum;
+      if (remoteBanner) {
+        saveBannerConfig({
+          badgeTag: remoteBanner.badgeTag ?? '',
+          badgeText: remoteBanner.badgeText || DEFAULT_BANNER.badgeText,
+          headline1: remoteBanner.headline1 || DEFAULT_BANNER.headline1,
+          headline2: remoteBanner.headline2 || DEFAULT_BANNER.headline2,
+          subline: remoteBanner.subline || DEFAULT_BANNER.subline,
+        });
+      }
 
       updateSummaryCounts();
       renderOverview();
@@ -287,12 +323,17 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       if (activeTab === 'audit') renderAuditTrail();
     } catch (err) {
       console.error('[Admin] Error refreshing admin dashboard data:', err);
+    } finally {
+      refreshRunning = false;
+      if (refreshAgain) { refreshAgain = false; void refreshAllData(); }
     }
   }
+  chatService.onReportChange(() => { void refreshAllData(); });
+  chatService.onConnectionChange(status => { if (status === 'connected') void refreshAllData(); });
 
   function updateSummaryCounts(): void {
     const pendingCount = verificationQueue.length;
-    const activeStudentCount = studentsList.length || 4;
+    const activeStudentCount = studentsList.length;
     const openReportCount = reportsList.filter((r) => r.status === 'OPEN').length;
     const listings = marketplaceCtrl ? marketplaceCtrl.getListings() : [];
     const productsCount = listings.length;
@@ -311,7 +352,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   // --- Pane 0: Overview & KPI Analytics ---
   function renderOverview(): void {
     const listings = marketplaceCtrl ? marketplaceCtrl.getListings() : [];
-    const usersCount = studentsList.length || 4;
+    const usersCount = studentsList.length;
     const productsCount = listings.length;
     const totalVolume = listings.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
     const pendingCount = verificationQueue.length;
@@ -320,6 +361,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     if (kpiProductsCount) kpiProductsCount.textContent = String(productsCount);
     if (kpiVolumeCount) kpiVolumeCount.textContent = `ETB ${totalVolume.toLocaleString()}`;
     if (kpiVerifsCount) kpiVerifsCount.textContent = String(pendingCount);
+    if (kpiReportsCount) kpiReportsCount.textContent = String(reportsList.filter((r) => r.status === 'OPEN').length);
     if (overviewVerifCount) overviewVerifCount.textContent = String(pendingCount);
 
     if (categoryTotalBadge) categoryTotalBadge.textContent = `${productsCount} Live Items`;
@@ -340,7 +382,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             <div class="admin-cat-bar-item">
               <div class="admin-cat-bar-header">
                 <span>${escapeHtml(cat)}</span>
-                <span style="color: #06D6A0;">${count} items (${pct}%)</span>
+                <span style="color: var(--studio-emerald, #047857);">${count} items (${pct}%)</span>
               </div>
               <div class="admin-cat-bar-track">
                 <div class="admin-cat-bar-fill" style="width: ${pct}%;"></div>
@@ -464,7 +506,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     const query = productSearchInput?.value.trim().toLowerCase() || '';
     const catFilter = productFilterCat?.value || 'ALL';
-    const statusFilter = productFilterStatus?.value || 'ALL';
+    const statusFilter = (productFilterStatus?.value || 'ALL').toUpperCase();
 
     if (query) {
       listings = listings.filter((item) =>
@@ -475,7 +517,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       );
     }
 
-    if (catFilter !== 'ALL') {
+    if (catFilter.toUpperCase() !== 'ALL') {
       listings = listings.filter((item) => item.category === catFilter);
     }
 
@@ -504,12 +546,28 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     productsTbody.innerHTML = listings
       .map((item) => {
-        const isSold = Boolean(item.sold);
+        const isSold = Boolean(item.sold || (item.status && item.status !== 'ACTIVE'));
+        const unavailableLabel =
+          item.status === 'SWAPPED'
+            ? 'SWAPPED'
+            : item.status === 'GIVEN_AWAY'
+              ? 'GIVEN AWAY'
+              : item.type === 'Swap'
+                ? 'SWAPPED'
+                : item.type === 'Giveaway' || item.price === 0
+                  ? 'GIVEN AWAY'
+                  : 'SOLD';
         const statusBadge = isSold
-          ? '<span class="admin-status-pill is-sold"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-text-muted); display: inline-block;"></span> SOLD</span>'
+          ? `<span class="admin-status-pill is-sold"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-text-muted); display: inline-block;"></span> ${unavailableLabel}</span>`
           : '<span class="admin-status-pill is-active"><span style="width: 5px; height: 5px; border-radius: 50%; background: var(--admin-emerald); display: inline-block;"></span> ACTIVE</span>';
 
-        const toggleBtnLabel = isSold ? 'Reactivate' : 'Mark Sold';
+        const toggleBtnLabel = isSold
+          ? 'Reactivate'
+          : item.type === 'Swap'
+            ? 'Mark Swapped'
+            : item.type === 'Giveaway' || item.price === 0
+              ? 'Mark Given Away'
+              : 'Mark Sold';
         const sellerInitials = getInitials(item.seller || 'Student');
 
         return `
@@ -596,65 +654,113 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       });
     });
 
+    let isAdminPublishing = false;
+    let adminPublishKey: string | null = null;
+
     // Form Submit
-    addProductForm?.addEventListener('submit', (e) => {
+    addProductForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isAdminPublishing) return;
+
+      const submitBtn = addProductForm.querySelector<HTMLButtonElement>('button[type="submit"]');
       const title = inputNewTitle?.value.trim() || '';
       const price = parseFloat(inputNewPrice?.value || '0') || 0;
-      const category = inputNewCategory?.value || 'Campus Merch';
+      const category = inputNewCategory?.value || 'Books';
       const type = (inputNewType?.value || 'Buy / Sell') as Listing['type'];
       const condition = inputNewCondition?.value || 'Brand New';
-      const spot = inputNewSpot?.value || 'Official Campus Store / Bookstore';
+      const spot = inputNewSpot?.value.trim() || 'Official Campus Store / Bookstore';
       const img = inputNewImgUrl?.value.trim() || '/images/listings/college-textbooks.jpg';
       const desc = inputNewDesc?.value.trim() || 'Official university campus product verified by TradeX.';
 
-      if (!title) {
-        alert('Enter a product title before publishing.');
+      if (title.length < 3) {
+        showToast('Enter a product title (at least 3 characters) before publishing.', 'warning');
         return;
       }
 
-      const newListing: Listing = {
-        id: 'admin-prod-' + Date.now(),
-        title,
-        price,
-        category,
-        type,
-        condition,
-        spot,
-        img,
-        desc,
-        seller: 'tradeX Official (Admin Store)',
-        dept: 'Verified Campus Administration',
-        priceLabel: price > 0 ? `${price.toLocaleString()} ETB` : 'FREE',
-        typeClass: type === 'Swap' ? 'type-swap' : type === 'Giveaway' ? 'type-free' : 'type-sell',
-        saved: false,
-        sold: false,
-      };
-
-      if (marketplaceCtrl) {
-        marketplaceCtrl.addListing(newListing);
+      if (!adminPublishKey) {
+        adminPublishKey =
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? `adm-${crypto.randomUUID()}`
+            : `adm-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
       }
 
-      // Add to audit logs
-      const logEntry: AuditLogEntry = {
-        id: 'audit-' + Date.now(),
-        timestamp: 'Just now',
-        actorName: 'Admin Staff (Dawit M.)',
-        action: 'CREATE_LISTING',
-        targetType: 'PRODUCT',
-        targetName: newListing.title,
-        notes: `Published official campus product in category "${category}" (${newListing.priceLabel})`,
-      };
-      auditLogs.unshift(logEntry);
+      const originalText = submitBtn?.textContent || 'Publish Product';
+      isAdminPublishing = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Publishing…';
+      }
 
-      alert(`"${newListing.title}" is now live on the campus marketplace.`);
+      try {
+        let newListing: Listing = {
+          id: 'admin-prod-' + Date.now(),
+          title,
+          price,
+          category,
+          type,
+          condition,
+          spot,
+          img,
+          desc,
+          seller: 'tradeX Official (Admin Store)',
+          dept: 'Verified Campus Administration',
+          priceLabel: price > 0 ? `${price.toLocaleString()} ETB` : 'FREE',
+          typeClass: type === 'Swap' ? 'type-swap' : type === 'Giveaway' ? 'type-free' : 'type-sell',
+          saved: false,
+          sold: false,
+        };
 
-      addProductForm.reset();
-      if (addProductPanel) addProductPanel.style.display = 'none';
+        if (isApiConfigured()) {
+          const created = await listingsService.createListing({
+            title,
+            category,
+            type,
+            price,
+            condition,
+            spot,
+            desc,
+            ...(img.startsWith('data:image/') ? { imageDataUrl: img } : { img }),
+            idempotencyKey: adminPublishKey,
+          });
+          if (!created) {
+            throw new Error('Server did not confirm product publication.');
+          }
+          newListing = created;
+        }
 
-      updateSummaryCounts();
-      renderOverview();
-      renderProductsTable();
+        if (marketplaceCtrl) {
+          marketplaceCtrl.addListing(newListing);
+        }
+
+        const logEntry: AuditLogEntry = {
+          id: 'audit-' + Date.now(),
+          timestamp: 'Just now',
+          actorName: 'Admin Staff',
+          action: 'CREATE_LISTING',
+          targetType: 'PRODUCT',
+          targetName: newListing.title,
+          notes: `Published official campus product in category "${category}" (${newListing.priceLabel})`,
+        };
+        auditLogs.unshift(logEntry);
+
+        showToast(`"${newListing.title}" is now live on the campus marketplace.`, 'success');
+
+        adminPublishKey = null;
+        addProductForm.reset();
+        if (addProductPanel) addProductPanel.style.display = 'none';
+
+        updateSummaryCounts();
+        renderOverview();
+        renderProductsTable();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Failed to publish product to the database.', 'error');
+      } finally {
+        isAdminPublishing = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalText;
+        }
+      }
     });
 
     // Filter Listeners
@@ -663,7 +769,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     productFilterStatus?.addEventListener('change', () => renderProductsTable());
 
     // Table Actions Delegation
-    productsTbody?.addEventListener('click', (e) => {
+    productsTbody?.addEventListener('click', async (e) => {
       const target = e.target as HTMLElement | null;
       const btn = target?.closest<HTMLButtonElement>('.btn-table-action');
       if (!btn) return;
@@ -673,20 +779,61 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       if (!prodId) return;
 
       if (action === 'delete-product') {
-        if (confirm('Remove this product from the campus marketplace? Students will no longer see it.')) {
-          marketplaceCtrl?.deleteListing(prodId);
-          alert('Product removed from the campus marketplace.');
-          updateSummaryCounts();
-          renderOverview();
-          renderProductsTable();
+        const confirmed = await showConfirmDialog({
+          title: 'Remove Product',
+          message: 'Remove this product from the campus marketplace? Students will no longer see it.',
+          confirmLabel: 'Remove',
+          danger: true,
+        });
+        if (confirmed) {
+          const originalHtml = btn.innerHTML;
+          btn.disabled = true;
+          btn.textContent = 'Deleting...';
+          try {
+            if (isApiConfigured()) {
+              try {
+                await listingsService.deleteListing(prodId);
+              } catch (apiErr) {
+                const status = (apiErr as { status?: number })?.status;
+                if (status !== 404) {
+                  throw apiErr;
+                }
+              }
+            }
+            marketplaceCtrl?.deleteListing(prodId);
+            updateSummaryCounts();
+            renderOverview();
+            renderProductsTable();
+            showToast('Product removed from the campus marketplace.', 'success');
+          } catch (err) {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            const msg = err instanceof Error ? err.message : 'Failed to delete product from server.';
+            showToast(msg, 'error');
+          }
         }
       } else if (action === 'toggle-sold') {
         const allListings = marketplaceCtrl?.getListings() ?? [];
         const item = allListings.find((l) => l.id === prodId);
         if (item) {
-          const nextSold = !item.sold;
-          marketplaceCtrl?.updateListing(prodId, { sold: nextSold });
-          renderProductsTable();
+          const nextSold = !(item.sold || (item.status && item.status !== 'ACTIVE'));
+          const targetStatus = !nextSold
+            ? 'ACTIVE'
+            : item.type === 'Swap'
+              ? 'SWAPPED'
+              : item.type === 'Giveaway' || item.price === 0
+                ? 'GIVEN_AWAY'
+                : 'SOLD';
+          try {
+            if (isApiConfigured()) {
+              await listingsService.updateListing(prodId, { status: targetStatus });
+            }
+            marketplaceCtrl?.updateListing(prodId, { sold: nextSold, status: targetStatus });
+            renderProductsTable();
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Failed to update product status.';
+            showToast(msg, 'error');
+          }
         }
       }
     });
@@ -759,7 +906,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       el?.addEventListener('input', updatePreview);
     });
 
-    btnSaveBanner?.addEventListener('click', () => {
+    btnSaveBanner?.addEventListener('click', async () => {
       const config: BannerConfig = {
         badgeTag: inputBadgeTag?.value.trim() || DEFAULT_BANNER.badgeTag,
         badgeText: inputBadgeText?.value.trim() || DEFAULT_BANNER.badgeText,
@@ -768,20 +915,39 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         subline: inputSubline?.value.trim() || DEFAULT_BANNER.subline,
       };
 
-      saveBannerConfig(config);
-      applyBannerToHomepage(config);
-
-      alert('Hero banner and campus announcements are now live on tradeX.');
-      renderOverview();
+      try {
+        if (isApiConfigured()) {
+          await adminService.saveBanner(config);
+        }
+        saveBannerConfig(config);
+        applyBannerToHomepage(config);
+        showToast('Hero banner and campus announcements are now live on tradeX.', 'success');
+        renderOverview();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : 'Failed to save hero banner to database.', 'error');
+      }
     });
 
-    btnResetBanner?.addEventListener('click', () => {
-      if (confirm('Reset the hero banner headlines and badge to their default text? This overwrites your current edits.')) {
-        saveBannerConfig(DEFAULT_BANNER);
-        applyBannerToHomepage(DEFAULT_BANNER);
-        renderBannerManager();
-        alert('Hero banner reset to default text.');
-        renderOverview();
+    btnResetBanner?.addEventListener('click', async () => {
+      const confirmed = await showConfirmDialog({
+        title: 'Reset Hero Banner',
+        message: 'Reset the hero banner headlines and badge to their default text? This overwrites your current edits.',
+        confirmLabel: 'Reset',
+        danger: true,
+      });
+      if (confirmed) {
+        try {
+          if (isApiConfigured()) {
+            await adminService.saveBanner(DEFAULT_BANNER);
+          }
+          saveBannerConfig(DEFAULT_BANNER);
+          applyBannerToHomepage(DEFAULT_BANNER);
+          renderBannerManager();
+          showToast('Hero banner reset to default text.', 'info');
+          renderOverview();
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : 'Failed to reset hero banner.', 'error');
+        }
       }
     });
   }
@@ -871,10 +1037,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Approved student ID for ${item.studentName}. They now have full marketplace access.`);
+      showToast(`Approved student account for ${item.studentName}. They now have full marketplace access.`, 'success');
     } catch (err) {
       console.error('[Admin] Failed to approve verification:', err);
-      window.alert('Could not approve this verification. Check your connection and try again.');
+      showToast('Could not approve this verification. Check your connection and try again.', 'error');
     }
   }
 
@@ -891,10 +1057,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       updateSummaryCounts();
       renderVerificationsView();
       renderOverview();
-      window.alert(`Rejected student ID for ${item.studentName}. They have been notified to upload a new photo.`);
+      showToast(`Rejected student account for ${item.studentName}. They have been notified.`, 'info');
     } catch (err) {
       console.error('[Admin] Failed to reject verification:', err);
-      window.alert('Could not reject this verification. Check your connection and try again.');
+      showToast('Could not reject this verification. Check your connection and try again.', 'error');
     }
   }
 
@@ -917,14 +1083,14 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
     let filtered = [...studentsList];
     const query = studentSearchInput?.value.trim().toLowerCase() || '';
-    const statusFilter = studentFilterSelect?.value || 'ALL';
+    const statusFilter = (studentFilterSelect?.value || 'ALL').toUpperCase();
 
     if (query) {
       filtered = filtered.filter(
         (s) =>
-          s.fullName.toLowerCase().includes(query) ||
-          s.email.toLowerCase().includes(query) ||
-          s.studentId.toLowerCase().includes(query)
+          (s.fullName || '').toLowerCase().includes(query) ||
+          (s.email || '').toLowerCase().includes(query) ||
+          (s.studentId || '').toLowerCase().includes(query)
       );
     }
 
@@ -983,8 +1149,8 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             </td>
             <td style="font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--admin-text-primary);">${escapeHtml(student.studentId)}</td>
             <td>
-              <div style="font-size: 12.5px; font-weight: 500; color: var(--admin-text-primary);">${escapeHtml(student.department)}</div>
-              <div style="font-size: 11px; color: var(--admin-text-muted);">${escapeHtml(student.academicYear)} • Addis Ababa University</div>
+              <div style="font-size: 12.5px; font-weight: 500; color: var(--admin-text-primary);">${escapeHtml(student.department || 'General Studies')}</div>
+              <div style="font-size: 11px; color: var(--admin-text-muted);">${escapeHtml(student.academicYear || 'Student')} • Mekelle University</div>
             </td>
             <td>${statusBadge}</td>
             <td style="font-size: 12px; font-family: var(--font-mono); color: var(--admin-text-muted);">${student.joinedAt}</td>
@@ -1002,24 +1168,29 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   async function handleStudentAction(action: 'suspend' | 'reactivate', studentId: string): Promise<void> {
     try {
       if (action === 'suspend') {
-        const promptInput = window.prompt('Enter a reason for suspending this student account (shared in their account notice):');
+        const promptInput = await showPromptDialog({
+          title: 'Suspend Student Account',
+          message: 'Enter a reason for suspending this student account (shared in their account notice):',
+          placeholder: 'e.g. Policy violation',
+          confirmLabel: 'Suspend',
+        });
         if (promptInput === null) return;
         const reason = promptInput.trim() || 'Policy violation';
         await adminService.updateStudentStatus(studentId, 'SUSPENDED', reason);
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'SUSPENDED';
-        window.alert('Student account suspended. They can no longer post listings or send messages.');
+        showToast('Student account suspended. They can no longer post listings or send messages.', 'warning');
       } else {
         await adminService.updateStudentStatus(studentId, 'APPROVED', 'Reactivated by staff');
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'APPROVED';
-        window.alert('Student account reactivated. Their marketplace access is restored.');
+        showToast('Student account reactivated. Their marketplace access is restored.', 'success');
       }
       renderStudentsDirectory();
       updateSummaryCounts();
     } catch (err) {
       console.error('[Admin] Error performing student action:', err);
-      window.alert('Could not update the student account status. Check your connection and try again.');
+      showToast('Could not update the student account status. Check your connection and try again.', 'error');
     }
   }
 
@@ -1033,7 +1204,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       reportsCountBadge.textContent = `${openReports.length} Open Report${openReports.length === 1 ? '' : 's'}`;
     }
 
-    if (openReports.length === 0) {
+    if (reportsList.length === 0) {
       reportsContainer.innerHTML = `
         <div class="admin-queue-empty-card">
           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="margin: 0 auto 12px; color: var(--admin-emerald);"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
@@ -1044,9 +1215,9 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       return;
     }
 
-    reportsContainer.innerHTML = openReports
+    reportsContainer.innerHTML = [...openReports, ...reportsList.filter(report => report.status !== 'OPEN')]
       .map((report) => `
-        <div class="admin-report-card" data-report-id="${report.id}">
+        <div class="admin-report-card" data-report-id="${escapeHtml(report.id)}">
           <div class="admin-report-top">
             <div style="min-width: 0;">
               <div class="admin-report-title">
@@ -1054,50 +1225,53 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
                 <span>${escapeHtml(report.targetTitle)}</span>
               </div>
               <div class="admin-report-meta">
-                Reported by <strong style="color: var(--admin-text-primary);">${escapeHtml(report.reporterName)}</strong> • ${escapeHtml(report.timestamp)}
+                Reported by <strong style="color: var(--admin-text-primary);">${escapeHtml(report.reporterName)}</strong> • ${escapeHtml(Number.isNaN(Date.parse(report.timestamp)) ? report.timestamp : new Date(report.timestamp).toLocaleString())}
               </div>
             </div>
-            <span class="admin-report-badge">${escapeHtml(report.reason)}</span>
+            <span class="admin-report-badge">${escapeHtml(report.status)} · ${escapeHtml(report.reason)}</span>
           </div>
-          <div class="admin-report-details">
-            "${escapeHtml(report.details)}"
-          </div>
-          <div class="admin-report-actions">
-            <button type="button" class="btn-table-action is-danger" data-report-action="REMOVE_LISTING" data-id="${report.id}" title="Remove this flagged listing from marketplace">
+          ${report.details ? `<div class="admin-report-details">${escapeHtml(report.details)}</div>` : ''}
+          ${report.reportedUser ? `<p class="admin-report-meta">Reported user: ${escapeHtml(report.reportedUser.fullName)} · ${escapeHtml(report.reportedUser.email)} · ${escapeHtml(report.reportedUser.status)}${report.reportedUser.studentProfile?.department ? ` · ${escapeHtml(report.reportedUser.studentProfile.department)}` : ''}</p>` : ''}
+          ${report.resolutionNote ? `<p class="admin-report-details">${escapeHtml(report.resolutionNote)}${report.resolvedAt ? ` · ${escapeHtml(new Date(report.resolvedAt).toLocaleString())}` : ''}</p>` : ''}
+          ${report.status === 'OPEN' ? `<div class="admin-report-actions">
+            <button type="button" class="btn-table-action is-danger" data-report-action="REMOVE_LISTING" data-id="${escapeHtml(report.id)}" ${report.listingId ? '' : 'disabled'} title="Remove this flagged listing from marketplace">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
               Remove Listing
             </button>
-            <button type="button" class="btn-table-action is-danger" data-report-action="SUSPEND_USER" data-id="${report.id}" title="Suspend user account from publishing listings">
+            <button type="button" class="btn-table-action is-danger" data-report-action="SUSPEND_USER" data-id="${escapeHtml(report.id)}" ${report.reportedUserId ? '' : 'disabled'} title="Suspend user account from publishing listings">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="18" y1="8" x2="23" y2="13"></line><line x1="23" y1="8" x2="18" y2="13"></line></svg>
-              Suspend Seller
+              Suspend User
             </button>
             <button type="button" class="btn-table-action" data-report-action="DISMISS" data-id="${report.id}" title="Dismiss report if no violation occurred">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 4px; vertical-align: -1px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
               Dismiss Report
             </button>
-          </div>
+          </div>` : ''}
         </div>
       `)
       .join('');
   }
 
+  const resolvingReports = new Set<string>();
   async function handleReportAction(reportId: string, action: 'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS'): Promise<void> {
     const actionMessages: Record<'REMOVE_LISTING' | 'SUSPEND_USER' | 'DISMISS', string> = {
       REMOVE_LISTING: 'Report resolved: flagged listing removed from the marketplace.',
       SUSPEND_USER: 'Report resolved: seller account suspended.',
       DISMISS: 'Report dismissed: no policy violation recorded.',
     };
+    if (resolvingReports.has(reportId)) return;
+    resolvingReports.add(reportId);
     try {
-      await adminService.resolveReport(reportId, action, `Staff resolved report with ${action}`);
-      reportsList = reportsList.filter((r) => r.id !== reportId);
-      updateSummaryCounts();
-      renderReportsQueue();
-      renderOverview();
-      window.alert(actionMessages[action]);
+      const resolution = await adminService.resolveReport(reportId, action, actionMessages[action]);
+      if (!resolution) throw new Error('Report was not updated.');
+      await refreshAllData();
+      showToast(typeof resolution === 'object' && resolution.actionTaken !== action
+        ? 'Another moderator already handled this report. Its latest status is now shown.'
+        : actionMessages[action], 'success');
     } catch (err) {
       console.error('[Admin] Error resolving report:', err);
-      window.alert('Could not resolve this report. Check your connection and try again.');
-    }
+      showToast('Could not resolve this report. Check your connection and try again.', 'error');
+    } finally { resolvingReports.delete(reportId); }
   }
 
   // --- Audit Trail View ---
@@ -1469,7 +1643,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     const customReason = customReasonInput?.value.trim() || '';
     const finalReason = customReason || selectedPresetReason;
     if (!finalReason) {
-      window.alert('Select a preset reason or enter a custom note so the student knows what to fix.');
+      showToast('Select a preset reason or enter a custom note so the student knows what to fix.', 'warning');
       return;
     }
     handleReject(finalReason);

@@ -7,7 +7,25 @@ import { initWebSocketServer } from './realtime/gateway.ts';
 
 const PORT = ENV.PORT;
 const server = http.createServer(app);
-initWebSocketServer(server);
+const websocketServer = initWebSocketServer(server);
+
+let startupFailed = false;
+function handleServerError(error: NodeJS.ErrnoException): void {
+  // The WebSocket server forwards HTTP server errors; handle either event once.
+  if (startupFailed) return;
+  startupFailed = true;
+  if (error.code === 'EADDRINUSE') {
+    console.error(
+      `Cannot start tradeX: port ${PORT} is already in use. Stop the existing process, reuse the running backend, or choose another port with BACKEND_PORT.`
+    );
+  } else {
+    console.error('Failed to start tradeX server:', error);
+  }
+  void prisma.$disconnect().finally(() => process.exit(1));
+}
+
+server.on('error', handleServerError);
+websocketServer.on('error', handleServerError);
 
 async function startServer() {
   try {

@@ -7,10 +7,14 @@ export const API_ENDPOINTS = {
   auth: {
     login: '/auth/login',
     register: '/auth/register',
+    googleConfig: '/auth/google/config',
+    googleLogin: '/auth/google',
     verifyEmail: '/auth/verify-email',
     resendOtp: '/auth/resend-otp',
     uploadStudentId: '/verification/upload-id',
     logout: '/auth/logout',
+    session: '/auth/session',
+    refresh: '/auth/refresh',
     verificationStatus: '/auth/verification-status',
   },
   listings: {
@@ -26,6 +30,8 @@ export const API_ENDPOINTS = {
       `/conversations/${encodeURIComponent(conversationId)}/messages`,
     deleteMessage: (conversationId: string, messageId: string) =>
       `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+    restoreMessages: (conversationId: string) => `/conversations/${encodeURIComponent(conversationId)}/messages/restore`,
+    restoreConversation: (conversationId: string) => `/conversations/${encodeURIComponent(conversationId)}/restore`,
     pinConversation: (conversationId: string) =>
       `/conversations/${encodeURIComponent(conversationId)}/pin`,
     reportConversation: (conversationId: string) =>
@@ -47,10 +53,13 @@ export const API_ENDPOINTS = {
     auditLogs: '/admin/audit-logs',
     settingsAdmins: '/admin/settings/admins',
     settingsCredentials: '/admin/settings/credentials',
+    banner: '/admin/banner',
   },
+  banner: '/banner',
   notifications: {
     list: '/notifications',
     markRead: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
     markAllRead: '/notifications/read-all',
+    dismiss: (id: string) => `/notifications/${encodeURIComponent(id)}`,
   },
 } as const;

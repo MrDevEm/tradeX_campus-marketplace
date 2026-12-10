@@ -3,6 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/images/brand/tradex-favicon.png" />
+    <link rel="apple-touch-icon" href="/images/brand/tradex-favicon.png" />
     <title>tradeX — Buy. Sell. Swap. | TradeX Makes It Better.</title>
     <meta
       name="description"
@@ -169,6 +171,21 @@
             <span class="nav-item-label">About</span>
           </a>
 
+          <button type="button" class="nav-item nav-item-my-listings" id="btn-my-listings-nav" aria-label="Open My Listings" style="display: none;">
+            <span class="nav-item-icon" aria-hidden="true">
+              <svg class="nav-icon-svg" viewBox="0 0 24 24">
+                <g class="nav-icon-outline">
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+                  <rect x="9" y="3" width="6" height="4" rx="1" />
+                  <line x1="9" y1="12" x2="15" y2="12" />
+                  <line x1="9" y1="16" x2="13" y2="16" />
+                </g>
+              </svg>
+              <span class="nav-icon-dot"></span>
+            </span>
+            <span class="nav-item-label">My Listings</span>
+          </button>
+
           <button type="button" class="nav-item nav-item-profile" id="btn-profile-nav" aria-label="Open Student Profile">
             <span class="nav-item-icon" aria-hidden="true">
               <svg class="nav-icon-svg" viewBox="0 0 24 24">
@@ -203,7 +220,15 @@
                     <span class="notif-header-title">Notifications</span>
                     <span class="notif-unread-count" id="notif-unread-count">0 unread</span>
                   </div>
-                  <button type="button" class="btn-mark-all-read" id="btn-notif-mark-read">Mark all as read</button>
+                  <div class="notif-header-actions">
+                    <button type="button" class="btn-notif-sound" id="btn-notif-sound-toggle" aria-label="Mute notification sound" title="Mute notification sound">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                      </svg>
+                    </button>
+                    <button type="button" class="btn-mark-all-read" id="btn-notif-mark-read">Mark all as read</button>
+                  </div>
                 </div>
                 <div class="notif-list" id="notif-list">
                   <!-- Injected via notificationService -->
@@ -216,23 +241,23 @@
 
             <button type="button" class="btn-user-session" id="btn-user-session" aria-label="Account Menu" aria-expanded="false">
               <span class="user-avatar-pill" id="nav-user-avatar">D</span>
-              <span class="user-name-pill" id="nav-user-name">Dawit</span>
+              <span class="user-name-pill" id="nav-user-name">Student</span>
               <span class="user-status-dot" id="nav-user-status-dot" title="Verified Student"></span>
             </button>
             <div class="user-dropdown-card" id="user-dropdown-card">
               <div class="user-dropdown-header">
-                <div class="user-dropdown-name" id="user-dropdown-fullname">Dawit M.</div>
-                <div class="user-dropdown-email" id="user-dropdown-email">dawit.m@university.edu</div>
-                <div class="user-dropdown-badge" id="user-dropdown-badge">Verified Student</div>
+                <div class="user-dropdown-name" id="user-dropdown-fullname">Student</div>
+                <div class="user-dropdown-email" id="user-dropdown-email">Not signed in</div>
+                <div class="user-dropdown-badge" id="user-dropdown-badge">Student Account</div>
               </div>
               <div class="user-dropdown-divider"></div>
               <button type="button" class="user-dropdown-item" id="user-menu-profile">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                 Student Profile
               </button>
-              <button type="button" class="user-dropdown-item" id="user-menu-status">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                ID Verification Status
+              <button type="button" class="user-dropdown-item" id="user-menu-my-listings">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path><rect x="9" y="3" width="6" height="4" rx="1"></rect></svg>
+                My Listings
               </button>
               <div class="user-dropdown-divider"></div>
               <button type="button" class="user-dropdown-item is-logout" id="btn-logout">
@@ -283,6 +308,13 @@
               <path d="M6.8 18.4a5.6 5.6 0 0 1 10.4 0"></path>
             </svg>
             Profile
+          </button>
+          <button type="button" class="mobile-nav-btn" id="mobile-btn-my-listings" style="display: none; border-radius: 12px;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"></path>
+              <rect x="9" y="3" width="6" height="4" rx="1"></rect>
+            </svg>
+            My Listings
           </button>
           <button type="button" class="mobile-nav-btn mobile-nav-btn-login" id="mobile-btn-login" style="border-radius: 12px;">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -401,14 +433,14 @@
           </div>
 
           <div class="filter-dropdowns">
-            <select class="filter-select" id="filter-type-select">
+            <select class="filter-select" id="filter-type-select" aria-label="Filter by listing type">
               <option value="all">All Listing Types</option>
               <option value="Buy / Sell">Buy / Sell</option>
               <option value="Swap">Swap Items</option>
               <option value="Giveaway">Free Giveaway</option>
             </select>
 
-            <select class="filter-select" id="filter-sort-select">
+            <select class="filter-select" id="filter-sort-select" aria-label="Sort listings">
               <option value="newest">Newest First</option>
               <option value="price-low">Price: Low to High</option>
               <option value="price-high">Price: High to Low</option>
@@ -443,9 +475,9 @@
 
         <div class="step-card">
           <div class="step-number">02</div>
-          <h3 class="step-title">Verify student ID</h3>
+          <h3 class="step-title">Complete your profile</h3>
           <p class="step-desc">
-            Confirm your campus email and upload your student ID for verification.
+            Sign in with Google or campus email and add your academic details.
           </p>
         </div>
 
@@ -551,8 +583,8 @@
           </p>
           <div class="safety-stats-row">
             <div>
-              <div class="safety-stat-value">Campus ID</div>
-              <div class="safety-stat-label">Verified accounts</div>
+              <div class="safety-stat-value">Campus-only</div>
+              <div class="safety-stat-label">Student community</div>
             </div>
             <div class="safety-stats-divider"></div>
             <div>
@@ -575,8 +607,8 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
               </div>
               <div>
-                <h4 class="safety-title">Verified university email &amp; ID</h4>
-                <p class="safety-desc">Every student completes university email verification and student ID validation before posting or messaging.</p>
+                <h4 class="safety-title">Student-only community</h4>
+                <p class="safety-desc">Built for classmates to buy, sell, and swap textbooks, electronics, and dorm essentials right on campus.</p>
               </div>
             </div>
 
@@ -718,7 +750,7 @@
             <div class="form-grid-2">
               <div class="form-group">
                 <label class="form-label">Category *</label>
-                <select class="form-select-field" id="create-category" required>
+                <select class="form-select-field" id="create-category" aria-label="Category" required>
                   <option value="Books">Books & Study Materials</option>
                   <option value="Electronics">Electronics & Gadgets</option>
                   <option value="Fashion">Clothing & Shoes</option>
@@ -730,7 +762,7 @@
 
               <div class="form-group">
                 <label class="form-label">Listing Type *</label>
-                <select class="form-select-field" id="create-type" required>
+                <select class="form-select-field" id="create-type" aria-label="Listing Type" required>
                   <option value="Buy / Sell">Buy / Sell</option>
                   <option value="Swap">Swap Items</option>
                   <option value="Giveaway">Free Giveaway</option>
@@ -745,8 +777,8 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label">Condition *</label>
-                <select class="form-select-field" id="create-condition" required>
+                <label class="form-label" for="create-condition">Condition *</label>
+                <select class="form-select-field" id="create-condition" aria-label="Condition" required>
                   <option value="Brand New">Brand New</option>
                   <option value="Like New">Like New</option>
                   <option value="Used">Used</option>
@@ -791,8 +823,8 @@
     <div class="modal-backdrop" id="modal-messaging">
       <div class="chat-modal-shell" id="chat-modal-shell" data-mobile-view="chat">
         <!-- Mobile Top Feature Switcher Bar (100% Web Feature Parity) -->
-        <div class="chat-mobile-tabs" role="tablist" aria-label="Chat Sections">
-          <div class="chat-mobile-tab-track">
+        <div class="chat-mobile-tabs">
+          <div class="chat-mobile-tab-track" role="tablist" aria-label="Chat Sections">
             <button type="button" class="chat-mobile-tab" data-chat-tab="inbox" role="tab" aria-selected="false">
               <span>Chats</span>
               <span class="chat-mobile-tab-badge" id="chat-mobile-tab-count">(2)</span>
@@ -844,11 +876,11 @@
                 </button>
                 <button type="button" class="chat-peer-trigger" id="btn-chat-open-info" aria-label="View Seller Profile and Shared Media">
                   <div class="chat-header-avatar-wrap">
-                    <div class="chat-header-avatar" id="active-chat-avatar">D</div>
+                    <div class="chat-header-avatar" id="active-chat-avatar">T</div>
                     <span class="chat-header-online-dot" aria-hidden="true"></span>
                   </div>
                   <div class="chat-peer-meta">
-                    <div class="chat-peer-name" id="active-chat-seller">Dawit M.</div>
+                    <div class="chat-peer-name" id="active-chat-seller">tradeX Chat</div>
                     <div class="chat-peer-status" id="active-chat-status">Online</div>
                   </div>
                 </button>
@@ -892,10 +924,10 @@
             <!-- Active Listing Context Strip (Pinned for Desktop & Mobile Parity) -->
             <div class="chat-listing-strip" id="chat-listing-strip">
               <div class="chat-listing-strip-info">
-                <img class="chat-listing-strip-thumb" id="chat-strip-img" src="/images/products/laptop.jpg" alt="" />
+                <img class="chat-listing-strip-thumb" id="chat-strip-img" src="" alt="" />
                 <div class="chat-listing-strip-text">
-                  <div class="chat-listing-strip-title" id="chat-strip-title">MacBook Pro 14&quot; M2</div>
-                  <div class="chat-listing-strip-price" id="chat-strip-price">88,000 ETB</div>
+                  <div class="chat-listing-strip-title" id="chat-strip-title">Select a conversation</div>
+                  <div class="chat-listing-strip-price" id="chat-strip-price"></div>
                 </div>
               </div>
               <button type="button" class="chat-listing-strip-btn" id="btn-chat-strip-view">
@@ -908,7 +940,7 @@
               <!-- Injected dynamically -->
             </div>
             <div class="chat-typing-indicator" id="chat-typing-indicator" style="display: none; margin: 0 16px 8px;">
-              <span class="chat-typing-name" id="chat-typing-name">Dawit M.</span> is typing
+              <span class="chat-typing-name" id="chat-typing-name">Peer</span> is typing
               <span class="chat-typing-dots"><span></span><span></span><span></span></span>
             </div>
 
@@ -946,14 +978,31 @@
                 </div>
               </div>
 
-              <form class="messaging-input-row" id="form-send-message">
+              <form class="messaging-input-row" id="form-send-message" autocomplete="off" data-form-type="other">
                 <button type="button" class="chat-plus-btn" id="btn-chat-plus" aria-label="Quick campus replies">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
                 </button>
                 <button type="button" class="chat-plus-btn" id="btn-chat-photo-direct" title="Send Photo" aria-label="Send Photo">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
                 </button>
-                <input type="text" class="chat-msg-input" id="chat-msg-input" placeholder="Write a message" autocomplete="off" required />
+                <input
+                  type="text"
+                  class="chat-msg-input"
+                  id="chat-msg-input"
+                  name="chat-message-composer"
+                  placeholder="Write a message"
+                  autocomplete="off"
+                  inputmode="text"
+                  enterkeyhint="send"
+                  autocapitalize="sentences"
+                  autocorrect="on"
+                  spellcheck="true"
+                  data-form-type="other"
+                  data-lpignore="true"
+                  data-1p-ignore="true"
+                  data-bwignore="true"
+                  required
+                />
                 <button type="submit" class="chat-send-btn">
                   <span>Send</span>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -981,9 +1030,9 @@
 
             <div class="chat-info-scroll">
               <div class="chat-profile-hero">
-                <div class="chat-profile-avatar" id="chat-info-avatar">D</div>
-                <div class="chat-profile-name" id="chat-info-name">Dawit M.</div>
-                <div class="chat-profile-handle" id="chat-info-handle">@dawit_m</div>
+                <div class="chat-profile-avatar" id="chat-info-avatar">T</div>
+                <div class="chat-profile-name" id="chat-info-name">tradeX Inbox</div>
+                <div class="chat-profile-handle" id="chat-info-handle">No active conversation</div>
 
                 <div class="chat-profile-actions">
                   <button type="button" class="chat-profile-action-btn" id="btn-chat-flag" title="Report User" aria-label="Report User">
@@ -1009,32 +1058,7 @@
                 </div>
               </div>
 
-              <!-- Accordion 1: Shared Document / Handover Slip -->
-              <div class="chat-accordion" data-acc="doc">
-                <button type="button" class="chat-accordion-trigger">
-                  <span>Shared Document</span>
-                  <span class="chat-accordion-chevron">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
-                  </span>
-                </button>
-                <div class="chat-accordion-body">
-                  <div class="chat-accordion-inner">
-                    <div class="chat-accordion-pad">
-                      <div class="chat-shared-doc-item">
-                        <span class="chat-shared-doc-icon">
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
-                        </span>
-                        <div style="min-width: 0; flex: 1;">
-                          <div style="font-weight: 600; color: #F2FDF9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" id="chat-doc-title">Campus_Handover_Pass.pdf</div>
-                          <div style="font-size: 11px; color: #7AA99A;">Verified Student Trade Note</div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Accordion 2: Shared Media -->
+              <!-- Accordion 1: Shared Media -->
               <div class="chat-accordion is-open" data-acc="media">
                 <button type="button" class="chat-accordion-trigger">
                   <span>Shared Media</span>
@@ -1076,11 +1100,7 @@
           </aside>
         </div>
 
-        <!-- Inline Toast (with Undo) & Photo Lightbox -->
-        <div class="chat-toast" id="chat-toast" role="status" aria-live="polite">
-          <span id="chat-toast-text"></span>
-          <button type="button" class="chat-toast-undo" id="btn-chat-undo" style="display: none;">Undo</button>
-        </div>
+        <!-- Photo Lightbox -->
         <div class="chat-lightbox" id="chat-lightbox">
           <img id="chat-lightbox-img" src="" alt="Shared media preview" />
           <button type="button" class="chat-lightbox-close" id="btn-close-chat-lightbox">Close Preview</button>
@@ -1099,7 +1119,28 @@
           <div style="display: flex; gap: 8px; margin-bottom: 24px; background: #efede6; border: 1px solid var(--brand-border); padding: 4px; border-radius: 8px;">
             <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: #059669; color: #ffffff; font-family: var(--font-sans);" id="tab-login">Sign In</button>
             <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-register">Register</button>
-            <button style="flex: 1; padding: 8px; border: none; border-radius: 6px; font-size: 13.5px; font-weight: 500; cursor: pointer; background: transparent; color: var(--brand-muted); font-family: var(--font-sans);" id="tab-verify">ID Status</button>
+          </div>
+
+          <!-- Continue with Google (Gmail accounts only) -->
+          <div id="google-auth-section" style="margin-bottom: 18px;">
+            <div id="google-signin-btn-wrap" style="display: flex; justify-content: center; min-height: 44px;"></div>
+            <button type="button" id="btn-google-fallback" style="width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 16px; border-radius: 10px; border: 1px solid var(--brand-border); background: #ffffff; color: var(--brunswick-950); font-family: var(--font-sans); font-size: 14px; font-weight: 600; cursor: pointer;">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+                <path fill="#34A853" d="M12 24c3.3 0 6.08-1.09 8.1-2.96l-3.88-3.05c-1.09.73-2.48 1.16-4.22 1.16-3.24 0-5.98-2.19-6.96-5.13H1.05v3.14C3.06 21.15 7.21 24 12 24Z"/>
+                <path fill="#FBBC05" d="M5.04 14.02c-.25-.73-.39-1.52-.39-2.32s.14-1.59.39-2.32V6.24H1.05C.38 7.57 0 9.04 0 11.7s.38 4.13 1.05 5.46l3.99-3.14Z"/>
+                <path fill="#EA4335" d="M12 4.75c1.79 0 3.4.62 4.67 1.83l3.5-3.5C18.07 1.19 15.3 0 12 0 7.21 0 3.06 2.85 1.05 6.24l3.99 3.14c.98-2.94 3.72-5.13 6.96-5.13Z"/>
+              </svg>
+              <span>Continue with Google (Gmail only)</span>
+            </button>
+            <p id="google-auth-hint" style="margin-top: 6px; text-align: center; font-size: 11.5px; color: var(--brand-muted);">
+              Sign in with a personal <strong>@gmail.com</strong> account, then complete your student profile.
+            </p>
+            <div style="display: flex; align-items: center; gap: 12px; margin-top: 16px;">
+              <div style="flex: 1; height: 1px; background: var(--brand-border);"></div>
+              <span style="font-size: 12px; color: var(--brand-muted); text-transform: uppercase; letter-spacing: 0.04em;">or with university email</span>
+              <div style="flex: 1; height: 1px; background: var(--brand-border);"></div>
+            </div>
           </div>
 
           <!-- Login Form -->
@@ -1131,7 +1172,7 @@
               </div>
               <div class="form-group">
                 <label class="form-label">Academic Year *</label>
-                <select class="form-select-field">
+                <select class="form-select-field" aria-label="Academic Year">
                   <option>1st Year</option>
                   <option>2nd Year</option>
                   <option>3rd Year</option>
@@ -1190,51 +1231,51 @@
             </form>
           </div>
 
-          <!-- Step 3: Student ID Card Upload Screen -->
+          <!-- Step 3: Complete Student Profile Screen -->
           <div id="upload-id-screen" style="display: none;">
             <div style="text-align: center; margin-bottom: 20px;">
               <div style="width: 54px; height: 54px; border-radius: 9999px; background: rgba(6, 214, 160, 0.14); color: var(--emerald-700); border: 1px solid var(--brand-border-emerald); display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;">
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="16" rx="2"></rect>
-                  <circle cx="9" cy="10" r="2"></circle>
-                  <line x1="15" y1="8" x2="17" y2="8"></line>
-                  <line x1="15" y1="12" x2="17" y2="12"></line>
-                  <line x1="7" y1="16" x2="17" y2="16"></line>
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
                 </svg>
               </div>
-              <h4 style="font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--brunswick-900); margin-bottom: 6px;">Upload Student ID Card</h4>
+              <h4 style="font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--brunswick-900); margin-bottom: 6px;">Complete Student Profile</h4>
               <p style="font-size: 13.5px; color: var(--brand-body); line-height: 1.5;">
-                To keep trading safe and scam-free, upload a clear photo of your official university ID card.
+                Fill in your student details below to finish setting up your tradeX account.
               </p>
             </div>
 
             <form id="form-upload-id">
-              <div class="form-group">
-                <label class="image-upload-dropzone" id="id-image-dropzone" for="id-image-file">
-                  <span class="image-upload-icon" aria-hidden="true">
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <rect x="3" y="5" width="18" height="14" rx="2.5"></rect>
-                      <circle cx="8.5" cy="10.5" r="1.5"></circle>
-                      <path d="M21 16l-5-5-4.5 4.5-2.5-2.5L3 18"></path>
-                    </svg>
-                  </span>
-                  <span class="image-upload-title" id="id-image-label">Click or drag student ID card photo here</span>
-                  <span class="image-upload-hint">PNG, JPG, WEBP (Max 5MB)</span>
-                </label>
-                <input type="file" id="id-image-file" accept="image/*" style="display: none;" />
-                <div class="image-preview-wrap" id="id-image-preview-wrap">
-                  <img id="id-image-preview" class="image-preview-img" alt="Student ID preview" />
-                  <button type="button" class="btn-remove-image" id="btn-remove-id-image">Remove ID Photo</button>
+              <div id="google-student-profile-fields" style="margin-bottom: 16px;">
+                <div class="form-group">
+                  <label class="form-label" for="upload-full-name">Full Name *</label>
+                  <input type="text" id="upload-full-name" class="form-input" placeholder="e.g. Sara Bekele" required />
+                </div>
+                <div class="form-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="upload-academic-year">Academic Year *</label>
+                    <select id="upload-academic-year" class="form-select-field" aria-label="Academic Year">
+                      <option>1st Year</option>
+                      <option>2nd Year</option>
+                      <option>3rd Year</option>
+                      <option>4th Year</option>
+                      <option>5th+ Year</option>
+                      <option>Postgraduate</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="upload-student-id">Student ID (Optional)</label>
+                    <input type="text" id="upload-student-id" class="form-input" placeholder="e.g. UGR/1402/14" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="upload-department">Department *</label>
+                  <input type="text" id="upload-department" class="form-input" placeholder="e.g. Software Engineering / Pre-Med" required />
                 </div>
               </div>
 
-              <div style="background: rgba(6, 214, 160, 0.08); border: 1px solid rgba(6, 214, 160, 0.25); border-radius: 12px; padding: 12px 14px; margin-bottom: 20px; font-size: 12.5px; color: var(--brunswick-950); display: flex; gap: 10px; align-items: flex-start;">
-                <svg style="flex-shrink: 0; margin-top: 2px;" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#05BA8B" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                <span><strong>Private &amp; Encrypted</strong>: Your student ID photo is stored in encrypted private storage for reviewer verification only. Other students never see it.</span>
-              </div>
-
-              <button type="submit" class="btn-submit-modal" id="btn-submit-id-upload" disabled>Submit Student ID for Review</button>
-              <button type="button" class="btn-secondary-link" id="btn-skip-id-upload">Skip for now — browse marketplace</button>
+              <button type="submit" class="btn-submit-modal" id="btn-submit-id-upload">Submit</button>
             </form>
           </div>
 
@@ -1243,9 +1284,9 @@
             <div id="verify-status-icon-wrap" style="width: 56px; height: 56px; border-radius: 9999px; background: var(--polar-500); color: var(--emerald-700); border: 1px solid var(--brand-border-emerald); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px;">
               <svg id="verify-status-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </div>
-            <h4 id="verify-status-heading" style="font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--brunswick-900); margin-bottom: 8px;">Identity Verification Status</h4>
+            <h4 id="verify-status-heading" style="font-family: var(--font-display); font-size: 19px; font-weight: 700; color: var(--brunswick-900); margin-bottom: 8px;">Account Verification Status</h4>
             <p id="verify-status-desc" style="font-size: 14px; color: var(--brand-body); margin-bottom: 20px; line-height: 1.5;">
-              Your student ID is verified for the current semester. You have full permissions to post listings, message peers, and participate in campus exchanges.
+              Your student account is verified. You have full permissions to post listings, message peers, and participate in campus exchanges.
             </p>
             <div style="background: var(--polar-100); border: 1px solid var(--brand-border); border-radius: 12px; padding: 14px; text-align: left; font-size: 13.5px; margin-bottom: 20px;">
               <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
@@ -1253,16 +1294,12 @@
                 <span id="verify-info-badge" style="color: var(--emerald-700); font-weight: 600;">Verified Student</span>
               </div>
               <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <span style="color: var(--brand-muted);">Email OTP:</span>
+                <span style="color: var(--brand-muted);">Email Verification:</span>
                 <span id="verify-info-otp" style="color: var(--emerald-700); font-weight: 600;">Confirmed</span>
               </div>
-              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
-                <span style="color: var(--brand-muted);">ID Card Scan:</span>
-                <span id="verify-info-id" style="color: var(--emerald-700); font-weight: 600;">Approved</span>
-              </div>
               <div id="verify-rejection-row" style="display: none; margin-bottom: 6px; color: #dc2626;">
-                <span style="color: var(--brand-muted);">Rejection Note:</span>
-                <span id="verify-info-rejection" style="font-weight: 600;">Please re-upload a readable ID photo</span>
+                <span style="color: var(--brand-muted);">Note:</span>
+                <span id="verify-info-rejection" style="font-weight: 600;">Please update your student profile details</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--brand-muted);">Student Tier:</span>
@@ -1270,7 +1307,6 @@
               </div>
             </div>
             <div id="verify-actions-wrap" style="display: flex; flex-direction: column; gap: 8px;">
-              <button class="btn-submit-modal" id="btn-reupload-id" style="display: none;">Upload New Student ID Scan</button>
               <button class="btn-submit-modal" id="btn-close-verify-screen">Back to Marketplace</button>
             </div>
           </div>
@@ -1363,13 +1399,13 @@
         <div id="dash-profile-wrap">
           <div class="dash-account-card" id="dash-account-card">
             <div class="dash-account-identity">
-              <div class="dash-account-avatar" id="dash-account-avatar">D</div>
+              <div class="dash-account-avatar" id="dash-account-avatar">S</div>
               <div class="dash-account-meta">
                 <div class="dash-account-name-row">
-                  <span class="dash-account-name" id="dash-account-name">Dawit M.</span>
-                  <span class="dash-verified-badge" id="dash-verified-badge">Verified Student ID</span>
+                  <span class="dash-account-name" id="dash-account-name">Student</span>
+                  <span class="dash-verified-badge" id="dash-verified-badge">Student Account</span>
                 </div>
-                <div class="dash-account-sub" id="dash-account-email">dawit.m@university.edu · Computer Science &amp; Engineering</div>
+                <div class="dash-account-sub" id="dash-account-email">Campus Account</div>
               </div>
             </div>
             <div class="dash-account-actions">
@@ -1390,10 +1426,6 @@
             <div class="dash-stat-card">
               <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Unread Chats</div>
               <div class="dash-stat-num" style="color: var(--emerald-700);">0</div>
-            </div>
-            <div class="dash-stat-card">
-              <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Peer Trust Score</div>
-              <div class="dash-stat-num" style="color: var(--emerald-700);">--</div>
             </div>
           </div>
         </div>

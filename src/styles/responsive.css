@@ -2,16 +2,17 @@
   .section-wrap {
     padding: 64px 22px;
   }
-
-  .categories-grid {
+.categories-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
-
-  .safety-banner-grid {
+  
+.safety-banner-grid {
     padding: 36px 28px;
     gap: 28px;
   }
+
+
 
   .footer-top-grid {
     grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
@@ -19,7 +20,7 @@
   }
 
   .dash-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -110,6 +111,7 @@
 
   .nav-item[href="#how-it-works"],
   .nav-item[href="#community"],
+  .nav-links .nav-item-my-listings,
   .btn-dashboard-toggle,
   .btn-mobile-menu,
   .mobile-nav-drawer,
@@ -433,7 +435,7 @@
   }
 
   .dash-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 12px;
     margin-bottom: 24px;
   }
@@ -473,6 +475,22 @@
 
 /* Small Mobile Refinement (<= 640px) */
 @media (max-width: 640px) {
+  .notif-drawer-card {
+    position: fixed;
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    z-index: 130;
+  }
+
+  .user-dropdown-card {
+    right: 0;
+    max-width: calc(100vw - 24px);
+    z-index: 125;
+  }
+
   .stage {
     padding: 76px 16px 40px;
   }
@@ -1032,9 +1050,6 @@
     opacity: 0.78;
   }
 
-  .chat-toast {
-    top: 66px;
-  }
 }
 
 /* Compact Phone Chat Tuning (<= 420px) */
@@ -1093,13 +1108,6 @@
   }
 }
 
-@media (max-width: 480px) {
-  .chat-toast {
-    white-space: normal;
-    text-align: center;
-    line-height: 1.35;
-  }
-}
 
 /* Ultra-Narrow Viewports (<= 365px) */
 @media (max-width: 365px) {
@@ -1117,8 +1125,9 @@
   .badge-text {
     text-wrap: balance;
   }
-
-  .badge-sparkle {
+  
+.badge-sparkle {
     display: none;
   }
+  
 }

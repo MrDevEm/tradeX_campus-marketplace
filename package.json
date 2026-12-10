@@ -10,12 +10,14 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
+    "lint:eslint": "eslint .",
     "test": "node --import tsx --test tests/integration.test.ts",
+    "test:vitest": "vitest run",
     "test:backend": "node --import tsx --test server/tests/auth.test.ts server/tests/marketplace.test.ts server/tests/rateLimiter.test.ts server/tests/dashboard.test.ts server/tests/upload.test.ts server/tests/dev3.test.ts",
     "test:marketplace": "node --import tsx --test server/tests/marketplace.test.ts",
     "test:dev3": "node --import tsx --test server/tests/dev3.test.ts",
     "test:security": "node --import tsx --test server/tests/securityChecklist.test.ts",
-    "test:all": "npm test && npm run test:backend && npm run test:realtime && npm run test:security",
+    "test:all": "npm run lint && npm run lint:eslint && npm run test:vitest && npm test && npm run test:backend && npm run test:realtime && npm run test:security",
     "test:realtime": "node --import tsx --test server/tests/realtime.test.ts",
     "db:migrate": "prisma db push --skip-generate",
     "start:server": "node --import tsx server/index.ts"
@@ -32,12 +34,19 @@
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "google-auth-library": "^11.3.4",
     "jsonwebtoken": "^9.0.3",
     "vite": "^8.3.0",
     "ws": "^8.23.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
+    "@testcontainers/postgresql": "^12.2.2",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/user-event": "^14.6.14",
     "@types/bcrypt": "^6.0.0",
     "@types/bcryptjs": "^3.0.0",
     "@types/cors": "^2.8.19",
@@ -46,10 +55,16 @@
     "@types/node": "^22.14.0",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "jsdom": "^31.0.1",
+    "lighthouse": "^13.7.0",
+    "playwright": "^1.65.2",
     "prisma": "^6.19.3",
     "supertest": "^7.3.2",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "prisma": {
     "seed": "node --import tsx prisma/seed.ts"

@@ -1,8 +1,10 @@
+import { reportRouter } from './routes/report.routes.ts';
 import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import { ENV } from './config/env.ts';
 import { authRouter } from './routes/auth.routes.ts';
+import { adminController } from './controllers/admin.controller.ts';
 import { healthRouter } from './routes/health.routes.ts';
 import { categoryRouter } from './routes/category.routes.ts';
 import { listingRouter } from './routes/listing.routes.ts';
@@ -15,6 +17,8 @@ import { dashboardRouter } from './routes/dashboard.routes.ts';
 import { uploadRouter } from './routes/upload.routes.ts';
 import { errorHandler, AppError } from './middleware/errorHandler.ts';
 import { globalApiRateLimiter } from './middleware/rateLimiter.ts';
+import { authenticateToken, requireRole } from './middleware/auth.ts';
+import { storageService } from './services/storage.service.ts';
 
 export function createApp() {
   const app = express();
@@ -74,7 +78,7 @@ export function createApp() {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Refresh-Token'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'Accept', 'X-Refresh-Token', 'Idempotency-Key'],
     })
   );
 
@@ -85,13 +89,40 @@ export function createApp() {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-  // Serve uploaded media statically
+  // Protect private student ID card documents from public access
+  app.use('/uploads/id-cards', authenticateToken, requireRole('ADMIN', 'SUPERADMIN'));
+
+  // Serve non-sensitive uploaded media statically, falling back to PostgreSQL UploadedAsset
   app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+  app.use('/uploads', async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    try {
+      const key = req.path.replace(/^\/+/, '');
+      const asset = await storageService.getStoredAsset(key);
+      if (!asset) {
+        next();
+        return;
+      }
+      res.setHeader('Content-Type', asset.mimeType);
+      res.setHeader(
+        'Cache-Control',
+        key.startsWith('id-cards/') ? 'private, no-store' : 'public, max-age=31536000, immutable'
+      );
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.status(200).send(asset.data);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   // API Routes
   app.get('/', (req, res) => {
     res.redirect('/api');
   });
+  app.get('/api/banner', adminController.getBanner);
   app.use('/api', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/categories', categoryRouter);
@@ -102,6 +133,7 @@ export function createApp() {
   app.use('/api/chat', chatRouter);
   app.use('/api/conversations', chatRouter);
   app.use('/api/admin', adminRouter);
+  app.use('/api/reports', reportRouter);
   app.use('/api/dashboard', dashboardRouter);
   app.use('/api/upload', uploadRouter);
 

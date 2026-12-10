@@ -10,161 +10,10 @@ import type {
 import { apiRequest } from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 
-// Initial realistic administrative review data for offline operation
-const INITIAL_VERIFICATIONS: VerificationQueueItem[] = [
-  {
-    id: 'vq-1',
-    userId: 'u-sara-1',
-    studentName: 'Sara Bekele',
-    studentId: 'UGR/1402/14',
-    department: 'Software Engineering',
-    academicYear: '3rd Year',
-    email: 'sara.b@campus.edu',
-    idDocumentUrl: '/images/products/laptop.jpg', // Sample placeholder image for verification document
-    submittedAt: 'Today, 14:22',
-    status: 'PENDING_APPROVAL',
-  },
-  {
-    id: 'vq-2',
-    userId: 'u-natnael-2',
-    studentName: 'Natnael Tesfay',
-    studentId: 'UGR/2911/15',
-    department: 'Electrical & Computer Engineering',
-    academicYear: '2nd Year',
-    email: 'natnael.t@campus.edu',
-    idDocumentUrl: '/images/products/book.png',
-    submittedAt: 'Today, 11:45',
-    status: 'PENDING_APPROVAL',
-  },
-  {
-    id: 'vq-3',
-    userId: 'u-eden-3',
-    studentName: 'Eden Haile',
-    studentId: 'UGR/0833/13',
-    department: 'Medicine & Health Sciences',
-    academicYear: '4th Year',
-    email: 'eden.h@campus.edu',
-    idDocumentUrl: '/images/products/shoes.jpg',
-    submittedAt: 'Yesterday, 17:10',
-    status: 'PENDING_APPROVAL',
-  },
-];
-
-const INITIAL_STUDENTS: AdminStudent[] = [
-  {
-    id: 'u-dawit-1',
-    fullName: 'Dawit M.',
-    studentId: 'UGR/1402/14',
-    department: 'Software Engineering',
-    academicYear: '4th Year',
-    email: 'dawit.m@university.edu',
-    status: 'APPROVED',
-    role: 'STUDENT',
-    joinedAt: 'Nov 02, 2026',
-    activeListingsCount: 3,
-    trustScore: 100,
-  },
-  {
-    id: 'u-sara-1',
-    fullName: 'Sara Bekele',
-    studentId: 'UGR/1402/14',
-    department: 'Software Engineering',
-    academicYear: '3rd Year',
-    email: 'sara.b@campus.edu',
-    status: 'PENDING_APPROVAL',
-    role: 'STUDENT',
-    joinedAt: 'Today',
-    activeListingsCount: 0,
-    trustScore: 100,
-  },
-  {
-    id: 'u-natnael-2',
-    fullName: 'Natnael Tesfay',
-    studentId: 'UGR/2911/15',
-    department: 'Electrical & Computer Engineering',
-    academicYear: '2nd Year',
-    email: 'natnael.t@campus.edu',
-    status: 'PENDING_APPROVAL',
-    role: 'STUDENT',
-    joinedAt: 'Today',
-    activeListingsCount: 0,
-    trustScore: 100,
-  },
-  {
-    id: 'u-kal-4',
-    fullName: 'Kalkidan Assefa',
-    studentId: 'UGR/8821/14',
-    department: 'Architecture & Urban Planning',
-    academicYear: '3rd Year',
-    email: 'kal.a@campus.edu',
-    status: 'APPROVED',
-    role: 'STUDENT',
-    joinedAt: 'Nov 05, 2026',
-    activeListingsCount: 2,
-    trustScore: 98,
-  },
-  {
-    id: 'u-yared-5',
-    fullName: 'Yared Berhe',
-    studentId: 'UGR/3309/12',
-    department: 'Mechanical Engineering',
-    academicYear: '5th Year',
-    email: 'yared.b@campus.edu',
-    status: 'SUSPENDED',
-    role: 'STUDENT',
-    joinedAt: 'Oct 28, 2026',
-    activeListingsCount: 0,
-    trustScore: 45,
-  },
-];
-
-const INITIAL_REPORTS: ModerationReport[] = [
-  {
-    id: 'rep-1',
-    reporterName: 'Dawit M.',
-    reporterId: 'u-dawit-1',
-    targetType: 'LISTING',
-    targetId: 'item-2',
-    targetTitle: 'Calculus 9th Edition Book (Duplicate)',
-    reason: 'Suspicious duplicate listing with inflated price',
-    details: 'Seller listed this exact textbook multiple times and refused to specify meeting on campus.',
-    timestamp: 'Today, 13:10',
-    status: 'OPEN',
-  },
-  {
-    id: 'rep-2',
-    reporterName: 'Kalkidan A.',
-    reporterId: 'u-kal-4',
-    targetType: 'USER',
-    targetId: 'u-yared-5',
-    targetTitle: 'User: Yared Berhe',
-    reason: 'Non-campus meeting location request',
-    details: 'User requested private meetups off-campus outside daylight hours.',
-    timestamp: 'Yesterday, 19:40',
-    status: 'OPEN',
-  },
-];
-
-const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [
-  {
-    id: 'aud-1',
-    timestamp: 'Today, 10:15',
-    actorName: 'Campus Admin (You)',
-    action: 'USER_VERIFIED',
-    targetType: 'STUDENT',
-    targetName: 'Kalkidan Assefa (UGR/8821/14)',
-    notes: 'Student ID card matched university enrollment records.',
-  },
-  {
-    id: 'aud-2',
-    timestamp: 'Yesterday, 16:30',
-    actorName: 'Campus Admin (You)',
-    action: 'USER_SUSPENDED',
-    targetType: 'STUDENT',
-    targetName: 'Yared Berhe (UGR/3309/12)',
-    notes: 'Multiple violations of campus safety standards.',
-  },
-];
+const INITIAL_VERIFICATIONS: VerificationQueueItem[] = [];
+const INITIAL_STUDENTS: AdminStudent[] = [];
+const INITIAL_REPORTS: ModerationReport[] = [];
+const INITIAL_AUDIT_LOGS: AuditLogEntry[] = [];
 
 let localVerifications = [...INITIAL_VERIFICATIONS];
 let localStudents = [...INITIAL_STUDENTS];
@@ -271,7 +120,25 @@ export const adminService = {
     if (!isApiConfigured()) {
       return [...localStudents];
     }
-    return apiRequest<AdminStudent[]>(API_ENDPOINTS.admin.students);
+    const raw = await apiRequest<
+      Array<
+        AdminStudent & {
+          createdAt?: string;
+          studentProfile?: { studentId?: string; department?: string; academicYear?: string } | null;
+        }
+      >
+    >(API_ENDPOINTS.admin.students);
+    return (raw || []).map((s) => ({
+      ...s,
+      studentId: s.studentId || s.studentProfile?.studentId || 'Google Auth',
+      department: s.department || s.studentProfile?.department || 'General Studies',
+      academicYear: s.academicYear || s.studentProfile?.academicYear || 'Student',
+      joinedAt:
+        s.joinedAt ||
+        (s.createdAt
+          ? new Date(s.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+          : '—'),
+    }));
   },
 
   async updateStudentStatus(
@@ -315,7 +182,7 @@ export const adminService = {
     id: string,
     action: 'REMOVE_LISTING' | 'WARN_USER' | 'SUSPEND_USER' | 'DISMISS',
     notes: string
-  ): Promise<boolean> {
+  ): Promise<boolean | ModerationReport> {
     if (!isApiConfigured()) {
       const rep = localReports.find((r) => r.id === id);
       if (!rep) return false;
@@ -334,11 +201,10 @@ export const adminService = {
       return true;
     }
 
-    await apiRequest<void>(API_ENDPOINTS.admin.resolveReport(id), {
+    return apiRequest<ModerationReport>(API_ENDPOINTS.admin.resolveReport(id), {
       method: 'POST',
       body: { action, notes },
     });
-    return true;
   },
 
   async fetchAuditLogs(): Promise<AuditLogEntry[]> {
@@ -418,6 +284,37 @@ export const adminService = {
     }
     return apiRequest(API_ENDPOINTS.admin.settingsCredentials, {
       method: 'PATCH',
+      body: payload,
+    });
+  },
+
+  async fetchBanner(): Promise<{
+    badgeTag: string;
+    badgeText: string;
+    headline1: string;
+    headline2: string;
+    subline: string;
+  } | null> {
+    if (!isApiConfigured()) return null;
+    return apiRequest(API_ENDPOINTS.banner);
+  },
+
+  async saveBanner(payload: {
+    badgeTag: string;
+    badgeText: string;
+    headline1: string;
+    headline2: string;
+    subline: string;
+  }): Promise<{
+    badgeTag: string;
+    badgeText: string;
+    headline1: string;
+    headline2: string;
+    subline: string;
+  } | null> {
+    if (!isApiConfigured()) return payload;
+    return apiRequest(API_ENDPOINTS.admin.banner, {
+      method: 'PUT',
       body: payload,
     });
   },

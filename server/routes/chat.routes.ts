@@ -1,8 +1,9 @@
+import { conversationReport } from './report.routes.ts';
 import { Router } from 'express';
 import { chatController } from '../controllers/chat.controller.ts';
 import { authenticateToken } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validate.ts';
-import { createConversationSchema, sendMessageSchema } from '../validators/dev3.validator.ts';
+import { createConversationSchema, sendMessageSchema, restoreChatHistorySchema } from '../validators/dev3.validator.ts';
 
 export const chatRouter = Router();
 
@@ -64,3 +65,15 @@ chatRouter.get(
   '/meetup-spots',
   chatController.getMeetupSpots
 );
+
+// The same persistence handlers serve both /api/conversations and /api/chat/conversations.
+for (const prefix of ['', '/conversations']) {
+  chatRouter.delete(`${prefix}/:id/messages/:messageId`, authenticateToken, chatController.deleteMessage);
+  chatRouter.delete(`${prefix}/:id/messages`, authenticateToken, chatController.clearMessages);
+  chatRouter.delete(`${prefix}/:id`, authenticateToken, chatController.deleteConversation);
+  chatRouter.post(`${prefix}/:id/messages/restore`, authenticateToken, validateBody(restoreChatHistorySchema), chatController.restoreMessages);
+  chatRouter.post(`${prefix}/:id/restore`, authenticateToken, validateBody(restoreChatHistorySchema), chatController.restoreConversation);
+}
+
+chatRouter.post('/:id/report', ...conversationReport);
+chatRouter.post('/conversations/:id/report', ...conversationReport);

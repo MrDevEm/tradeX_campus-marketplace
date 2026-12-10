@@ -1,8 +1,11 @@
+import type { ChatHistoryChange } from '../services/api/messaging.service';
+import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
-import { INITIAL_CONVERSATIONS, LOCAL_CHAT_MEDIA_POOL } from '../data/marketplaceSeed';
-import { messagingService, chatService, CAMPUS_MEETUP_SPOTS } from '../services/api';
+import { INITIAL_CONVERSATIONS } from '../data/marketplaceSeed';
+import { authService, messagingService, chatService, notificationService, CAMPUS_MEETUP_SPOTS } from '../services/api';
 import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listing } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
+import { showToast } from '../utils/feedback';
 
 export interface MessagingController {
   openChatForListing: (item: Listing) => void;
@@ -41,9 +44,6 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const btnChatPlus = document.getElementById('btn-chat-plus');
   const chatPhotoInput = document.getElementById('chat-photo-input') as HTMLInputElement | null;
   const chatMenuDropdown = document.getElementById('chat-menu-dropdown');
-  const chatToastEl = document.getElementById('chat-toast');
-  const chatToastTextEl = document.getElementById('chat-toast-text');
-  const btnChatUndo = document.getElementById('btn-chat-undo');
   const chatLightbox = document.getElementById('chat-lightbox');
   const chatLightboxImg = document.getElementById('chat-lightbox-img') as HTMLImageElement | null;
 
@@ -55,16 +55,20 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const chatTypingIndicator = document.getElementById('chat-typing-indicator');
   const chatTypingName = document.getElementById('chat-typing-name');
 
-  let activeConversations: Conversation[] = INITIAL_CONVERSATIONS.map((c) => ({
-    ...c,
-    sharedMedia: [...c.sharedMedia],
-    messages: c.messages.map((m) => ({ ...m })),
-  }));
+  let activeConversations: Conversation[] = isApiConfigured()
+    ? []
+    : INITIAL_CONVERSATIONS.map((c) => ({
+        ...c,
+        sharedMedia: [...c.sharedMedia],
+        messages: c.messages.map((m) => ({ ...m })),
+      }));
 
   let currentConv: Conversation | null = activeConversations[0] || null;
+  let conversationToRestore: string | undefined;
+  let historyRevision = 0;
+  const deletedMessageIds = new Set<string>();
+  const pendingHistoryChanges = new Set<string>();
   let showAllMediaFlag = false;
-  let chatToastTimer: number | undefined;
-  let undoActionFn: (() => void) | null = null;
   let chatReturnToDetailsId: string | null = null;
 
   function getFormattedNow(): string {
@@ -73,32 +77,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function showChatToast(msg: string, onUndo?: () => void): void {
-    if (!chatToastEl || !chatToastTextEl) return;
-    chatToastTextEl.textContent = msg;
-    undoActionFn = typeof onUndo === 'function' ? onUndo : null;
-    if (btnChatUndo) {
-      btnChatUndo.style.display = undoActionFn ? 'inline-block' : 'none';
-    }
-    chatToastEl.classList.add('is-visible');
-    window.clearTimeout(chatToastTimer);
-    chatToastTimer = window.setTimeout(
-      () => {
-        chatToastEl.classList.remove('is-visible');
-        undoActionFn = null;
-      },
-      undoActionFn ? 4800 : 2400
-    );
+    showToast(msg, 'info', {
+      durationMs: onUndo ? 4800 : 2400,
+      action: onUndo ? { label: 'Undo', onClick: onUndo } : undefined,
+    });
   }
-
-  btnChatUndo?.addEventListener('click', () => {
-    if (typeof undoActionFn === 'function') {
-      const fn = undoActionFn;
-      undoActionFn = null;
-      chatToastEl?.classList.remove('is-visible');
-      window.clearTimeout(chatToastTimer);
-      fn();
-    }
-  });
 
   function setChatMobileView(view: ChatMobileView): void {
     if (chatShell) chatShell.setAttribute('data-mobile-view', view);
@@ -179,37 +162,78 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     chatLightbox.classList.add('is-open');
   }
 
-  function deleteMessageById(mid: string): void {
-    if (!currentConv || !mid) return;
-    const idx = currentConv.messages.findIndex((m) => m.id === mid);
-    if (idx === -1) return;
-    const removed = currentConv.messages[idx];
-    const convRef = currentConv;
-
-    const domNode = chatThread ? chatThread.querySelector(`.chat-msg-group[data-mid="${mid}"]`) : null;
-    if (domNode) {
-      domNode.classList.add('is-removing');
-      window.setTimeout(() => {
-        if (domNode.parentNode) domNode.parentNode.removeChild(domNode);
-      }, 170);
+  function applyHistoryChange(change: ChatHistoryChange): void {
+    historyRevision++;
+    if (change.restored) {
+      change.messageIds.forEach(id => deletedMessageIds.delete(id));
+      refreshRemoteConversations();
+      if (currentConv?.id === change.conversationId) void loadConversationMessages(change.conversationId);
+      return;
     }
-
-    currentConv.messages.splice(idx, 1);
-    renderConversations();
-
-    if (isApiConfigured()) {
-      void messagingService.deleteMessage(convRef.id, mid).catch(() => {
-        // Preserve local undo experience if offline.
-      });
-    }
-
-    showChatToast('Message deleted', () => {
-      convRef.messages.splice(Math.min(idx, convRef.messages.length), 0, removed);
-      if (currentConv && currentConv.id === convRef.id) {
-        renderChatMessages();
+    change.messageIds.forEach(id => deletedMessageIds.add(id));
+    if (change.conversationDeleted) {
+      activeConversations = activeConversations.filter(conv => conv.id !== change.conversationId);
+      if (currentConv?.id === change.conversationId) {
+        currentConv = activeConversations[0] || null;
+        if (window.innerWidth <= 767) setChatMobileView('inbox');
       }
-      renderConversations();
-    });
+    } else {
+      const conv = activeConversations.find(item => item.id === change.conversationId);
+      if (conv) {
+        const removedMedia = new Set(conv.messages.filter(message => deletedMessageIds.has(message.id)).map(message => message.img));
+        conv.messages = conv.messages.filter(message => !deletedMessageIds.has(message.id));
+        conv.sharedMedia = conv.messages.length ? conv.sharedMedia.filter(url => !removedMedia.has(url)) : [];
+        conv.lastTime = conv.messages[conv.messages.length - 1]?.time || '';
+      }
+    }
+    renderConversations();
+    renderChatMessages();
+    renderChatInfoPanel();
+    refreshRemoteConversations();
+  }
+
+  async function persistHistoryChange(
+    conversationId: string,
+    mutate: () => Promise<ChatHistoryChange | null>,
+    successMessage: string,
+    restore?: ChatHistoryChange
+  ): Promise<void> {
+    if (pendingHistoryChanges.has(conversationId)) return;
+    if (!isApiConfigured()) {
+      showToast('Connect to TradeX before changing your chat history.', 'error');
+      return;
+    }
+    const userId = authService.getCurrentUser()?.id;
+    pendingHistoryChanges.add(conversationId);
+    if (restore?.conversationDeleted) conversationToRestore = conversationId;
+    // Ignore message-list requests that began before this operation.
+    historyRevision++;
+    try {
+      const change = await mutate();
+      if (!change) throw new Error('Your chat history could not be saved. Please try again.');
+      if (authService.getCurrentUser()?.id !== userId) return;
+      applyHistoryChange(change);
+      const undoable = !restore && (change.conversationDeleted || change.messageIds.length > 0);
+      showChatToast(successMessage, undoable ? () => {
+        void persistHistoryChange(conversationId, () => messagingService.restoreHistory(change), 'Chat history restored', change);
+      } : undefined);
+    } catch {
+      if (restore?.conversationDeleted) conversationToRestore = undefined;
+      if (authService.getCurrentUser()?.id === userId) {
+        showToast(restore
+          ? 'Could not restore chat history. Please try again.'
+          : 'Could not save your chat changes. Please check your connection and try again.', 'error');
+      }
+    } finally {
+      pendingHistoryChanges.delete(conversationId);
+    }
+  }
+
+  function deleteMessageById(mid: string): void {
+    if (!requireAuthentication(openInboxModal)) return;
+    if (!currentConv || !mid) return;
+    const convId = currentConv.id;
+    void persistHistoryChange(convId, () => messagingService.deleteMessage(convId, mid), 'Message deleted');
   }
 
   function buildMessageElement(m: ChatMessage, isNew: boolean): HTMLDivElement {
@@ -283,65 +307,26 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     } else {
       chatThread.appendChild(el);
     }
-    chatThread.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+    if (typeof chatThread.scrollTo === 'function') {
+      chatThread.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+    } else {
+      chatThread.scrollTop = chatThread.scrollHeight;
+    }
   }
 
   function deleteConversationById(cid: string | null): void {
+    if (!requireAuthentication(openInboxModal)) return;
     if (!cid) return;
-    const idx = activeConversations.findIndex((c) => c.id === cid);
-    if (idx === -1) return;
-    const removedConv = activeConversations[idx];
-    const wasCurrent = currentConv && currentConv.id === cid;
-
-    activeConversations.splice(idx, 1);
-    if (wasCurrent) {
-      currentConv = activeConversations[0] || null;
-    }
-
-    renderConversations();
-    renderChatMessages();
-    renderChatInfoPanel();
-
-    if (window.innerWidth <= 767 && activeConversations.length > 0 && wasCurrent) {
-      setChatMobileView('inbox');
-    }
-
-    if (isApiConfigured()) {
-      void messagingService.deleteConversation(cid).catch(() => {});
-    }
-
-    showChatToast(`Deleted chat with ${removedConv.seller}`, () => {
-      activeConversations.splice(Math.min(idx, activeConversations.length), 0, removedConv);
-      currentConv = removedConv;
-      renderConversations();
-      renderChatMessages();
-      renderChatInfoPanel();
-      setChatMobileView('chat');
-    });
+    const conv = activeConversations.find(item => item.id === cid);
+    if (!conv) return;
+    void persistHistoryChange(cid, () => messagingService.deleteConversation(cid), `Deleted chat with ${conv.seller}`);
   }
 
   function clearCurrentChat(): void {
-    if (!currentConv || currentConv.messages.length === 0) {
-      showChatToast('No messages to clear');
-      return;
-    }
-    const convRef = currentConv;
-    const backupMsgs = [...convRef.messages];
-    convRef.messages = [];
-    renderConversations();
-    renderChatMessages();
-
-    if (isApiConfigured()) {
-      void messagingService.clearConversation(convRef.id).catch(() => {});
-    }
-
-    showChatToast('Chat messages cleared', () => {
-      convRef.messages = backupMsgs;
-      if (currentConv && currentConv.id === convRef.id) {
-        renderChatMessages();
-      }
-      renderConversations();
-    });
+    if (!requireAuthentication(openInboxModal)) return;
+    if (!currentConv) return;
+    const convId = currentConv.id;
+    void persistHistoryChange(convId, () => messagingService.clearConversation(convId), 'Chat messages cleared');
   }
 
   function renderConversations(): void {
@@ -404,6 +389,9 @@ export function initMessaging(options: MessagingOptions): MessagingController {
         renderChatMessages();
         renderChatInfoPanel();
         setChatMobileView('chat');
+        if (currentConv && isApiConfigured()) {
+          void loadConversationMessages(currentConv.id);
+        }
       });
     });
 
@@ -434,39 +422,54 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     const pinBtn = document.getElementById('btn-chat-pin');
     pinBtn?.classList.toggle('is-active', Boolean(currentConv.pinned));
 
-    const mediaItems =
-      currentConv.sharedMedia && currentConv.sharedMedia.length
-        ? currentConv.sharedMedia
-        : [currentConv.img || LOCAL_CHAT_MEDIA_POOL[0], ...LOCAL_CHAT_MEDIA_POOL.slice(0, 5)];
+    const mediaItems = currentConv.sharedMedia && currentConv.sharedMedia.length ? currentConv.sharedMedia : [];
 
     if (chatSharedMediaGrid) {
-      const displayMedia = showAllMediaFlag ? mediaItems : mediaItems.slice(0, 6);
-      chatSharedMediaGrid.innerHTML = displayMedia
-        .map(
-          (src, idx) => `
+      if (mediaItems.length === 0) {
+        chatSharedMediaGrid.innerHTML =
+          '<p style="grid-column: 1 / -1; font-size: 12px; color: var(--brand-muted); margin: 0;">No shared photos yet</p>';
+      } else {
+        const displayMedia = showAllMediaFlag ? mediaItems : mediaItems.slice(0, 6);
+        chatSharedMediaGrid.innerHTML = displayMedia
+          .map(
+            (src, idx) => `
         <button type="button" class="chat-media-tile" data-media-src="${escapeHtml(src)}" aria-label="View shared photo ${idx + 1}">
           <img src="${escapeHtml(src)}" alt="Shared media ${idx + 1}" loading="lazy" onerror="this.src='/images/products/laptop.jpg'" />
         </button>
       `
-        )
-        .join('');
+          )
+          .join('');
 
-      chatSharedMediaGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          openChatLightbox(btn.getAttribute('data-media-src'));
+        chatSharedMediaGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openChatLightbox(btn.getAttribute('data-media-src'));
+          });
         });
-      });
+      }
     }
 
     if (btnViewAllMedia) {
+      btnViewAllMedia.style.display = mediaItems.length > 6 ? 'inline-block' : 'none';
       btnViewAllMedia.textContent = showAllMediaFlag ? 'Show Less' : `View All (${mediaItems.length})`;
     }
 
     if (chatSharedPostGrid) {
-      const posts = options.getListings().slice(0, 6);
-      chatSharedPostGrid.innerHTML = posts
-        .map(
-          (post) => `
+      const relatedListing = currentConv.listingId
+        ? options.getListings().find((l) => l.id === currentConv!.listingId)
+        : undefined;
+      const posts = relatedListing
+        ? [relatedListing]
+        : currentConv.listingId && currentConv.img
+          ? [{ id: currentConv.listingId, title: currentConv.item || 'Listing', img: currentConv.img }]
+          : [];
+
+      if (posts.length === 0) {
+        chatSharedPostGrid.innerHTML =
+          '<p style="grid-column: 1 / -1; font-size: 12px; color: var(--brand-muted); margin: 0;">No shared post yet</p>';
+      } else {
+        chatSharedPostGrid.innerHTML = posts
+          .map(
+            (post) => `
         <button type="button" class="chat-media-tile" data-post-id="${escapeHtml(post.id)}" title="${escapeHtml(post.title)}" aria-label="Open listing ${escapeHtml(post.title)}">
           <img src="${escapeHtml(post.img)}" alt="${escapeHtml(post.title)}" loading="lazy" onerror="this.src='/images/products/book.png'" />
           <span class="chat-post-mini-badge" aria-hidden="true">
@@ -474,19 +477,20 @@ export function initMessaging(options: MessagingOptions): MessagingController {
           </span>
         </button>
       `
-        )
-        .join('');
+          )
+          .join('');
 
-      chatSharedPostGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const pid = btn.getAttribute('data-post-id');
-          const targetItem = options.getListings().find((l) => l.id === pid);
-          if (targetItem) {
-            closeChatModal();
-            options.openItemDetails(targetItem.id);
-          }
+        chatSharedPostGrid.querySelectorAll('.chat-media-tile').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const pid = btn.getAttribute('data-post-id');
+            const targetItem = options.getListings().find((l) => l.id === pid);
+            if (targetItem) {
+              closeChatModal();
+              options.openItemDetails(targetItem.id);
+            }
+          });
         });
-      });
+      }
     }
   }
 
@@ -594,14 +598,78 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     chatThread.scrollTop = chatThread.scrollHeight;
   }
 
-  function openChatForListing(item: Listing): void {
+  async function loadConversationMessages(convId: string): Promise<void> {
+    if (!isApiConfigured()) return;
+    chatService.subscribeConversation(convId);
+    void notificationService.markConversationNotificationsRead(convId);
+    const revision = historyRevision;
+    const userId = authService.getCurrentUser()?.id;
+    try {
+      const msgs = await messagingService.fetchMessages(convId);
+      if (revision !== historyRevision || authService.getCurrentUser()?.id !== userId) return;
+      const target = activeConversations.find((c) => c.id === convId);
+      if (target && Array.isArray(msgs)) {
+        target.messages = msgs.filter(message => !deletedMessageIds.has(message.id));
+        target.sharedMedia = target.messages.flatMap(message => message.img ? [message.img] : []);
+        target.lastTime = target.messages[target.messages.length - 1]?.time || '';
+        if (currentConv?.id === convId) {
+          renderChatMessages();
+          renderConversations();
+        }
+      }
+    } catch (err) {
+      console.warn('[Messaging] Could not load conversation messages:', err);
+    }
+  }
+
+  async function openChatForListing(item: Listing): Promise<void> {
     if (!item) return;
+    if (!requireAuthentication(() => { void openChatForListing(item); }, 'Please sign in to chat with the seller.')) return;
+    const currentUser = authService.getCurrentUser();
+    if (!currentUser) return;
+    if (item.sellerId && item.sellerId === currentUser.id) {
+      showToast('You cannot start a buyer chat on your own listing.', 'warning');
+      return;
+    }
     chatReturnToDetailsId = modalDetails && modalDetails.classList.contains('is-open') ? item.id : null;
     modalDetails?.classList.remove('is-open');
 
     let found =
-      activeConversations.find((c) => c.seller === item.seller && c.item === item.title) ||
-      activeConversations.find((c) => c.seller === item.seller);
+      activeConversations.find((c) => c.listingId && c.listingId === item.id) ||
+      activeConversations.find((c) => c.seller === item.seller && c.item === item.title);
+
+    if (isApiConfigured()) {
+      try {
+        const created = await messagingService.createOrGetConversation(item.id);
+        if (created) {
+          const existing = activeConversations.find((c) => c.id === created.id);
+          if (existing) {
+            found = existing;
+          } else {
+            found = {
+              ...created,
+              seller: created.seller || item.seller,
+              item: created.item || item.title,
+              priceLabel: created.priceLabel || item.priceLabel,
+              img: created.img || item.img,
+            };
+            activeConversations.unshift(found);
+          }
+          const persistedMsgs = await messagingService.fetchMessages(found.id);
+          if (Array.isArray(persistedMsgs)) {
+            found.messages = persistedMsgs;
+          }
+        }
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Could not open conversation with the seller. Please try again.';
+        showToast(msg, 'error');
+        return;
+      }
+    }
+
     if (!found) {
       const nowStr = getFormattedNow();
       found = {
@@ -613,33 +681,42 @@ export function initMessaging(options: MessagingOptions): MessagingController {
         img: item.img,
         pinned: false,
         lastTime: nowStr,
-        sharedMedia: [item.img, ...LOCAL_CHAT_MEDIA_POOL.slice(0, 5)],
-        messages: [
-          {
-            id: 'm-' + Date.now(),
-            in: false,
-            time: nowStr,
-            text: `Hi ${item.seller}! I saw your listing for "${item.title}". Is it still available to meet on campus?`,
-          },
-        ],
+        sharedMedia: [],
+        messages: [],
       };
       activeConversations.unshift(found);
     }
+
     currentConv = found;
+    chatService.subscribeConversation(found.id);
+    void notificationService.markConversationNotificationsRead(found.id);
     showAllMediaFlag = false;
     setChatMobileView('chat');
     renderConversations();
     renderChatMessages();
     renderChatInfoPanel();
     openChatModal();
+
+    if (chatMsgInput) {
+      chatMsgInput.value = '';
+      chatMsgInput.focus();
+    }
   }
 
   function openInboxModal(): void {
+    if (!requireAuthentication(openInboxModal, 'Please sign in to view your messages.')) return;
+    const currentUser = authService.getCurrentUser();
+    if (!currentUser) return;
     setChatMobileView(window.innerWidth <= 767 ? 'inbox' : 'chat');
     renderConversations();
     renderChatMessages();
     renderChatInfoPanel();
     openChatModal();
+    if (currentConv && isApiConfigured()) {
+      void loadConversationMessages(currentConv.id);
+    } else if (isApiConfigured()) {
+      refreshRemoteConversations();
+    }
   }
 
   ['btn-close-msg', 'btn-close-msg-inbox', 'btn-close-msg-info', 'btn-close-msg-mobile'].forEach((id) => {
@@ -712,6 +789,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   }
 
   function togglePinCurrentConv(): void {
+    if (!requireAuthentication(openInboxModal)) return;
     if (!currentConv) return;
     currentConv.pinned = !currentConv.pinned;
     renderConversations();
@@ -732,12 +810,19 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
   }
 
-  function reportCurrentSeller(): void {
+  const reportingConversations = new Set<string>();
+  async function reportCurrentSeller(): Promise<void> {
+    if (!requireAuthentication(openInboxModal)) return;
     chatMenuDropdown?.classList.remove('is-open');
-    if (currentConv && isApiConfigured()) {
-      void messagingService.reportConversation(currentConv.id).catch(() => {});
-    }
-    showChatToast(`Reported ${currentConv ? currentConv.seller : 'user'} to Campus Safety`);
+    const conversation = currentConv;
+    if (!conversation || reportingConversations.has(conversation.id)) return;
+    reportingConversations.add(conversation.id);
+    try {
+      const report = await messagingService.reportConversation(conversation.id);
+      showChatToast(report.duplicate ? 'This report is already awaiting review.' : `Reported ${conversation.seller} to Campus Safety`);
+    } catch {
+      showToast('Could not submit your report. Please try again.', 'error');
+    } finally { reportingConversations.delete(conversation.id); }
   }
 
   document.getElementById('btn-chat-pin')?.addEventListener('click', togglePinCurrentConv);
@@ -764,7 +849,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   document.getElementById('btn-chat-flag')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-report-chat')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-chat-trust')?.addEventListener('click', () => {
-    showChatToast('Verified University Student (.edu ID confirmed)');
+    showChatToast('Verified Campus Student');
   });
 
   document.getElementById('btn-chat-strip-view')?.addEventListener('click', (e) => {
@@ -794,6 +879,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   if (btnChatUploadPhoto && chatPhotoInput) {
     btnChatUploadPhoto.addEventListener('click', () => chatPhotoInput.click());
     chatPhotoInput.addEventListener('change', (e) => {
+      if (!requireAuthentication(openInboxModal, 'Please sign in to send a photo.')) return;
       const input = e.target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file || !currentConv) return;
@@ -822,25 +908,100 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     });
   }
 
-  function sendMessageText(text: string, meetupDetails?: CampusMeetupSpot): void {
-    if (!text || !currentConv) return;
+  let chatFeedbackTimer: number | null = null;
+
+  function setChatSendFeedback(message: string, variant: 'success' | 'error' | null): void {
+    window.clearTimeout(chatFeedbackTimer ?? undefined);
+    let el = document.getElementById('chat-send-feedback');
+    if (!variant || !message) {
+      if (el) el.style.display = 'none';
+      return;
+    }
+    if (!el && chatComposerWrap) {
+      el = document.createElement('div');
+      el.id = 'chat-send-feedback';
+      el.setAttribute('role', variant === 'error' ? 'alert' : 'status');
+      el.setAttribute('aria-live', 'polite');
+      // Place feedback below the composer form so it never covers or pushes over messages
+      chatComposerWrap.appendChild(el);
+    }
+    if (!el) return;
+    el.textContent = message;
+    el.style.cssText = [
+      'display:block',
+      'margin:6px 0 0',
+      'padding:4px 10px',
+      'border-radius:6px',
+      'font-size:12px',
+      'font-weight:600',
+      variant === 'success'
+        ? 'background:rgba(16,185,129,0.14);color:#34D399;border:1px solid rgba(52,211,153,0.3);'
+        : 'background:rgba(244,63,94,0.18);color:#FDA4AF;border:1px solid rgba(251,113,133,0.4);',
+    ].join(';');
+
+    if (chatThread) {
+      chatThread.scrollTop = chatThread.scrollHeight;
+    }
+
+    if (variant === 'success') {
+      chatFeedbackTimer = window.setTimeout(() => {
+        if (el) el.style.display = 'none';
+      }, 2500);
+    }
+  }
+
+  modalMsg?.addEventListener('tradex:resume', () => {
+    setChatSendFeedback('', null);
+    syncChatMobileViewport();
+  });
+
+  async function sendMessageText(
+    text: string,
+    meetupDetails?: CampusMeetupSpot,
+    idempotencyKey?: string
+  ): Promise<boolean> {
+    if (!text || !currentConv) return false;
+    if (!requireAuthentication(openInboxModal, 'Please sign in to send your message.')) return false;
     const convId = currentConv.id;
-    void chatService.sendMessage(convId, { text, meetupDetails });
+    try {
+      const sentMsg = await chatService.sendMessage(convId, { text, meetupDetails, idempotencyKey });
+      if (sentMsg && currentConv && currentConv.id === convId) {
+        const alreadyExists = currentConv.messages.some((m) => m.id === sentMsg.id);
+        if (!alreadyExists) {
+          currentConv.messages.push(sentMsg);
+          currentConv.lastTime = sentMsg.time;
+          appendMessageToThread(sentMsg);
+          renderConversations();
+        }
+      }
+      setChatSendFeedback('Message sent', 'success');
+      return true;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to send message. Please try again.';
+      setChatSendFeedback(msg, 'error');
+      return false;
+    }
   }
 
   // Subscribe to real-time chat service events
   chatService.onMessage((msg, convId) => {
+    if (deletedMessageIds.has(msg.id)) return;
     const convTarget = activeConversations.find((c) => c.id === convId);
-    if (!convTarget) return;
+    if (!convTarget) {
+      if (isApiConfigured() && authService.getCurrentUser()) {
+        refreshRemoteConversations();
+      }
+      return;
+    }
 
-    if (!convTarget.messages.some((m) => m.id === msg.id)) {
+    const alreadyExists = convTarget.messages.some((m) => m.id === msg.id);
+    if (!alreadyExists) {
       convTarget.messages.push(msg);
       convTarget.lastTime = msg.time;
       renderConversations();
-    }
-
-    if (currentConv && currentConv.id === convId) {
-      appendMessageToThread(msg);
+      if (currentConv && currentConv.id === convId) {
+        appendMessageToThread(msg);
+      }
     }
   });
 
@@ -849,7 +1010,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       if (isTyping) {
         if (chatTypingName) chatTypingName.textContent = sender;
         chatTypingIndicator.style.display = 'flex';
-        chatThread?.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+        if (typeof chatThread?.scrollTo === 'function') {
+          chatThread.scrollTo({ top: chatThread.scrollHeight, behavior: 'smooth' });
+        } else if (chatThread) {
+          chatThread.scrollTop = chatThread.scrollHeight;
+        }
       } else {
         chatTypingIndicator.style.display = 'none';
       }
@@ -900,38 +1065,126 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       const qm = btn.getAttribute('data-quick-msg');
       chatAttachPopover?.classList.remove('is-open');
       btnChatPlus?.classList.remove('is-active');
-      if (qm) sendMessageText(qm);
+      if (qm && chatMsgInput) {
+        chatMsgInput.value = qm;
+        chatMsgInput.focus();
+      }
     });
   });
 
-  formSendMessage?.addEventListener('submit', (e) => {
+  let isSendingMessage = false;
+  let pendingMessageKey: string | null = null;
+
+  function generateChatIdempotencyKey(): string {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `msg-${crypto.randomUUID()}`;
+    }
+    return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
+  chatMsgInput?.addEventListener('input', () => {
+    // Rotate idempotency key if user edits message text after a failed attempt
+    pendingMessageKey = null;
+    setChatSendFeedback('', null);
+  });
+
+  formSendMessage?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!chatMsgInput) return;
+    if (!chatMsgInput || isSendingMessage) return;
     const text = chatMsgInput.value.trim();
     if (!text) return;
-    chatMsgInput.value = '';
-    chatAttachPopover?.classList.remove('is-open');
-    btnChatPlus?.classList.remove('is-active');
-    sendMessageText(text);
+
+    if (!pendingMessageKey) {
+      pendingMessageKey = generateChatIdempotencyKey();
+    }
+
+    const sendBtn = formSendMessage.querySelector<HTMLButtonElement>('button[type="submit"]');
+    const sendBtnLabel = sendBtn?.querySelector('span') || sendBtn;
+    const originalLabel = sendBtnLabel?.textContent || 'Send';
+
+    isSendingMessage = true;
+    if (sendBtn) sendBtn.disabled = true;
+    if (sendBtnLabel) sendBtnLabel.textContent = 'Sending…';
+    setChatSendFeedback('', null);
+
+    try {
+      const sent = await sendMessageText(text, undefined, pendingMessageKey);
+      if (sent) {
+        chatMsgInput.value = '';
+        pendingMessageKey = null;
+        chatAttachPopover?.classList.remove('is-open');
+        btnChatPlus?.classList.remove('is-active');
+      }
+    } finally {
+      isSendingMessage = false;
+      if (sendBtn) sendBtn.disabled = false;
+      if (sendBtnLabel) sendBtnLabel.textContent = originalLabel;
+    }
   });
 
   // Global window exposure for triggers
   (window as unknown as { openInboxModal: () => void }).openInboxModal = openInboxModal;
 
-  if (isApiConfigured()) {
+  const refreshRemoteConversations = () => {
+    if (!isApiConfigured()) return;
+    if (!authService.isAuthenticated() || !authService.getCurrentUser()) {
+      conversationToRestore = currentConv?.id ?? conversationToRestore;
+      activeConversations = [];
+      currentConv = null;
+      renderConversations();
+      renderChatMessages();
+      renderChatInfoPanel();
+      return;
+    }
+    const revision = historyRevision;
+    const userId = authService.getCurrentUser()?.id;
     void messagingService
       .fetchConversations()
       .then((remoteConvs) => {
+        if (revision !== historyRevision || authService.getCurrentUser()?.id !== userId) return;
         if (remoteConvs) {
+          remoteConvs.forEach(conv => { conv.messages = conv.messages.filter(message => !deletedMessageIds.has(message.id)); });
+          const prevActiveId = conversationToRestore ?? currentConv?.id;
+          conversationToRestore = undefined;
           activeConversations = remoteConvs;
-          currentConv = activeConversations[0] || null;
+          currentConv =
+            (prevActiveId ? activeConversations.find((c) => c.id === prevActiveId) : null) ||
+            activeConversations[0] ||
+            null;
+          remoteConvs.forEach((c) => chatService.subscribeConversation(c.id));
           renderConversations();
           renderChatMessages();
           renderChatInfoPanel();
+          if (currentConv) {
+            void loadConversationMessages(currentConv.id);
+          }
         }
       })
       .catch(() => {});
-  }
+  };
+
+  chatService.onHistoryChange(applyHistoryChange);
+  let connectionInterrupted = false;
+  chatService.onConnectionChange(status => {
+    if (status !== 'connected') connectionInterrupted = true;
+    else if (connectionInterrupted) {
+      connectionInterrupted = false;
+      historyRevision++;
+      deletedMessageIds.clear();
+      refreshRemoteConversations();
+    }
+  });
+  refreshRemoteConversations();
+  let sessionUserId = authService.getCurrentUser()?.id;
+  authService.subscribe(() => {
+    const userId = authService.getCurrentUser()?.id;
+    if (userId !== sessionUserId) {
+      historyRevision++;
+      deletedMessageIds.clear();
+      sessionUserId = userId;
+    }
+    refreshRemoteConversations();
+  });
 
   return {
     openChatForListing,

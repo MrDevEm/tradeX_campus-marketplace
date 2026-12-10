@@ -25,9 +25,10 @@ export interface CarouselItem {
 export interface CategoryItem {
   id: string;
   name: string;
-  count: string;
   icon: string;
 }
+
+export type ListingAvailabilityStatus = 'ACTIVE' | 'PENDING_SWAP' | 'SOLD' | 'SWAPPED' | 'GIVEN_AWAY' | 'REMOVED';
 
 export interface Listing {
   id: string;
@@ -40,11 +41,13 @@ export interface Listing {
   condition: string;
   spot: string;
   seller: string;
+  sellerId?: string;
   dept: string;
   desc: string;
   img: string;
   saved: boolean;
   sold?: boolean;
+  status?: ListingAvailabilityStatus;
 }
 
 export interface CreateListingPayload {
@@ -54,7 +57,10 @@ export interface CreateListingPayload {
   price: number;
   condition: string;
   desc: string;
+  spot?: string;
+  img?: string;
   imageDataUrl?: string;
+  idempotencyKey?: string;
 }
 
 export interface CampusMeetupSpot {
@@ -108,8 +114,18 @@ export interface VerifyEmailPayload {
 }
 
 export interface UploadStudentIdPayload {
-  idDocumentDataUrl: string;
+  idDocumentDataUrl?: string;
   fileName?: string;
+  fullName?: string;
+  studentId?: string;
+  department?: string;
+  academicYear?: string;
+}
+
+export interface GoogleConfigResponse {
+  enabled: boolean;
+  clientId: string | null;
+  allowedDomains: string[];
 }
 
 export interface AuthUser {
@@ -128,6 +144,8 @@ export interface AuthUser {
 
 export interface AuthSession {
   token: string;
+  accessToken?: string;
+  refreshToken?: string;
   user: AuthUser;
 }
 
@@ -187,6 +205,11 @@ export interface ModerationReport {
   timestamp: string;
   status: 'OPEN' | 'RESOLVED' | 'DISMISSED';
   resolutionNote?: string;
+  listingId?: string | null;
+  reportedUserId?: string | null;
+  reportedUser?: { id: string; fullName: string; email: string; status: string; studentProfile?: { department?: string } | null } | null;
+  resolvedAt?: string | null;
+  actionTaken?: string | null;
 }
 
 export interface AuditLogEntry {

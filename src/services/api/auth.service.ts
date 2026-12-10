@@ -2,13 +2,22 @@ import { isApiConfigured } from '../../config/env.ts';
 import type {
   AuthSession,
   AuthUser,
+  GoogleConfigResponse,
   LoginPayload,
   RegisterPayload,
   UploadStudentIdPayload,
   VerificationStatus,
   VerifyEmailPayload,
 } from '../../types/marketplace.ts';
-import { apiRequest, getStoredAuthToken, getStoredAuthUser, setStoredAuthToken, setStoredAuthUser } from './client.ts';
+import {
+  apiRequest,
+  getStoredAuthToken,
+  getStoredAuthUser,
+  getStoredRefreshToken,
+  setStoredAuthToken,
+  setStoredAuthUser,
+  setStoredRefreshToken,
+} from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 
 type AuthListener = (user: AuthUser | null) => void;
@@ -35,7 +44,9 @@ export const authService = {
   },
 
   isAuthenticated(): boolean {
-    return Boolean(getStoredAuthToken() || getStoredAuthUser());
+    return isApiConfigured()
+      ? Boolean(getStoredAuthToken())
+      : Boolean(getStoredAuthToken() || getStoredAuthUser());
   },
 
   setCurrentUser(user: AuthUser | null): void {
@@ -72,8 +83,40 @@ export const authService = {
       method: 'POST',
       body: payload,
     });
-    if (session?.token) {
-      setStoredAuthToken(session.token);
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
+    }
+    if (session?.user) {
+      setStoredAuthUser(session.user);
+      notifyAuthListeners(session.user);
+    }
+    return session;
+  },
+
+  async getGoogleConfig(): Promise<GoogleConfigResponse> {
+    if (!isApiConfigured()) {
+      return { enabled: false, clientId: null, allowedDomains: ['gmail.com', 'googlemail.com'] };
+    }
+    return apiRequest<GoogleConfigResponse>(API_ENDPOINTS.auth.googleConfig);
+  },
+
+  async loginWithGoogle(idToken: string): Promise<AuthSession | null> {
+    if (!isApiConfigured()) {
+      throw new Error('Google sign-in is currently unavailable. Please use your email and password.');
+    }
+
+    const session = await apiRequest<AuthSession>(API_ENDPOINTS.auth.googleLogin, {
+      method: 'POST',
+      body: { idToken },
+    });
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
     }
     if (session?.user) {
       setStoredAuthUser(session.user);
@@ -110,8 +153,11 @@ export const authService = {
       method: 'POST',
       body: payload,
     });
-    if (session?.token) {
-      setStoredAuthToken(session.token);
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
     }
     if (session?.user) {
       setStoredAuthUser(session.user);
@@ -149,7 +195,12 @@ export const authService = {
       method: 'POST',
       body: payload,
     });
-    if (session?.token) setStoredAuthToken(session.token);
+    if (session?.token || session?.accessToken) {
+      setStoredAuthToken(session.token || session.accessToken || null);
+    }
+    if (session?.refreshToken) {
+      setStoredRefreshToken(session.refreshToken);
+    }
     if (session?.user) {
       setStoredAuthUser(session.user);
       notifyAuthListeners(session.user);
@@ -172,15 +223,15 @@ export const authService = {
       const current = getStoredAuthUser();
       const updatedUser: AuthUser = {
         id: current?.id || 'u-demo-1',
-        fullName: current?.fullName || 'Sara Bekele',
+        fullName: payload.fullName || current?.fullName || 'Sara Bekele',
         email: current?.email || 'sara.b@campus.edu',
-        studentId: current?.studentId || 'UGR/1402/14',
-        department: current?.department || 'Software Engineering',
-        academicYear: current?.academicYear || '3rd Year',
+        studentId: payload.studentId || current?.studentId || 'UGR/1402/14',
+        department: payload.department || current?.department || 'Software Engineering',
+        academicYear: payload.academicYear || current?.academicYear || '3rd Year',
         verified: false,
         status: 'PENDING_APPROVAL',
         role: 'STUDENT',
-        idDocumentUploaded: true,
+        idDocumentUploaded: Boolean(payload.idDocumentDataUrl),
       };
       setStoredAuthUser(updatedUser);
       notifyAuthListeners(updatedUser);
@@ -194,9 +245,14 @@ export const authService = {
     }
 
     const body = {
-      idDocument: payload.idDocumentDataUrl,
-      idDocumentDataUrl: payload.idDocumentDataUrl,
-      fileName: payload.fileName,
+      ...(payload.idDocumentDataUrl
+        ? { idDocument: payload.idDocumentDataUrl, idDocumentDataUrl: payload.idDocumentDataUrl }
+        : {}),
+      ...(payload.fileName ? { fileName: payload.fileName } : {}),
+      ...(payload.fullName ? { fullName: payload.fullName } : {}),
+      ...(payload.studentId ? { studentId: payload.studentId } : {}),
+      ...(payload.department ? { department: payload.department } : {}),
+      ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
     };
     const status = await apiRequest<VerificationStatus>(API_ENDPOINTS.auth.uploadStudentId, {
       method: 'POST',
@@ -206,8 +262,12 @@ export const authService = {
     if (current) {
       const updatedUser: AuthUser = {
         ...current,
+        ...(payload.fullName ? { fullName: payload.fullName } : {}),
+        ...(payload.studentId ? { studentId: payload.studentId } : {}),
+        ...(payload.department ? { department: payload.department } : {}),
+        ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
         status: status?.status || 'PENDING_APPROVAL',
-        idDocumentUploaded: true,
+        idDocumentUploaded: Boolean(payload.idDocumentDataUrl),
       };
       setStoredAuthUser(updatedUser);
       notifyAuthListeners(updatedUser);
@@ -232,13 +292,49 @@ export const authService = {
     return apiRequest<VerificationStatus>(API_ENDPOINTS.auth.verificationStatus);
   },
 
+  async restoreSession(): Promise<AuthUser | null> {
+    if (!isApiConfigured()) {
+      return getStoredAuthUser();
+    }
+    const token = getStoredAuthToken();
+    const refreshToken = getStoredRefreshToken();
+    if (!token && !refreshToken) {
+      return null;
+    }
+    try {
+      const res = await apiRequest<{ user?: AuthUser; data?: { user?: AuthUser } }>(
+        API_ENDPOINTS.auth.session,
+        { authFailure: 'silent' }
+      );
+      const user = res?.user || res?.data?.user || getStoredAuthUser();
+      if (user) {
+        setStoredAuthUser(user);
+        notifyAuthListeners(user);
+        return user;
+      }
+      return null;
+    } catch {
+      setStoredAuthToken(null);
+      setStoredRefreshToken(null);
+      setStoredAuthUser(null);
+      notifyAuthListeners(null);
+      return null;
+    }
+  },
+
   async logout(): Promise<void> {
+    const refreshToken = getStoredRefreshToken();
     try {
       if (isApiConfigured()) {
-        await apiRequest<void>(API_ENDPOINTS.auth.logout, { method: 'POST' });
+        await apiRequest<void>(API_ENDPOINTS.auth.logout, {
+          method: 'POST',
+          authFailure: 'silent',
+          ...(refreshToken ? { body: { refreshToken } } : {}),
+        });
       }
     } finally {
       setStoredAuthToken(null);
+      setStoredRefreshToken(null);
       setStoredAuthUser(null);
       notifyAuthListeners(null);
     }

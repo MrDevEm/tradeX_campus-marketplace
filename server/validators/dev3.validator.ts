@@ -4,13 +4,14 @@ export const uploadIdSchema = z
   .object({
     idDocument: z.string().optional(),
     idDocumentDataUrl: z.string().optional(),
-    studentId: z.string().optional(),
-    department: z.string().optional(),
-    academicYear: z.string().optional(),
+    fullName: z.string().trim().min(2, 'Full name is required').optional(),
+    studentId: z.string().trim().optional(),
+    department: z.string().trim().optional(),
+    academicYear: z.string().trim().optional(),
   })
-  .refine((data) => Boolean(data.idDocument || data.idDocumentDataUrl), {
-    message: 'Student ID document is required',
-    path: ['idDocument'],
+  .refine((data) => Boolean(data.idDocument || data.idDocumentDataUrl || (data.department && data.academicYear)), {
+    message: 'Student profile details or ID document are required',
+    path: ['department'],
   });
 
 export const createConversationSchema = z.object({
@@ -21,6 +22,7 @@ export const sendMessageSchema = z.object({
   text: z.string().min(1, 'Message text cannot be empty'),
   isMeetupProposal: z.boolean().optional(),
   meetupSpotId: z.string().optional(),
+  idempotencyKey: z.string().trim().min(1).max(128).optional(),
 });
 
 export const reviewVerificationSchema = z.object({
@@ -37,4 +39,8 @@ export const updateStudentStatusSchema = z.object({
 export const moderationActionSchema = z.object({
   action: z.enum(['REMOVE_LISTING', 'WARN_USER', 'SUSPEND_USER', 'DISMISS']),
   resolutionNote: z.string().optional(),
+});
+
+export const restoreChatHistorySchema = z.object({
+  messageIds: z.array(z.string().min(1).max(128)).max(100000),
 });

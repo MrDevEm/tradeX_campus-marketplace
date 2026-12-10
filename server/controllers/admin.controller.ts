@@ -1,10 +1,11 @@
+import { reportInclude, formatReport, resolveReport, notifyReportChange } from '../services/report.service.ts';
 import type { Request, Response, NextFunction } from 'express';
 import { hashPassword, verifyPassword } from '../services/password.service.ts';
 import { revokeAllUserRefreshTokens } from '../services/token.service.ts';
 import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
-import { broadcastToUser } from '../realtime/gateway.ts';
+import { broadcastMarketplaceEvent, broadcastToUser } from '../realtime/gateway.ts';
 
 export const adminController = {
   async getSummary(req: Request, res: Response, next: NextFunction) {
@@ -220,6 +221,7 @@ export const adminController = {
         },
       });
 
+      await notifyReportChange();
       return sendSuccess(res, updated);
     } catch (err) {
       next(err);
@@ -232,21 +234,11 @@ export const adminController = {
 
       const reports = await prisma.moderationReport.findMany({
         where: status ? { status: status as 'OPEN' | 'RESOLVED' | 'DISMISSED' } : undefined,
-        include: {
-          reporter: {
-            select: { id: true, fullName: true, email: true },
-          },
-          reportedUser: {
-            select: { id: true, fullName: true, email: true },
-          },
-          listing: {
-            select: { id: true, title: true, status: true },
-          },
-        },
+        include: reportInclude,
         orderBy: { createdAt: 'desc' },
       });
 
-      return sendSuccess(res, reports, 200, { total: reports.length });
+      return sendSuccess(res, reports.map(formatReport), 200, { total: reports.length });
     } catch (err) {
       next(err);
     }
@@ -257,56 +249,7 @@ export const adminController = {
       const { id } = req.params;
       const { action, resolutionNote } = req.body;
 
-      const report = await prisma.moderationReport.findUnique({
-        where: { id: String(id) },
-        include: { listing: true, reportedUser: true },
-      });
-
-      if (!report) {
-        throw new AppError('Report not found.', 404, 'NOT_FOUND');
-      }
-
-      // Execute moderation action
-      if (action === 'REMOVE_LISTING' && report.listingId) {
-        await prisma.listing.update({
-          where: { id: report.listingId },
-          data: { status: 'REMOVED' },
-        });
-      } else if (action === 'SUSPEND_USER' && report.reportedUserId) {
-        await prisma.user.update({
-          where: { id: report.reportedUserId },
-          data: { status: 'SUSPENDED' },
-        });
-        await prisma.listing.updateMany({
-          where: { sellerId: report.reportedUserId, status: 'ACTIVE' },
-          data: { status: 'REMOVED' },
-        });
-      }
-
-      const isDismissed = action === 'DISMISS';
-      const updated = await prisma.moderationReport.update({
-        where: { id: String(id) },
-        data: {
-          status: isDismissed ? 'DISMISSED' : 'RESOLVED',
-          actionTaken: action,
-          resolutionNote: resolutionNote || null,
-          resolvedBy: req.user?.id,
-          resolvedAt: new Date(),
-        },
-      });
-
-      // Audit Log
-      await prisma.auditLog.create({
-        data: {
-          actorId: req.user?.id || 'system-admin',
-          actorName: req.user?.fullName || 'Campus Moderator',
-          action: `REPORT_${action}`,
-          targetType: report.targetType,
-          targetName: report.listing?.title || report.reportedUser?.fullName || 'Item',
-          notes: resolutionNote || `Report ${action.toLowerCase()} executed.`,
-        },
-      });
-
+      const updated = await resolveReport(String(id), req.user!, action, resolutionNote);
       return sendSuccess(res, updated);
     } catch (err) {
       next(err);
@@ -472,6 +415,69 @@ export const adminController = {
       });
 
       return sendSuccess(res, updated, 200, { message: 'Admin credentials updated successfully.' });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async getBanner(_req: Request, res: Response, next: NextFunction) {
+    try {
+      const banner = await prisma.heroBanner.findUnique({ where: { id: 'default' } });
+      const payload = banner || {
+        id: 'default',
+        badgeTag: '',
+        badgeText: 'University campus marketplace',
+        headline1: 'Buy, sell, and swap',
+        headline2: 'across your campus',
+        subline: 'Textbooks, electronics, and dorm gear traded in ETB with in-person campus pickup',
+      };
+      return sendSuccess(res, payload, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async updateBanner(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { badgeTag = '', badgeText, headline1, headline2, subline } = req.body;
+      const actorId = req.user?.id || null;
+
+      const updated = await prisma.heroBanner.upsert({
+        where: { id: 'default' },
+        create: {
+          id: 'default',
+          badgeTag: String(badgeTag || ''),
+          badgeText: String(badgeText),
+          headline1: String(headline1),
+          headline2: String(headline2),
+          subline: String(subline),
+          updatedBy: actorId,
+        },
+        update: {
+          badgeTag: String(badgeTag || ''),
+          badgeText: String(badgeText),
+          headline1: String(headline1),
+          headline2: String(headline2),
+          subline: String(subline),
+          updatedBy: actorId,
+        },
+      });
+
+      if (actorId) {
+        await prisma.auditLog.create({
+          data: {
+            actorId,
+            actorName: req.user?.email || 'Campus Admin',
+            action: 'HERO_BANNER_UPDATED',
+            targetType: 'HERO_BANNER',
+            targetName: updated.headline1,
+            notes: `Updated hero banner: "${updated.headline1} ${updated.headline2}"`,
+          },
+        });
+      }
+
+      broadcastMarketplaceEvent('banner-updated', updated);
+      return sendSuccess(res, updated, 200, { message: 'Hero banner saved to database.' });
     } catch (err) {
       next(err);
     }

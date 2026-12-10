@@ -1,9 +1,11 @@
+import type { ChatHistoryChange } from './messaging.service';
 import { ENV, isApiConfigured } from '../../config/env.ts';
-import type { CampusMeetupSpot, ChatMessage, Conversation } from '../../types/marketplace.ts';
-import { apiRequest } from './client.ts';
+import type { CampusMeetupSpot, ChatMessage, Conversation, Listing } from '../../types/marketplace.ts';
+import { apiRequest, getStoredAuthToken } from './client.ts';
 import { API_ENDPOINTS } from './endpoints.ts';
 import { authService } from './auth.service.ts';
 import { notificationService } from './notification.service.ts';
+import { playNotificationSound } from '../../utils/sound.ts';
 
 export const CAMPUS_MEETUP_SPOTS: CampusMeetupSpot[] = [
   {
@@ -36,17 +38,31 @@ export const CAMPUS_MEETUP_SPOTS: CampusMeetupSpot[] = [
   },
 ];
 
+export type MarketplaceRealtimeEvent =
+  | { type: 'listing-created'; listing: Listing }
+  | { type: 'listing-updated'; listing: Listing }
+  | { type: 'listing-deleted'; id: string }
+  | {
+      type: 'banner-updated';
+      banner: { badgeTag?: string; badgeText?: string; headline1?: string; headline2?: string; subline?: string };
+    };
+
 type MessageListener = (message: ChatMessage, conversationId: string) => void;
 type TypingListener = (data: { conversationId: string; sender: string; isTyping: boolean }) => void;
 type ConnectionListener = (status: 'connected' | 'connecting' | 'disconnected') => void;
+type MarketplaceEventListener = (event: MarketplaceRealtimeEvent) => void;
 
+const reportListeners = new Set<() => void>();
+const historyListeners = new Set<(change: ChatHistoryChange) => void>();
 const messageListeners = new Set<MessageListener>();
 const typingListeners = new Set<TypingListener>();
 const connectionListeners = new Set<ConnectionListener>();
+const marketplaceEventListeners = new Set<MarketplaceEventListener>();
 
 let connectionStatus: 'connected' | 'connecting' | 'disconnected' = 'connected';
 let socket: WebSocket | null = null;
 let reconnectTimer: number | null = null;
+const subscribedConversations = new Set<string>();
 
 function notifyConnectionChange(status: 'connected' | 'connecting' | 'disconnected'): void {
   connectionStatus = status;
@@ -77,21 +93,35 @@ export const chatService = {
 
   connectWebSocket(token?: string): void {
     if (typeof WebSocket === 'undefined') return;
-    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      if (token) {
+        socket.send(JSON.stringify({ type: 'auth', token }));
+        subscribedConversations.forEach((convId) => {
+          socket?.send(JSON.stringify({ type: 'subscribe', channel: `private-chat-${convId}` }));
+        });
+      }
+      return;
+    }
+    if (socket && socket.readyState === WebSocket.CONNECTING) {
       return;
     }
 
     notifyConnectionChange('connecting');
-    const wsUrl = getWsUrl() + (token ? `?token=${encodeURIComponent(token)}` : '');
+    const resolvedToken = token || getStoredAuthToken() || undefined;
+    const wsUrl = getWsUrl() + (resolvedToken ? `?token=${encodeURIComponent(resolvedToken)}` : '');
 
     try {
       socket = new WebSocket(wsUrl);
 
       socket.onopen = () => {
         notifyConnectionChange('connected');
-        if (token) {
-          socket?.send(JSON.stringify({ type: 'auth', token }));
+        const authToken = getStoredAuthToken() || token || undefined;
+        if (authToken) {
+          socket?.send(JSON.stringify({ type: 'auth', token: authToken }));
         }
+        subscribedConversations.forEach((convId) => {
+          socket?.send(JSON.stringify({ type: 'subscribe', channel: `private-chat-${convId}` }));
+        });
       };
 
       socket.onmessage = (event) => {
@@ -99,10 +129,15 @@ export const chatService = {
           const payload = JSON.parse(event.data);
           const { event: eventName, data } = payload;
 
-          if (eventName === 'new-message' && data) {
+          if (eventName === 'report-changed' || eventName === 'authenticated') {
+            reportListeners.forEach(listener => listener());
+          } else if (eventName === 'chat-history-changed' && data && data.userId === authService.getCurrentUser()?.id) {
+            historyListeners.forEach(listener => listener(data as ChatHistoryChange));
+          } else if (eventName === 'new-message' && data) {
+            const currentUserId = authService.getCurrentUser()?.id;
             const incoming: ChatMessage = {
               id: data.id || 'msg-' + Date.now(),
-              in: true,
+              in: Boolean(!currentUserId || !data.senderId || data.senderId !== currentUserId),
               time: getFormattedTime(),
               text: data.text || '',
               isMeetupProposal: Boolean(data.isMeetupProposal),
@@ -118,7 +153,9 @@ export const chatService = {
               })
             );
           } else if (eventName === 'new-notification' && data) {
-            notificationService.pushNotification({
+            playNotificationSound();
+            void notificationService.pushNotification({
+              id: data.id ? String(data.id) : undefined,
               type: data.type || 'CHAT',
               title: data.title || 'Campus Alert',
               message: data.message || '',
@@ -135,6 +172,14 @@ export const chatService = {
                 rejectionReason: data.rejectionReason ?? null,
               });
             }
+          } else if (eventName === 'listing-created' && data) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'listing-created', listing: data as Listing }));
+          } else if (eventName === 'listing-updated' && data) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'listing-updated', listing: data as Listing }));
+          } else if (eventName === 'listing-deleted' && data?.id) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'listing-deleted', id: String(data.id) }));
+          } else if (eventName === 'banner-updated' && data) {
+            marketplaceEventListeners.forEach((l) => l({ type: 'banner-updated', banner: data }));
           }
         } catch (e) {
           console.warn('[ChatService] Failed to parse WebSocket message:', e);
@@ -147,7 +192,7 @@ export const chatService = {
         if (isApiConfigured() && !reconnectTimer && typeof window !== 'undefined') {
           reconnectTimer = window.setTimeout(() => {
             reconnectTimer = null;
-            this.connectWebSocket(token);
+            this.connectWebSocket(getStoredAuthToken() || undefined);
           }, 3000);
         }
       };
@@ -167,6 +212,8 @@ export const chatService = {
   },
 
   subscribeConversation(conversationId: string): void {
+    if (!conversationId) return;
+    subscribedConversations.add(conversationId);
     if (socket && socket.readyState === WebSocket.OPEN) {
       socket.send(JSON.stringify({ type: 'subscribe', channel: `private-chat-${conversationId}` }));
     }
@@ -175,6 +222,16 @@ export const chatService = {
   onMessage(listener: MessageListener): () => void {
     messageListeners.add(listener);
     return () => messageListeners.delete(listener);
+  },
+
+  onReportChange(listener: () => void): () => void {
+    reportListeners.add(listener);
+    return () => reportListeners.delete(listener);
+  },
+
+  onHistoryChange(listener: (change: ChatHistoryChange) => void): () => void {
+    historyListeners.add(listener);
+    return () => historyListeners.delete(listener);
   },
 
   onTyping(listener: TypingListener): () => void {
@@ -188,15 +245,21 @@ export const chatService = {
     return () => connectionListeners.delete(listener);
   },
 
+  onMarketplaceEvent(listener: MarketplaceEventListener): () => void {
+    marketplaceEventListeners.add(listener);
+    return () => marketplaceEventListeners.delete(listener);
+  },
+
   async sendMessage(
     conversationId: string,
     payload: {
       text: string;
       img?: string;
       meetupDetails?: CampusMeetupSpot;
+      idempotencyKey?: string;
     }
   ): Promise<ChatMessage> {
-    const newMessage: ChatMessage = {
+    let sentMessage: ChatMessage = {
       id: 'msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
       in: false, // Outgoing from current student
       time: getFormattedTime(),
@@ -207,77 +270,46 @@ export const chatService = {
     };
 
     if (isApiConfigured()) {
-      await apiRequest<ChatMessage>(API_ENDPOINTS.messaging.messages(conversationId), {
+      const persisted = await apiRequest<{
+        id: string;
+        text: string;
+        createdAt?: string;
+        isMeetupProposal?: boolean;
+        meetupSpot?: CampusMeetupSpot | null;
+      }>(API_ENDPOINTS.messaging.messages(conversationId), {
         method: 'POST',
-        body: payload,
-      }).catch((e) => console.warn('[ChatService] Server send failed, using local message:', e));
+        headers: payload.idempotencyKey
+          ? { 'Idempotency-Key': payload.idempotencyKey }
+          : undefined,
+        body: {
+          text: payload.text,
+          ...(payload.img ? { img: payload.img } : {}),
+          ...(payload.meetupDetails
+            ? { isMeetupProposal: true, meetupSpotId: payload.meetupDetails.id }
+            : {}),
+          ...(payload.idempotencyKey ? { idempotencyKey: payload.idempotencyKey } : {}),
+        },
+      });
+      if (persisted?.id) {
+        sentMessage = {
+          ...sentMessage,
+          id: persisted.id,
+          isMeetupProposal: Boolean(persisted.isMeetupProposal ?? payload.meetupDetails),
+          meetupDetails: persisted.meetupSpot || payload.meetupDetails,
+        };
+      }
     }
 
     // Broadcast outgoing message to active UI
-    messageListeners.forEach((l) => l(newMessage, conversationId));
+    messageListeners.forEach((l) => l(sentMessage, conversationId));
 
-    // Simulate realistic peer reaction if in offline demo mode
-    if (!isApiConfigured()) {
-      this.scheduleSimulatedPeerResponse(conversationId, payload);
-    }
-
-    return newMessage;
-  },
-
-  scheduleSimulatedPeerResponse(
-    conversationId: string,
-    outgoing: { text: string; meetupDetails?: CampusMeetupSpot }
-  ): void {
-    const sellerName = 'Dawit M.';
-
-    // Show typing indicator after 700ms
-    window.setTimeout(() => {
-      typingListeners.forEach((l) =>
-        l({
-          conversationId,
-          sender: sellerName,
-          isTyping: true,
-        })
-      );
-    }, 700);
-
-    // Deliver response after 2200ms
-    window.setTimeout(async () => {
-      typingListeners.forEach((l) =>
-        l({
-          conversationId,
-          sender: sellerName,
-          isTyping: false,
-        })
-      );
-
-      let replyText = 'Sounds good to me! Let me know when you arrive.';
-      if (outgoing.meetupDetails) {
-        replyText = `Perfect! Meeting at ${outgoing.meetupDetails.name} is super convenient for me. I will see you there!`;
-      } else if (outgoing.text.toLowerCase().includes('available')) {
-        replyText = 'Yes, it is still available! Are you free to meet on campus today?';
-      } else if (outgoing.text.toLowerCase().includes('price') || outgoing.text.toLowerCase().includes('discount')) {
-        replyText = 'The price is slightly negotiable for students. Let us meet in person to inspect it!';
-      }
-
-      const incomingMessage: ChatMessage = {
-        id: 'msg-reply-' + Date.now(),
-        in: true, // Incoming from seller
-        time: getFormattedTime(),
-        text: replyText,
-      };
-
-      messageListeners.forEach((l) => l(incomingMessage, conversationId));
-
-      // Trigger an in-app notification
-      await notificationService.pushNotification({
-        type: 'CHAT',
-        title: `Message from ${sellerName}`,
-        message: replyText,
-        data: {
-          conversationId,
-        },
-      });
-    }, 2400);
+    return sentMessage;
   },
 };
+
+// Keep private real-time subscriptions authenticated when the HTTP client rotates a session.
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('tradex:token-refreshed', () => {
+    if (socket?.readyState === WebSocket.OPEN) chatService.connectWebSocket(getStoredAuthToken() || undefined);
+  });
+}
