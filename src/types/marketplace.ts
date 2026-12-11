@@ -31,6 +31,10 @@ export interface CategoryItem {
 export type ListingAvailabilityStatus = 'ACTIVE' | 'PENDING_SWAP' | 'SOLD' | 'SWAPPED' | 'GIVEN_AWAY' | 'REMOVED';
 
 export interface Listing {
+  images?: string[];
+  quantity?: number;
+  priceUnit?: 'ITEM' | 'BUNDLE';
+  publicContact?: string | null;
   id: string;
   title: string;
   category: string;
@@ -39,7 +43,7 @@ export interface Listing {
   price: number;
   priceLabel: string;
   condition: string;
-  spot: string;
+  spot?: string; // Legacy data only; never rendered publicly.
   seller: string;
   sellerId?: string;
   dept: string;
@@ -51,6 +55,10 @@ export interface Listing {
 }
 
 export interface CreateListingPayload {
+  images?: string[];
+  quantity?: number;
+  priceUnit?: 'ITEM' | 'BUNDLE';
+  publicContact?: string;
   publicSellerName?: string;
   title: string;
   category: string;
@@ -58,7 +66,6 @@ export interface CreateListingPayload {
   price: number;
   condition: string;
   desc: string;
-  spot?: string;
   img?: string;
   imageDataUrl?: string;
   idempotencyKey?: string;
@@ -83,6 +90,7 @@ export interface ChatMessage {
 }
 
 export interface Conversation {
+  unreadCount?: number;
   publicSellerName?: string;
   id: string;
   listingId?: string;

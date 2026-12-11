@@ -1,3 +1,4 @@
+import { initDepartmentSelect } from '../utils/departmentSelect';
 import { isApiConfigured } from '../config/env';
 import { authService } from '../services/api';
 import type { AuthTab, AuthUser, UserStatus } from '../types/marketplace';
@@ -87,7 +88,8 @@ export function initAuth(): void {
   const uploadFullNameInput = document.getElementById('upload-full-name') as HTMLInputElement | null;
   const uploadStudentIdInput = document.getElementById('upload-student-id') as HTMLInputElement | null;
   const uploadAcademicYearSelect = document.getElementById('upload-academic-year') as HTMLSelectElement | null;
-  const uploadDepartmentInput = document.getElementById('upload-department') as HTMLInputElement | null;
+  const registrationDepartment = initDepartmentSelect('register-department');
+  const profileDepartment = initDepartmentSelect('upload-department');
 
   const verifyStatusIconWrap = document.getElementById('verify-status-icon-wrap');
   const verifyStatusHeading = document.getElementById('verify-status-heading');
@@ -164,9 +166,7 @@ export function initAuth(): void {
       if (uploadFullNameInput && currentUser?.fullName && !uploadFullNameInput.value) {
         uploadFullNameInput.value = currentUser.fullName;
       }
-      if (uploadDepartmentInput && currentUser?.department && !uploadDepartmentInput.value) {
-        uploadDepartmentInput.value = currentUser.department;
-      }
+      if (currentUser?.department && !profileDepartment.value()) profileDepartment.setValue(currentUser.department);
       if (uploadStudentIdInput && currentUser?.studentId && !uploadStudentIdInput.value) {
         uploadStudentIdInput.value = currentUser.studentId;
       }
@@ -540,7 +540,7 @@ export function initAuth(): void {
     const fullName = inputs[0]?.value.trim() ?? '';
     const studentId = inputs[1]?.value.trim() ?? '';
     const academicYear = yearSelect?.value ?? '1st Year';
-    const department = inputs[2]?.value.trim() ?? '';
+    const department = registrationDepartment.value();
     const email = inputs[3]?.value.trim() ?? '';
     const password = inputs[4]?.value ?? '';
 
@@ -620,7 +620,7 @@ export function initAuth(): void {
     e.preventDefault();
     const fullName = uploadFullNameInput?.value.trim() ?? '';
     const studentId = uploadStudentIdInput?.value.trim() ?? '';
-    const department = uploadDepartmentInput?.value.trim() ?? '';
+    const department = profileDepartment.value();
     const academicYear = uploadAcademicYearSelect?.value ?? '1st Year';
 
     if (!fullName || !department || !academicYear) {

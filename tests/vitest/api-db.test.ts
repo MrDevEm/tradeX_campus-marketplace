@@ -633,11 +633,11 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     expect(givenRes.body.data.status).toBe('GIVEN_AWAY');
     expect(givenRes.body.data.sold).toBe(true);
 
-    // 3. Reactivate to ACTIVE -> appears in public GET /api/listings again
+    // 3. Restock and reactivate to ACTIVE -> appears in public GET /api/listings again
     const activeRes = await request(app)
       .patch(`/api/listings/${listingId}`)
       .set('Authorization', `Bearer ${approvedToken}`)
-      .send({ status: 'ACTIVE' });
+      .send({ status: 'ACTIVE', quantity: 1 });
     expect(activeRes.status).toBe(200);
     expect(activeRes.body.data.status).toBe('ACTIVE');
     expect(activeRes.body.data.sold).toBe(false);

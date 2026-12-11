@@ -154,13 +154,13 @@ describe('Admin listing publication with a per-listing public seller name', () =
       let publishedId = '';
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 1000 });
-        await page.goto(`http://127.0.0.1:${frontendPort}/admin/index.html`);
+        await page.goto(`http://127.0.0.1:${frontendPort}/admin/index.html`, { waitUntil: 'domcontentloaded' });
         await page.locator('#admin-tab-btn-products').click();
         await page.locator('#btn-admin-toggle-add-product').click();
         await page.locator('#admin-new-seller-name').fill(`Seller ${width}`);
         await page.locator('#admin-new-title').fill(`Browser product ${width}`);
         await page.locator('#admin-new-price').fill('199.50');
-        await page.locator('#admin-new-spot').fill('Main Library');
+        expect(await page.locator('#admin-new-spot').count()).toBe(0);
         await page.locator('#admin-new-image-file').setInputFiles({ name: 'product.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=', 'base64') });
         await page.locator('#admin-image-preview').waitFor({ state: 'visible' });
         await page.locator('#admin-new-seller-name').scrollIntoViewIfNeeded();
@@ -190,7 +190,7 @@ describe('Admin listing publication with a per-listing public seller name', () =
         const row = page.locator(`[data-prod-id="${listing.id}"]`);
         await row.waitFor({ state: 'visible' });
         expect(await row.count()).toBe(1);
-        await page.reload();
+        await page.reload({ waitUntil: 'domcontentloaded' });
         await page.locator('#admin-tab-btn-products').click();
         await page.locator(`[data-prod-id="${listing.id}"]`).waitFor({ state: 'visible' });
         expect((await request(server).get(`/api/listings/${listing.id}`)).body.seller).toBe(`Seller ${width}`);
@@ -200,7 +200,7 @@ describe('Admin listing publication with a per-listing public seller name', () =
         localStorage.setItem('tradex_auth_token', token);
         localStorage.setItem('tradex_auth_user', JSON.stringify({ id, fullName: 'Buyer Student', email: 'buyer@mu.edu.et', role: 'STUDENT', status: 'APPROVED', verified: true }));
       }, { token: tokens.buyer, id: ids.buyer });
-      await buyerPage.goto(`http://127.0.0.1:${frontendPort}`);
+      await buyerPage.goto(`http://127.0.0.1:${frontendPort}`, { waitUntil: 'domcontentloaded' });
       const card = buyerPage.locator(`.listing-card[data-id="${publishedId}"]`);
       await card.waitFor({ state: 'visible' });
       expect(await card.textContent()).toContain('Seller 390');

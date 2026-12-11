@@ -30,6 +30,7 @@ enum ListingType {
   BUY
   SELL
   SWAP
+  GIVEAWAY
 }
 
 enum ListingCondition {
@@ -167,9 +168,12 @@ model Listing {
   type        ListingType      @default(SELL)
   price       Decimal          @db.Decimal(10, 2)
   condition   ListingCondition @default(GOOD)
-  campusSpot  String // e.g., Main Library Plaza
+  campusSpot  String? // Deprecated public location; new listings leave this null
   description String           @db.Text
   images      String[]
+  quantity    Int              @default(1)
+  priceUnit   String           @default("ITEM")
+  publicContact String?        @db.VarChar(120)
   status         ListingStatus    @default(ACTIVE)
   viewsCount     Int              @default(0)
   idempotencyKey String?

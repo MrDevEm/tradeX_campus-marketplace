@@ -3,6 +3,7 @@ export interface HistoryManagedView {
   element: HTMLElement;
   activeClass: 'is-open' | 'is-active';
   onClose: () => void;
+  externalHistory?: boolean;
 }
 
 /**
@@ -52,7 +53,7 @@ export function initHistoryNavigation(views: HistoryManagedView[]): () => void {
 
       prevOpenState.set(view.id, isNowOpen);
 
-      if (isApplyingPopstate) continue;
+      if (isApplyingPopstate || view.externalHistory) continue;
 
       if (isNowOpen) {
         pushViewHistory(view.id);
@@ -94,7 +95,7 @@ export function initHistoryNavigation(views: HistoryManagedView[]): () => void {
     const targetId = (event.state as { tradexView?: string } | null)?.tradexView;
     isApplyingPopstate = true;
     try {
-      const openList = activeViews.filter((v) => v.element.classList.contains(v.activeClass));
+      const openList = activeViews.filter((v) => !v.externalHistory && v.element.classList.contains(v.activeClass));
       if (openList.length > 0) {
         // Close any view above or different from targetId
         const toClose = [...openList].reverse().find((v) => v.id !== targetId);
@@ -124,7 +125,7 @@ export function initHistoryNavigation(views: HistoryManagedView[]): () => void {
     const target = e.target;
     if (
       target instanceof Element &&
-      target.closest('input, textarea, select, [contenteditable="true"], .categories-grid, #carousel-track')
+      target.closest('input, textarea, select, [contenteditable="true"], .categories-grid, #carousel-track, .listing-gallery, #modal-details-img')
     ) {
       touchTracking = false;
       return;

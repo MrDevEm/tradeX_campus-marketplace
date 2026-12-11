@@ -43,6 +43,23 @@ export const chatController = {
   deleteConversation: historyHandler('delete-conversation'),
   restoreMessages: historyHandler('restore'),
   restoreConversation: historyHandler('restore-conversation'),
+  async markRead(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) throw new AppError('Please sign in to read messages.', 401, 'UNAUTHORIZED');
+      const id = String(req.params.id);
+      const conversation = await prisma.conversation.findUnique({ where: { id } });
+      if (!conversation || ![conversation.buyerId, conversation.sellerId].includes(req.user.id)) {
+        throw new AppError('Conversation not found.', 404, 'NOT_FOUND');
+      }
+      const changed = await prisma.chatMessage.updateMany({
+        where: { conversationId: id, senderId: { not: req.user.id }, read: false, NOT: { deletedFor: { has: req.user.id } } },
+        data: { read: true },
+      });
+      if (changed.count) broadcastToUser(req.user.id, 'conversation-read', { conversationId: id });
+      return sendSuccess(res, { conversationId: id });
+    } catch (error) { next(error); }
+  },
+
   async getConversations(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user) {
@@ -155,7 +172,7 @@ export const chatController = {
           },
         },
         include: {
-          listing: true,
+          listing: { select: { id: true, title: true, price: true, type: true, images: true, status: true, sellerId: true, publicSellerName: true } },
           seller: {
             select: { id: true, fullName: true, studentProfile: true },
           },
@@ -190,7 +207,7 @@ export const chatController = {
           sellerId: listing.sellerId,
         },
         include: {
-          listing: true,
+          listing: { select: { id: true, title: true, price: true, type: true, images: true, status: true, sellerId: true, publicSellerName: true } },
           seller: {
             select: { id: true, fullName: true, studentProfile: true },
           },
@@ -224,7 +241,7 @@ export const chatController = {
       }
 
       // Mark unread messages sent by the other party as read
-      await prisma.chatMessage.updateMany({
+      const readResult = await prisma.chatMessage.updateMany({
         where: {
           conversationId: String(id),
           senderId: { not: req.user.id },
@@ -233,6 +250,8 @@ export const chatController = {
         },
         data: { read: true },
       });
+
+      if (readResult.count) broadcastToUser(req.user.id, 'conversation-read', { conversationId: String(id) });
 
       const messages = await prisma.chatMessage.findMany({
         where: { conversationId: String(id), NOT: { deletedFor: { has: req.user.id } } },

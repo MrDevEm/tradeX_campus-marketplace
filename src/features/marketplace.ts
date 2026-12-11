@@ -1,3 +1,5 @@
+import { savedListings } from '../state/savedListings';
+import { initListingFormRules } from '../utils/listingFormRules';
 import { submitListingReport } from '../services/api/report.service';
 import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
@@ -6,7 +8,7 @@ import { adminService, authService, chatService, listingsService } from '../serv
 import { getStoredAuthToken } from '../services/api/client';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
-import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
+import { initListingPhotos } from '../utils/listingPhotos';
 import { showPromptDialog, showToast } from '../utils/feedback';
 
 export interface MarketplaceController {
@@ -52,14 +54,17 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   const createImagePreviewImg = document.getElementById('create-image-preview') as HTMLImageElement | null;
   const createImageLabel = document.getElementById('create-image-label');
   const btnRemoveCreateImage = document.getElementById('btn-remove-create-image');
+  const syncListingFormRules = initListingFormRules({
+    type: document.getElementById('create-type') as HTMLSelectElement | null,
+    price: document.getElementById('create-price') as HTMLInputElement | null,
+    description: document.getElementById('create-desc') as HTMLTextAreaElement | null,
+    priceUnit: document.getElementById('create-price-unit') as HTMLSelectElement | null,
+  });
 
   let currentCategory = 'all';
   let currentSearch = '';
   let currentType = 'all';
   let currentSort: ListingSortOrder = 'newest';
-  let uploadedCreateImageDataUrl = '';
-  let isUploadingCreateImage = false;
-  let createObjectPreviewUrl: string | null = null;
 
   function setActiveCategoryFilter(catId: string): void {
     currentCategory = catId;
@@ -145,7 +150,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (item.status === 'REMOVED') return 'UNAVAILABLE';
     if (item.status === 'SOLD') return 'SOLD';
     if (item.type === 'Swap') return 'SWAPPED';
-    if (item.type === 'Giveaway' || item.price === 0) return 'GIVEN AWAY';
+    if (item.type === 'Giveaway') return 'GIVEN AWAY';
     return 'SOLD';
   }
 
@@ -189,10 +194,125 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     finally { reportingListings.delete(id); }
   }
 
-  function openItemDetails(id: string): void {
-    const item = marketplaceListings.find((l) => l.id === id);
-    if (!item || !modalDetails) return;
+  let detailRequest = 0;
+  const listingUrl = (id: string) => { const url = new URL(window.location.href); url.searchParams.set('listing', id); return url; };
+  function openItemDetails(id: string, pushHistory = true): void {
+    const request = ++detailRequest;
+    if (pushHistory && new URL(window.location.href).searchParams.get('listing') !== id) {
+      window.history.pushState({ tradexView: 'details', listingRoute: true }, '', listingUrl(id));
+    }
+    const cached = marketplaceListings.find(item => item.id === id);
+    if (cached) paintItemDetails(cached);
+    if (isApiConfigured()) void listingsService.fetchListing(id).then(item => {
+      if (request !== detailRequest || !item) return;
+      paintItemDetails(item);
+    }).catch(error => {
+      if (request !== detailRequest) return;
+      if (!cached || error?.status === 404) { modalDetails?.classList.remove('is-open'); showToast('This listing is unavailable. Browse other items in the marketplace.', 'info'); }
+    });
+  }
+
+  window.addEventListener('popstate', () => {
+    const id = new URL(window.location.href).searchParams.get('listing');
+    if (id) openItemDetails(id, false);
+    else { detailRequest++; modalDetails?.classList.remove('is-open'); }
+  });
+  if (modalDetails) new MutationObserver(() => {
+    if (modalDetails.classList.contains('is-open')) return;
+    detailRequest++;
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('listing')) {
+      url.searchParams.delete('listing');
+      window.history.replaceState({ ...window.history.state, listingRoute: false, tradexView: undefined }, '', url);
+    }
+  }).observe(modalDetails, { attributes: true, attributeFilter: ['class'] });
+  const initialListingId = new URL(window.location.href).searchParams.get('listing');
+  if (initialListingId) {
+    const base = new URL(window.location.href); base.searchParams.delete('listing');
+    window.history.replaceState(window.history.state, '', base);
+    openItemDetails(initialListingId);
+  }
+
+  let galleryImages: string[] = [];
+  let galleryIndex = 0;
+  function selectGalleryPhoto(index: number): void {
+    if (!galleryImages.length) return;
+    galleryIndex = (index + galleryImages.length) % galleryImages.length;
+    const image = document.getElementById('modal-details-img') as HTMLImageElement | null;
+    if (image) { image.src = galleryImages[galleryIndex]; image.alt = `${selectedListingForChat?.title || 'Product'} — photo ${galleryIndex + 1} of ${galleryImages.length}`; }
+    document.querySelectorAll<HTMLButtonElement>('[data-gallery-index]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.galleryIndex) === galleryIndex)));
+  }
+  const gallery = document.getElementById('listing-gallery');
+  gallery?.addEventListener('click', event => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('[data-gallery-index]');
+    if (button) selectGalleryPhoto(Number(button.dataset.galleryIndex));
+  });
+  const detailImage = document.getElementById('modal-details-img');
+  if (detailImage) {
+    detailImage.tabIndex = 0;
+    detailImage.addEventListener('keydown', event => {
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); selectGalleryPhoto(galleryIndex + (event.key === 'ArrowRight' ? 1 : -1)); }
+    });
+    let startX = 0, startY = 0;
+    detailImage.addEventListener('touchstart', event => { startX = event.touches[0].clientX; startY = event.touches[0].clientY; }, { passive: true });
+    detailImage.addEventListener('touchend', event => {
+      const dx = event.changedTouches[0].clientX - startX, dy = event.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) selectGalleryPhoto(galleryIndex + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+  }
+  document.getElementById('btn-share-listing')?.addEventListener('click', async () => {
+    if (!selectedListingForChat) return;
+    const url = listingUrl(selectedListingForChat.id).href;
+    try { await navigator.clipboard.writeText(url); showToast('Listing link copied.', 'success'); }
+    catch { window.prompt('Copy this listing link:', url); }
+  });
+  const sellerProfile = document.getElementById('listing-seller-profile');
+  sellerProfile?.addEventListener('click', event => {
+    const button = (event.target as Element).closest<HTMLButtonElement>('[data-seller-listing], [data-seller-retry]');
+    if (button?.dataset.sellerListing) openItemDetails(button.dataset.sellerListing);
+    else if (button?.hasAttribute('data-seller-retry') && selectedListingForChat) void loadSeller(selectedListingForChat.id);
+  });
+  async function loadSeller(id: string): Promise<void> {
+    if (!sellerProfile) return;
+    sellerProfile.textContent = 'Loading seller information…';
+    try {
+      const profile = await listingsService.fetchSeller(id);
+      if (selectedListingForChat?.id !== id || !profile) return;
+      sellerProfile.innerHTML = `<h4>${escapeHtml(profile.displayName)}</h4>
+        ${profile.verifiedStudent ? '<span class="seller-verification">Verified student</span>' : ''}
+        ${profile.department ? `<p>${escapeHtml(profile.department)}</p>` : ''}
+        <p>${profile.publicContact ? `Public contact: ${escapeHtml(profile.publicContact)}` : 'Contact this seller through TradeX chat.'}</p>
+        <h5>Other available listings</h5>
+        ${profile.otherListings.length ? `<ul>${profile.otherListings.map(listing => `<li><button type="button" data-seller-listing="${escapeHtml(listing.id)}">${escapeHtml(listing.title)} <span>${escapeHtml(listing.priceLabel)}</span></button></li>`).join('')}</ul>` : '<p>No other available listings under this seller profile.</p>'}`;
+    } catch {
+      if (selectedListingForChat?.id === id) sellerProfile.innerHTML = '<p>Seller information could not load.</p><button type="button" class="btn-view-listing" data-seller-retry>Try again</button>';
+    }
+  }
+  function renderSaveButton(): void {
+    const button = document.getElementById('btn-bookmark-item') as HTMLButtonElement | null;
+    const item = selectedListingForChat;
+    if (!button || !item) return;
+    const saved = savedListings.loaded ? savedListings.has(item.id) : item.saved;
+    item.saved = saved;
+    button.textContent = saved ? 'Saved ✓' : 'Save Item';
+    button.setAttribute('aria-label', saved ? 'Remove saved listing' : 'Save listing');
+    button.disabled = savedListings.isPending(item.id) || (!saved && Boolean(item.sold || (item.status && item.status !== 'ACTIVE')));
+    button.onclick = () => {
+      if (!requireAuthentication(() => button.click(), 'Please sign in to save items.')) return;
+      button.disabled = true;
+      void savedListings.set(item, !item.saved).catch(() => showToast('Could not update your saved items. Please try again.', 'error')).finally(renderSaveButton);
+    };
+  }
+
+  function paintItemDetails(item: Listing): void {
+    if (!modalDetails) return;
     selectedListingForChat = item;
+    galleryImages = item.images?.length ? item.images : [item.img];
+    if (gallery) gallery.innerHTML = galleryImages.length > 1 ? galleryImages.map((src, index) => `<button type="button" data-gallery-index="${index}" aria-label="View photo ${index + 1} of ${galleryImages.length}" aria-pressed="${index === 0}"><img src="${escapeHtml(src)}" alt="" /></button>`).join('') : '';
+    selectGalleryPhoto(0);
+    const stock = document.getElementById('listing-stock');
+    if (stock) stock.textContent = `${item.quantity ?? 1} available${item.type === 'Buy / Sell' ? ` · ${item.priceUnit === 'BUNDLE' ? 'Price for the whole bundle' : 'Price per item'}` : ''}`;
+    void loadSeller(item.id);
 
     const titleEl = document.getElementById('modal-details-title');
     const imgEl = document.getElementById('modal-details-img') as HTMLImageElement | null;
@@ -200,37 +320,18 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     const headingEl = document.getElementById('modal-details-heading');
     const descEl = document.getElementById('modal-details-desc');
     const condEl = document.getElementById('modal-details-cond');
-    const spotRow = document.getElementById('modal-details-spot-row');
-    const spotEl = document.getElementById('modal-details-spot');
     const sellerEl = document.getElementById('modal-details-seller');
 
     if (titleEl) titleEl.textContent = item.category + ' — Campus Listing';
-    if (imgEl) imgEl.src = item.img;
+    if (imgEl) imgEl.src = galleryImages[0];
     if (priceEl) priceEl.textContent = item.priceLabel;
     applyDetailsAvailabilityState(item);
     if (headingEl) headingEl.textContent = item.title;
     if (descEl) descEl.textContent = item.desc;
     if (condEl) condEl.textContent = item.condition;
-    if (spotRow) spotRow.style.display = item.spot ? 'flex' : 'none';
-    if (spotEl) spotEl.textContent = item.spot || '';
     if (sellerEl) sellerEl.textContent = item.seller;
 
-    const bkmkBtn = document.getElementById('btn-bookmark-item') as HTMLButtonElement | null;
-    if (bkmkBtn) {
-      bkmkBtn.textContent = item.saved ? 'Saved ✓' : 'Save Item';
-      bkmkBtn.onclick = () => {
-        if (!requireAuthentication(() => bkmkBtn.click(), 'Please sign in to save items.')) return;
-        const nextSaved = !item.saved;
-        item.saved = nextSaved;
-        bkmkBtn.textContent = item.saved ? 'Saved ✓' : 'Save Item';
-        if (isApiConfigured()) {
-          void listingsService.toggleSaveListing(item.id, nextSaved).catch(() => {
-            item.saved = !nextSaved;
-            bkmkBtn.textContent = item.saved ? 'Saved ✓' : 'Save Item';
-          });
-        }
-      };
-    }
+    renderSaveButton();
 
     let reportButton = document.getElementById('btn-report-listing') as HTMLButtonElement | null;
     if (!reportButton) {
@@ -243,9 +344,19 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     }
     reportButton.hidden = Boolean(item.sellerId && item.sellerId === authService.getCurrentUser()?.id);
     reportButton.onclick = () => { void reportListing(item.id); };
+    const chatButton = document.getElementById('btn-chat-from-details') as HTMLButtonElement | null;
+    if (chatButton) chatButton.onclick = () => { if (!chatButton.disabled) options.onOpenChatForListing(item); };
     modalDetails.classList.add('is-open');
   }
 
+  listingsGrid?.addEventListener('click', event => {
+    const id = (event.target as Element).closest<HTMLElement>('[data-open-listing]')?.dataset.openListing;
+    if (id) openItemDetails(id);
+  });
+  listingsGrid?.addEventListener('keydown', event => {
+    const target = (event.target as Element).closest<HTMLElement>('[data-open-listing]');
+    if (target?.dataset.openListing && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openItemDetails(target.dataset.openListing); }
+  });
   function renderListings(): void {
     updateCategoryCounts();
     if (!listingsGrid) return;
@@ -270,7 +381,6 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         const match =
           item.title.toLowerCase().includes(q) ||
           item.desc.toLowerCase().includes(q) ||
-          item.spot.toLowerCase().includes(q) ||
           item.seller.toLowerCase().includes(q) ||
           item.dept.toLowerCase().includes(q);
         if (!match) return false;
@@ -319,26 +429,19 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         const badgeClass = isUnavailable ? 'is-unavailable' : item.typeClass;
         return `
       <div class="listing-card${isUnavailable ? ' is-unavailable' : ''}" data-id="${escapeHtml(item.id)}">
-        <div class="listing-img-wrap">
+        <div class="listing-img-wrap" role="button" tabindex="0" data-open-listing="${escapeHtml(item.id)}" aria-label="View ${escapeHtml(item.title)}">
           <img class="listing-img" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
           <span class="listing-badge-type ${escapeHtml(badgeClass)}">${escapeHtml(badgeLabel)}</span>
           <span class="listing-badge-condition">${escapeHtml(item.condition)}</span>
+          ${(item.images?.length ?? 0) > 1 ? `<span class="listing-image-count">${item.images!.length} photos</span>` : ''}
         </div>
         <div class="listing-body">
           <div class="listing-price-row">
             <div class="listing-price">${escapeHtml(item.priceLabel)}</div>
+            <span class="listing-stock-label">${item.quantity ?? 1} available${item.type === 'Buy / Sell' ? item.priceUnit === 'BUNDLE' ? ' · bundle' : ' · each' : ''}</span>
             <span class="listing-category-text">${escapeHtml(item.category)}</span>
           </div>
-          <h3 class="listing-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
-          ${
-            item.spot
-              ? `
-          <div class="listing-meeting-spot">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-            <span>${escapeHtml(item.spot)}</span>
-          </div>`
-              : ''
-          }
+          <h3 class="listing-title" role="button" tabindex="0" data-open-listing="${escapeHtml(item.id)}" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</h3>
           <div class="listing-footer">
             <div class="seller-info">
               <div class="seller-avatar">${escapeHtml(item.seller.charAt(0))}</div>
@@ -479,93 +582,16 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     }
   }
 
-  async function handleCreateImageFile(file: File | undefined | null): Promise<void> {
-    if (!file || !file.type.startsWith('image/')) return;
-
-    if (createObjectPreviewUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-      URL.revokeObjectURL(createObjectPreviewUrl);
-      createObjectPreviewUrl = null;
-    }
-
-    // Show immediate preview without waiting for compression or upload
-    if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      createObjectPreviewUrl = URL.createObjectURL(file);
-      updateCreateImagePreview(createObjectPreviewUrl, file.name);
-    }
-
-    const submitBtn = formCreate?.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const originalSubmitText = submitBtn?.textContent || 'Publish Listing';
-    isUploadingCreateImage = true;
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Uploading Photo…';
-    }
-    setCreateUploadProgress(5, 'Optimizing image…', 'uploading');
-
-    try {
-      const compressed = await compressImageFile(file, { maxDimension: 1280, quality: 0.82 });
-      if (!createObjectPreviewUrl) {
-        updateCreateImagePreview(compressed.dataUrl, file.name);
-      }
-      setCreateUploadProgress(15, 'Uploading image…', 'uploading');
-
-      const finalUrl = await uploadOptimizedImage(compressed, 'listings', (pct) => {
-        setCreateUploadProgress(pct, pct < 100 ? 'Uploading image…' : 'Finalizing…', 'uploading');
-      });
-
-      uploadedCreateImageDataUrl = finalUrl;
-      const sizeKb = Math.max(1, Math.round(compressed.compressedBytes / 1024));
-      setCreateUploadProgress(100, `Uploaded & optimized (${sizeKb} KB)`, 'success');
-    } catch (err) {
-      uploadedCreateImageDataUrl = '';
-      const msg = err instanceof Error ? err.message : 'Image upload failed. Please try again.';
-      setCreateUploadProgress(0, msg, 'error');
-    } finally {
-      isUploadingCreateImage = false;
-      if (submitBtn && !isPublishingListing) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalSubmitText;
-      }
-    }
-  }
-
+  const photos = initListingPhotos({
+    input: createImageFileInput, container: document.getElementById('create-photo-list'), dropzone: createImageDropzone,
+    onPreview: src => updateCreateImagePreview(src, src ? 'Primary photo' : ''),
+    onChange: () => { pendingPublishKey = null; },
+    isLocked: () => isPublishingListing,
+  });
   function clearCreateImageSelection(): void {
-    if (createObjectPreviewUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
-      URL.revokeObjectURL(createObjectPreviewUrl);
-      createObjectPreviewUrl = null;
-    }
-    uploadedCreateImageDataUrl = '';
-    if (createImageFileInput) createImageFileInput.value = '';
-    updateCreateImagePreview('', '');
+    photos.reset();
     setCreateUploadProgress(null, '', null);
   }
-
-  createImageFileInput?.addEventListener('change', (e) => {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    handleCreateImageFile(file);
-  });
-
-  if (createImageDropzone) {
-    ['dragenter', 'dragover'].forEach((evt) => {
-      createImageDropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        createImageDropzone.classList.add('is-dragover');
-      });
-    });
-    ['dragleave', 'drop'].forEach((evt) => {
-      createImageDropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        createImageDropzone.classList.remove('is-dragover');
-      });
-    });
-    createImageDropzone.addEventListener('drop', (e) => {
-      const dragEvent = e as DragEvent;
-      const file = dragEvent.dataTransfer?.files?.[0];
-      handleCreateImageFile(file);
-    });
-  }
-
   btnRemoveCreateImage?.addEventListener('click', clearCreateImageSelection);
 
   let isPublishingListing = false;
@@ -632,6 +658,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       formCreate?.reset();
       clearCreateImageSelection();
     }
+    syncListingFormRules();
     setCreateFormFeedback('', null);
     modalCreate?.classList.add('is-open');
   }
@@ -660,11 +687,15 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (descEl) descEl.value = listing.desc || '';
 
     clearCreateImageSelection();
-    if (listing.img && createImagePreviewImg && createImagePreviewWrap) {
-      createImagePreviewImg.src = listing.img;
-      createImagePreviewWrap.classList.add('has-image');
-    }
+    photos.reset(listing.images?.length ? listing.images : [listing.img]);
+    const quantity = document.getElementById('create-quantity') as HTMLInputElement | null;
+    const unit = document.getElementById('create-price-unit') as HTMLSelectElement | null;
+    const contact = document.getElementById('create-public-contact') as HTMLInputElement | null;
+    if (quantity) quantity.value = String(listing.quantity ?? 1);
+    if (unit) unit.value = listing.priceUnit || 'ITEM';
+    if (contact) contact.value = listing.publicContact || '';
 
+    syncListingFormRules();
     setCreateFormFeedback('', null);
     modalCreate?.classList.add('is-open');
   }
@@ -682,9 +713,11 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     modalCreate?.classList.remove('is-open');
   });
 
+  formCreate?.addEventListener('input', () => { if (!isPublishingListing) pendingPublishKey = null; });
+
   formCreate?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (isPublishingListing || isUploadingCreateImage) return;
+    if (isPublishingListing) return;
     if (!requireAuthentication(() => modalCreate?.classList.add('is-open'), 'Please sign in to finish your listing.')) return;
 
     const titleEl = document.getElementById('create-title') as HTMLInputElement | null;
@@ -698,9 +731,17 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     const title = (titleEl?.value ?? '').trim();
     const category = categoryEl?.value ?? 'Other';
     const type = (typeEl?.value ?? 'Buy / Sell') as ListingType;
-    const price = parseFloat(priceEl?.value ?? '0') || 0;
+    const price = type === 'Giveaway' || type === 'Swap' ? 0 : Number(priceEl?.value || '0');
+    const quantity = Number((document.getElementById('create-quantity') as HTMLInputElement | null)?.value ?? 1);
+    const priceUnit = (document.getElementById('create-price-unit') as HTMLSelectElement | null)?.value === 'BUNDLE' ? 'BUNDLE' : 'ITEM';
+    const publicContact = (document.getElementById('create-public-contact') as HTMLInputElement | null)?.value.trim() || '';
+    if (!Number.isInteger(quantity) || quantity < (editingListingId ? 0 : 1) || quantity > 9999 || !Number.isFinite(price) || price < 0) {
+      setCreateFormFeedback('Enter a valid price and whole-number quantity. New listings need at least one item.', 'error'); return;
+    }
     const condition = conditionEl?.value ?? 'Good Condition';
-    const desc = (descEl?.value ?? '').trim() || 'Clean campus listing posted by verified student.';
+    const desc = (descEl?.value ?? '').trim();
+    if (type === 'Swap' && !desc) { setCreateFormFeedback('Describe what you would like to swap for.', 'error'); descEl?.focus(); return; }
+    if (type === 'Buy / Sell' && !priceEl?.value.trim()) { setCreateFormFeedback('Enter a price for this listing.', 'error'); priceEl?.focus(); return; }
 
     if (title.length < 3) {
       setCreateFormFeedback('Please enter an item title of at least 3 characters.', 'error');
@@ -715,7 +756,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (type === 'Swap') typeClass = 'type-swap';
     if (type === 'Giveaway') typeClass = 'type-free';
 
-    const priceLabel = price > 0 ? price.toLocaleString() + ' ETB' : type === 'Giveaway' ? 'FREE' : type;
+    const priceLabel = type === 'Swap' ? 'Swap' : type === 'Giveaway' ? 'Free' : `${price.toLocaleString()} ETB`;
 
     const defaultImg =
       category === 'Books'
@@ -735,17 +776,19 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       price,
       priceLabel,
       condition,
-      spot: '',
       seller: 'You (Student)',
       dept: 'Verified Student',
       desc,
-      img: uploadedCreateImageDataUrl || defaultImg,
+      img: defaultImg,
       saved: false,
     };
 
     const isEditing = Boolean(editingListingId);
     const originalSubmitText = submitBtn?.textContent || (isEditing ? 'Save Changes' : 'Publish Listing');
     isPublishingListing = true;
+    const formControls = Array.from(formCreate.querySelectorAll<HTMLInputElement | HTMLButtonElement | HTMLSelectElement | HTMLTextAreaElement>('input, button, select, textarea'));
+    const disabledStates = formControls.map(control => control.disabled);
+    formControls.forEach(control => { control.disabled = true; });
     if (submitBtn) {
       submitBtn.disabled = true;
       submitBtn.textContent = isEditing ? 'Saving…' : 'Publishing…';
@@ -753,6 +796,10 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     setCreateFormFeedback('', null);
 
     try {
+      if (!isApiConfigured()) throw new Error('Connect to TradeX to save your listing.');
+      const uploaded = await photos.upload((percent, text) => setCreateUploadProgress(percent, text, 'uploading'));
+      const images = uploaded.length ? uploaded : [defaultImg];
+      newListing = { ...newListing, images, img: images[0], quantity, priceUnit, publicContact };
       if (isEditing && editingListingId) {
         let updatedListing: Listing = {
           ...(marketplaceListings.find((l) => l.id === editingListingId) ?? newListing),
@@ -765,11 +812,10 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
           priceLabel,
           condition,
           desc,
-          ...(uploadedCreateImageDataUrl ? { img: uploadedCreateImageDataUrl } : {}),
+          images, quantity, priceUnit, publicContact,
         };
 
         if (isApiConfigured()) {
-          const isDataUri = uploadedCreateImageDataUrl.startsWith('data:image/');
           const updated = await listingsService.updateListing(editingListingId, {
             title,
             category,
@@ -777,11 +823,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
             price,
             condition,
             desc,
-            ...(uploadedCreateImageDataUrl
-              ? isDataUri
-                ? { imageDataUrl: uploadedCreateImageDataUrl }
-                : { img: uploadedCreateImageDataUrl }
-              : {}),
+            images, quantity, priceUnit, publicContact,
           });
           if (!updated) {
             throw new Error('Could not confirm listing update with the server.');
@@ -807,7 +849,6 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         showPublishToast(`"${updatedListing.title}" updated!`, 'success');
       } else {
         if (isApiConfigured()) {
-          const isDataUri = uploadedCreateImageDataUrl.startsWith('data:image/');
           const created = await listingsService.createListing({
             title,
             category,
@@ -815,11 +856,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
             price,
             condition,
             desc,
-            ...(uploadedCreateImageDataUrl
-              ? isDataUri
-                ? { imageDataUrl: uploadedCreateImageDataUrl }
-                : { img: uploadedCreateImageDataUrl }
-              : {}),
+            images, quantity, priceUnit, publicContact,
             idempotencyKey: pendingPublishKey,
           });
           if (!created) {
@@ -857,10 +894,13 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       showPublishToast(message, 'error');
     } finally {
       isPublishingListing = false;
+      photos.refresh();
+      formControls.forEach((control, index) => { control.disabled = disabledStates[index]; });
       if (submitBtn) {
         submitBtn.disabled = false;
         submitBtn.textContent = originalSubmitText;
       }
+      syncListingFormRules();
     }
   });
 
@@ -897,6 +937,14 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     notifyListeners();
   }
 
+  savedListings.subscribe(() => {
+    if (!listingsGrid?.isConnected || !savedListings.loaded) return;
+    marketplaceListings.forEach(item => { item.saved = savedListings.has(item.id); });
+    renderSaveButton();
+    notifyListeners();
+  });
+  void savedListings.refresh();
+
   if (isApiConfigured()) {
     void adminService
       .fetchBanner()
@@ -915,13 +963,15 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         // Keep default HTML banner if backend is unreachable.
       });
 
+    let listingSyncVersion = 0;
     const syncListingsFromServer = () => {
+      const request = ++listingSyncVersion, userId = authService.getCurrentUser()?.id;
       void listingsService
         .fetchListings()
         .then((remoteListings) => {
-          if (remoteListings) {
-            marketplaceListings = remoteListings;
-            selectedListingForChat = marketplaceListings[0];
+          if (remoteListings && request === listingSyncVersion && userId === authService.getCurrentUser()?.id) {
+            marketplaceListings = remoteListings.map(item => ({ ...item, saved: savedListings.loaded ? savedListings.has(item.id) : item.saved }));
+            if (!modalDetails?.classList.contains('is-open')) selectedListingForChat = marketplaceListings[0];
             renderListings();
             notifyListeners();
           }
@@ -943,7 +993,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
 
     chatService.onMarketplaceEvent((evt) => {
       if (evt.type === 'listing-created') {
-        const created = evt.listing;
+        const created = { ...evt.listing, saved: savedListings.has(evt.listing.id) };
         if (!created.sold && (!created.status || created.status === 'ACTIVE')) {
           marketplaceListings = [
             created,
@@ -953,11 +1003,12 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
           notifyListeners();
         }
       } else if (evt.type === 'listing-updated') {
-        const updated = evt.listing;
+        const updated = { ...evt.listing, saved: savedListings.has(evt.listing.id) };
         if (modalDetails?.classList.contains('is-open') && selectedListingForChat?.id === updated.id) {
           selectedListingForChat = updated;
-          applyDetailsAvailabilityState(updated);
+          paintItemDetails(updated);
         }
+        if (savedListings.has(updated.id)) void savedListings.refresh();
         if (updated.status === 'REMOVED') {
           marketplaceListings = marketplaceListings.filter((item) => item.id !== updated.id);
         } else if (marketplaceListings.some((item) => item.id === updated.id)) {
@@ -970,6 +1021,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         renderListings();
         notifyListeners();
       } else if (evt.type === 'listing-deleted') {
+        void savedListings.refresh();
         if (modalDetails?.classList.contains('is-open') && selectedListingForChat?.id === evt.id) {
           applyDetailsAvailabilityState({ ...selectedListingForChat, sold: true, status: 'REMOVED' });
         }

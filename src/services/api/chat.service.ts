@@ -55,6 +55,8 @@ type MarketplaceEventListener = (event: MarketplaceRealtimeEvent) => void;
 const reportListeners = new Set<() => void>();
 const historyListeners = new Set<(change: ChatHistoryChange) => void>();
 const messageListeners = new Set<MessageListener>();
+const savedListeners = new Set<() => void>();
+const readListeners = new Set<() => void>();
 const typingListeners = new Set<TypingListener>();
 const connectionListeners = new Set<ConnectionListener>();
 const marketplaceEventListeners = new Set<MarketplaceEventListener>();
@@ -133,6 +135,10 @@ export const chatService = {
             reportListeners.forEach(listener => listener());
           } else if (eventName === 'chat-history-changed' && data && data.userId === authService.getCurrentUser()?.id) {
             historyListeners.forEach(listener => listener(data as ChatHistoryChange));
+          } else if (eventName === 'saved-items-changed') {
+            savedListeners.forEach(listener => listener());
+          } else if (eventName === 'conversation-read') {
+            readListeners.forEach(listener => listener());
           } else if (eventName === 'new-message' && data) {
             const currentUserId = authService.getCurrentUser()?.id;
             const incoming: ChatMessage = {
@@ -222,6 +228,16 @@ export const chatService = {
   onMessage(listener: MessageListener): () => void {
     messageListeners.add(listener);
     return () => messageListeners.delete(listener);
+  },
+
+  onSavedItemsChange(listener: () => void): () => void {
+    savedListeners.add(listener);
+    return () => savedListeners.delete(listener);
+  },
+
+  onConversationRead(listener: () => void): () => void {
+    readListeners.add(listener);
+    return () => readListeners.delete(listener);
   },
 
   onReportChange(listener: () => void): () => void {

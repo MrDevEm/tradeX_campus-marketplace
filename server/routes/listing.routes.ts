@@ -24,6 +24,8 @@ listingRouter.get(
   listingController.getListings
 );
 
+listingRouter.get('/:id/seller', optionalAuthenticateToken, listingController.getSellerForListing);
+
 listingRouter.get('/:id', optionalAuthenticateToken, listingController.getListingById);
 
 // Protected actions: requires approved student session
