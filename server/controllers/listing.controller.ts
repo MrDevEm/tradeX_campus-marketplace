@@ -4,6 +4,8 @@ import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
 import { storageService } from '../services/storage.service.ts';
 import { broadcastMarketplaceEvent } from '../realtime/gateway.ts';
+import { normalizeListingType, resolveListingTerms } from '../services/listingTerms.service.ts';
+import { setSavedListing } from '../services/savedListing.service.ts';
 import {
   ListingType,
   ListingCondition,
@@ -26,7 +28,7 @@ export function formatListing(item: ListingWithRelations, currentUserId?: string
   let mappedType: 'Buy / Sell' | 'Swap' | 'Giveaway' = 'Buy / Sell';
   let typeClass: 'type-sell' | 'type-swap' | 'type-free' = 'type-sell';
 
-  if (priceNum === 0) {
+  if (item.type === ListingType.GIVEAWAY) {
     mappedType = 'Giveaway';
     typeClass = 'type-free';
   } else if (item.type === ListingType.SWAP) {
@@ -38,11 +40,8 @@ export function formatListing(item: ListingWithRelations, currentUserId?: string
   }
 
   let priceLabel = `${priceNum.toLocaleString()} ETB`;
-  if (priceNum === 0) {
-    priceLabel = 'Free';
-  } else if (item.type === ListingType.SWAP) {
-    priceLabel = `Swap / ${priceNum.toLocaleString()} ETB`;
-  }
+  if (item.type === ListingType.GIVEAWAY) priceLabel = 'Free';
+  else if (item.type === ListingType.SWAP) priceLabel = 'Swap';
 
   let conditionLabel = 'Good Condition';
   switch (item.condition) {
@@ -87,10 +86,11 @@ export function formatListing(item: ListingWithRelations, currentUserId?: string
     price: priceNum,
     priceLabel,
     condition: conditionLabel,
-    spot: item.campusSpot,
-    campusSpot: item.campusSpot,
     seller: sellerName,
     sellerId: item.sellerId,
+    quantity: item.quantity,
+    priceUnit: item.priceUnit,
+    publicContact: item.publicContact,
     dept: deptLabel,
     desc: item.description,
     description: item.description,
@@ -106,11 +106,7 @@ export function formatListing(item: ListingWithRelations, currentUserId?: string
 }
 
 function parseListingType(val?: string): ListingType {
-  if (!val) return ListingType.SELL;
-  const upper = val.toUpperCase().trim();
-  if (upper === 'SWAP') return ListingType.SWAP;
-  if (upper === 'BUY') return ListingType.BUY;
-  return ListingType.SELL;
+  return normalizeListingType(val || 'SELL') ?? ListingType.SELL;
 }
 
 function parseListingCondition(val?: string): ListingCondition {
@@ -183,7 +179,7 @@ export const listingController = {
         } else if (typeStr.includes('buy') || typeStr.includes('sell')) {
           where.type = { in: [ListingType.SELL, ListingType.BUY] };
         } else if (typeStr.includes('free') || typeStr.includes('giveaway')) {
-          where.price = 0;
+          where.type = ListingType.GIVEAWAY;
         }
       }
 
@@ -208,7 +204,6 @@ export const listingController = {
         where.OR = [
           { title: { contains: queryStr, mode: 'insensitive' } },
           { description: { contains: queryStr, mode: 'insensitive' } },
-          { campusSpot: { contains: queryStr, mode: 'insensitive' } },
         ];
       }
 
@@ -308,6 +303,27 @@ export const listingController = {
     }
   },
 
+  async getSellerForListing(req: Request, res: Response, next: NextFunction) {
+    try {
+      const listing = await prisma.listing.findUnique({
+        where: { id: String(req.params.id) }, include: { seller: { include: { studentProfile: true } } },
+      });
+      if (!listing || listing.status === ListingStatus.REMOVED) throw new AppError('Listing not found.', 404, 'LISTING_NOT_FOUND');
+      const otherListings = await prisma.listing.findMany({
+        where: { sellerId: listing.sellerId, publicSellerName: listing.publicSellerName, id: { not: listing.id }, status: ListingStatus.ACTIVE, quantity: { gt: 0 } },
+        include: { seller: { include: { studentProfile: true } } }, orderBy: { createdAt: 'desc' }, take: 12,
+      });
+      const isAlias = Boolean(listing.publicSellerName);
+      return sendSuccess(res, {
+        displayName: listing.publicSellerName || listing.seller.fullName,
+        department: isAlias ? null : listing.seller.studentProfile?.department || null,
+        verifiedStudent: !isAlias && listing.seller.role === UserRole.STUDENT && listing.seller.status === 'APPROVED' && Boolean(listing.seller.studentProfile),
+        publicContact: listing.publicContact,
+        otherListings: otherListings.map(item => formatListing(item, req.user?.id)),
+      });
+    } catch (error) { next(error); }
+  },
+
   async createListing(req: Request, res: Response, next: NextFunction) {
     try {
       if (!req.user) {
@@ -320,8 +336,6 @@ export const listingController = {
         type,
         price,
         condition,
-        campusSpot,
-        spot,
         description,
         desc,
         images,
@@ -361,9 +375,9 @@ export const listingController = {
         }
       }
 
-      const resolvedSpot = String(campusSpot || spot || 'Main Library Plaza').trim();
-      const resolvedDesc = String(description || desc || '').trim();
-      const resolvedType = parseListingType(type);
+      const resolvedDesc = String(description ?? desc ?? '').trim();
+      const terms = resolveListingTerms(parseListingType(type), price, resolvedDesc);
+      const resolvedType = terms.type;
       const resolvedCondition = parseListingCondition(condition);
 
       const resolvedImages: string[] = [];
@@ -396,12 +410,14 @@ export const listingController = {
             data: {
               sellerId: req.user!.id,
               publicSellerName,
+              quantity: req.body.quantity ?? 1,
+              priceUnit: req.body.priceUnit ?? 'ITEM',
+              publicContact: req.body.publicContact || null,
               title: String(title).trim(),
               category: String(category).trim(),
               type: resolvedType,
-              price: Number(price),
+              price: terms.price,
               condition: resolvedCondition,
-              campusSpot: resolvedSpot,
               description: resolvedDesc,
               images: storedImages,
               status: ListingStatus.ACTIVE,
@@ -494,8 +510,6 @@ export const listingController = {
         type,
         price,
         condition,
-        campusSpot,
-        spot,
         description,
         desc,
         images,
@@ -515,11 +529,8 @@ export const listingController = {
       if (type !== undefined) dataToUpdate.type = parseListingType(type);
       if (price !== undefined) dataToUpdate.price = Number(price);
       if (condition !== undefined) dataToUpdate.condition = parseListingCondition(condition);
-      if (campusSpot !== undefined || spot !== undefined) {
-        dataToUpdate.campusSpot = String(campusSpot || spot).trim();
-      }
       if (description !== undefined || desc !== undefined) {
-        dataToUpdate.description = String(description || desc).trim();
+        dataToUpdate.description = String(description ?? desc).trim();
       }
       const rawImgList = Array.isArray(images)
         ? images.map(String)
@@ -541,17 +552,44 @@ export const listingController = {
         dataToUpdate.images = offloadedUpdateImages;
       }
       if (status !== undefined) dataToUpdate.status = status as ListingStatus;
+      if (req.body.quantity !== undefined) dataToUpdate.quantity = req.body.quantity;
+      if (req.body.priceUnit !== undefined) dataToUpdate.priceUnit = req.body.priceUnit;
+      if (req.body.publicContact !== undefined) dataToUpdate.publicContact = req.body.publicContact || null;
 
-      const updated = await prisma.listing.update({
-        where: { id },
-        data: dataToUpdate,
-        include: {
-          seller: {
-            include: {
-              studentProfile: true,
+      const updated = await prisma.$transaction(async tx => {
+        await tx.$queryRaw`SELECT "id" FROM "Listing" WHERE "id" = ${id} FOR UPDATE`;
+        const current = await tx.listing.findUniqueOrThrow({ where: { id } });
+        const terms = resolveListingTerms(dataToUpdate.type ?? current.type,
+          price !== undefined ? price : Number(current.price), dataToUpdate.description ?? current.description,
+          type !== undefined || description !== undefined || desc !== undefined);
+        dataToUpdate.price = terms.price;
+        dataToUpdate.campusSpot = null;
+        if ([ListingStatus.SOLD, ListingStatus.SWAPPED, ListingStatus.GIVEN_AWAY].includes(dataToUpdate.status)) dataToUpdate.quantity = 0;
+        const quantity = dataToUpdate.quantity ?? current.quantity;
+        if (quantity === 0) {
+          const nextType = dataToUpdate.type ?? current.type;
+          if (dataToUpdate.status === ListingStatus.ACTIVE) {
+            throw new AppError('Add available stock before reactivating this listing.', 400, 'NO_STOCK');
+          }
+          if (![ListingStatus.REMOVED, ListingStatus.SOLD, ListingStatus.SWAPPED, ListingStatus.GIVEN_AWAY].includes(dataToUpdate.status) && current.status !== ListingStatus.REMOVED) {
+            dataToUpdate.status = nextType === ListingType.SWAP ? ListingStatus.SWAPPED
+              : nextType === ListingType.GIVEAWAY ? ListingStatus.GIVEN_AWAY : ListingStatus.SOLD;
+          }
+        } else if (current.quantity === 0 && req.body.quantity > 0 && status === undefined && current.status !== ListingStatus.REMOVED) {
+          dataToUpdate.status = ListingStatus.ACTIVE;
+        }
+        const updated = await tx.listing.update({
+          where: { id },
+          data: dataToUpdate,
+          include: {
+            seller: {
+              include: {
+                studentProfile: true,
+              },
             },
           },
-        },
+        });
+        return updated;
       });
 
       const formatted = formatListing(updated, req.user.id);
@@ -600,7 +638,7 @@ export const listingController = {
         newStatus = ListingStatus.GIVEN_AWAY;
       } else if (listing.type === ListingType.SWAP) {
         newStatus = ListingStatus.SWAPPED;
-      } else if (Number(listing.price) === 0) {
+      } else if (listing.type === ListingType.GIVEAWAY) {
         newStatus = ListingStatus.GIVEN_AWAY;
       } else {
         newStatus = ListingStatus.SOLD;
@@ -608,7 +646,7 @@ export const listingController = {
 
       const updated = await prisma.listing.update({
         where: { id },
-        data: { status: newStatus },
+        data: { status: newStatus, ...(newStatus !== ListingStatus.REMOVED ? { quantity: 0 } : {}) },
         include: {
           seller: {
             include: {
@@ -637,38 +675,8 @@ export const listingController = {
       const id = String(req.params.id);
       const { saved } = req.body;
 
-      const listing = await prisma.listing.findUnique({
-        where: { id },
-      });
-
-      if (!listing) {
-        throw new AppError('Listing not found.', 404, 'LISTING_NOT_FOUND');
-      }
-
-      if (saved) {
-        await prisma.savedListing.upsert({
-          where: {
-            userId_listingId: {
-              userId: req.user.id,
-              listingId: id,
-            },
-          },
-          update: {},
-          create: {
-            userId: req.user.id,
-            listingId: id,
-          },
-        });
-      } else {
-        await prisma.savedListing.deleteMany({
-          where: {
-            userId: req.user.id,
-            listingId: id,
-          },
-        });
-      }
-
-      return sendSuccess(res, { saved: Boolean(saved) }, 200);
+      const result = await setSavedListing(req.user.id, id, Boolean(saved));
+      return sendSuccess(res, result, 200);
     } catch (err) {
       next(err);
     }

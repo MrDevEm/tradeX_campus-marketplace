@@ -68,6 +68,7 @@ chatRouter.get(
 
 // The same persistence handlers serve both /api/conversations and /api/chat/conversations.
 for (const prefix of ['', '/conversations']) {
+  chatRouter.post(`${prefix}/:id/read`, authenticateToken, chatController.markRead);
   chatRouter.delete(`${prefix}/:id/messages/:messageId`, authenticateToken, chatController.deleteMessage);
   chatRouter.delete(`${prefix}/:id/messages`, authenticateToken, chatController.clearMessages);
   chatRouter.delete(`${prefix}/:id`, authenticateToken, chatController.deleteConversation);

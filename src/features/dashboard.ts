@@ -1,9 +1,10 @@
+import { savedListings } from '../state/savedListings';
 import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
 import { authService, dashboardService, listingsService } from '../services/api';
 import type { AuthUser, Listing, ListingAvailabilityStatus } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
-import { showConfirmDialog, showToast } from '../utils/feedback';
+import { showConfirmDialog, showPromptDialog, showToast } from '../utils/feedback';
 import { closeNavbarOverlays } from './navbar';
 
 interface DashboardOptions {
@@ -45,6 +46,8 @@ export function initDashboard(options: DashboardOptions): void {
   const btnProfileNav = document.getElementById('btn-profile-nav');
 
   let myListingsCache: Listing[] = [];
+  let dashboardRefreshVersion = 0;
+  let lastCounts = { active: 0, saved: 0, unread: 0 };
 
   function getLocalMyListings(user: AuthUser | null): Listing[] {
     if (!user) return [];
@@ -64,7 +67,7 @@ export function initDashboard(options: DashboardOptions): void {
 
   function getPrimaryUnavailableStatus(item: Listing): ListingAvailabilityStatus {
     if (item.type === 'Swap') return 'SWAPPED';
-    if (item.type === 'Giveaway' || item.category === 'Free' || item.price === 0) return 'GIVEN_AWAY';
+    if (item.type === 'Giveaway') return 'GIVEN_AWAY';
     return 'SOLD';
   }
 
@@ -142,7 +145,7 @@ export function initDashboard(options: DashboardOptions): void {
           <tr data-listing-id="${escapeHtml(item.id)}" style="border-bottom: 1px solid var(--brand-border);">
             <td style="padding: 16px 20px; font-weight: 500; color: var(--brand-ink);">${escapeHtml(item.title)}</td>
             <td style="padding: 16px 20px; color: var(--brand-muted);">${escapeHtml(item.category)}</td>
-            <td style="padding: 16px 20px; font-weight: 600; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brand-ink);">${escapeHtml(item.priceLabel)}</td>
+            <td style="padding: 16px 20px; font-weight: 600; font-family: var(--font-sans); font-variant-numeric: tabular-nums; color: var(--brand-ink);">${escapeHtml(item.priceLabel)}<br /><small>${item.quantity ?? 1} available · ${item.priceUnit === 'BUNDLE' ? 'bundle' : 'each'}</small></td>
             <td style="padding: 16px 20px;"><span class="dash-status-pill" style="${meta.style} padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;">${meta.label}</span></td>
             <td style="padding: 16px 20px;">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -166,13 +169,20 @@ export function initDashboard(options: DashboardOptions): void {
       if (!requireAuthentication(() => openDashboard('listings'))) return;
       const item = myListingsCache.find((l) => l.id === id);
       if (!item) return;
+      let quantity: number | undefined;
+      if (nextStatus === 'ACTIVE' && item.quantity === 0) {
+        const value = await showPromptDialog({ title: 'Restock listing', message: 'How many items are now available? Enter a whole number from 1 to 9999.', confirmLabel: 'Restock' });
+        if (value === null) { renderMyListingsTable(myListingsCache); return; }
+        quantity = Number(value.trim());
+        if (!Number.isInteger(quantity) || quantity < 1 || quantity > 9999) throw new Error('Enter a quantity from 1 to 9999.');
+      }
       let updatedItem: Listing = {
         ...item,
         status: nextStatus,
         sold: nextStatus !== 'ACTIVE',
       };
       if (isApiConfigured()) {
-        const res = await listingsService.updateListing(id, { status: nextStatus });
+        const res = await listingsService.updateListing(id, { status: nextStatus, ...(quantity !== undefined ? { quantity } : {}) });
         if (res) updatedItem = res;
       }
       myListingsCache = myListingsCache.map((l) => (l.id === id ? updatedItem : l));
@@ -290,6 +300,8 @@ export function initDashboard(options: DashboardOptions): void {
   }
 
   function updateCounts(activeCount: number, savedCount: number, unreadCount: number): void {
+    if (isApiConfigured() && savedListings.loaded) savedCount = savedListings.items.length;
+    lastCounts = { active: activeCount, saved: savedCount, unread: unreadCount };
     if (dashNavMessagesLabel) {
       dashNavMessagesLabel.textContent = unreadCount > 0 ? `Messages (${unreadCount})` : 'Messages';
     }
@@ -356,8 +368,10 @@ export function initDashboard(options: DashboardOptions): void {
   }
 
   authService.subscribe(user => {
+    dashboardRefreshVersion++;
     renderProfileUser(user);
     if (!user) {
+      if (dashSavedWrap) dashSavedWrap.replaceChildren();
       myListingsCache = [];
       renderMyListingsTable([]);
       updateCounts(0, 0, 0);
@@ -367,7 +381,9 @@ export function initDashboard(options: DashboardOptions): void {
 
   options.subscribeListings?.(() => {
     if (dashContainer?.classList.contains('is-active') && isApiConfigured()) {
+      const userId = authService.getCurrentUser()?.id, version = dashboardRefreshVersion;
       void dashboardService.fetchMyListings().then((apiListings) => {
+        if (userId !== authService.getCurrentUser()?.id || version !== dashboardRefreshVersion) return;
         if (apiListings) renderMyListingsTable(apiListings);
       }).catch(() => {});
     }
@@ -417,7 +433,17 @@ export function initDashboard(options: DashboardOptions): void {
     if (!dashSavedWrap) return;
 
     dashSavedWrap.style.display = 'block';
-    const saved = (options.getListings?.() ?? []).filter((item) => item.saved);
+    renderSavedItems();
+    if (isApiConfigured()) void savedListings.refresh();
+  }
+
+  function renderSavedItems(): void {
+    if (!dashSavedWrap) return;
+    const saved = isApiConfigured() ? savedListings.items : (options.getListings?.() ?? []).filter(item => item.saved);
+    if (isApiConfigured() && !savedListings.loaded && authService.isAuthenticated()) {
+      dashSavedWrap.innerHTML = '<p role="status">Loading saved items…</p>';
+      return;
+    }
 
     if (saved.length === 0) {
       dashSavedWrap.innerHTML = `
@@ -441,6 +467,7 @@ export function initDashboard(options: DashboardOptions): void {
           <div style="background: #ffffff; border: 1px solid var(--brand-border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px;">
             <div style="font-weight: 500; color: var(--brand-ink); font-size: 15px;">${escapeHtml(item.title)}</div>
             <div style="font-size: 13px; color: var(--emerald-700); font-weight: 600;">${escapeHtml(item.priceLabel)}</div>
+            <button type="button" class="btn-view-listing dash-remove-saved-btn" data-id="${escapeHtml(item.id)}">Remove saved item</button>
             <button type="button" class="btn-view-listing dash-view-saved-btn" data-id="${escapeHtml(item.id)}" style="margin-top: auto; width: 100%;">View item</button>
           </div>
         `
@@ -448,6 +475,15 @@ export function initDashboard(options: DashboardOptions): void {
           .join('')}
       </div>
     `;
+
+    dashSavedWrap.querySelectorAll<HTMLButtonElement>('.dash-remove-saved-btn').forEach(button => {
+      button.addEventListener('click', () => {
+        const item = saved.find(entry => entry.id === button.dataset.id);
+        if (!item) return;
+        if (!requireAuthentication(showSavedItemsView)) return;
+        void savedListings.set(item, false).catch(() => showToast('Could not remove the saved item. Please try again.', 'error'));
+      });
+    });
 
     dashSavedWrap.querySelectorAll<HTMLButtonElement>('.dash-view-saved-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -488,8 +524,11 @@ export function initDashboard(options: DashboardOptions): void {
   function refreshDashboardData(): void {
     if (!authService.isAuthenticated()) return;
     if (isApiConfigured()) {
+      void savedListings.refresh();
+      const version = ++dashboardRefreshVersion, userId = authService.getCurrentUser()?.id;
       void Promise.all([dashboardService.fetchSummary(), dashboardService.fetchMyListings()])
         .then(([summary, apiListings]) => {
+          if (version !== dashboardRefreshVersion || userId !== authService.getCurrentUser()?.id) return;
           if (apiListings) {
             renderMyListingsTable(apiListings);
           }
@@ -506,6 +545,12 @@ export function initDashboard(options: DashboardOptions): void {
         });
     }
   }
+
+  savedListings.subscribe(() => {
+    if (!dashContainer?.isConnected) return;
+    updateCounts(lastCounts.active, lastCounts.saved, lastCounts.unread);
+    if (dashNavSaved?.classList.contains('is-active')) renderSavedItems();
+  });
 
   dashContainer?.addEventListener('tradex:resume', refreshDashboardData);
 

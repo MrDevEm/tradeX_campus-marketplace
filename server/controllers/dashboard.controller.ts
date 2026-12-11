@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
+import { savedListingVisibility } from '../services/savedListing.service.ts';
 import { formatListing } from './listing.controller.ts';
 
 export const dashboardController = {
@@ -27,11 +28,7 @@ export const dashboardController = {
       });
 
       // Count saved items / bookmarks for this student
-      const savedItemsCount = await prisma.savedListing.count({
-        where: {
-          userId,
-        },
-      });
+      const savedItemsCount = await prisma.savedListing.count({ where: { userId, ...savedListingVisibility } });
 
       // Count unread chat messages in conversations involving this student
       const unreadChatsCount = await prisma.chatMessage.count({

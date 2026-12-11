@@ -1,5 +1,6 @@
+import { initListingFormRules } from '../utils/listingFormRules';
 import { requireAuthentication } from '../utils/authNavigation';
-import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
+import { initListingPhotos } from '../utils/listingPhotos';
 import { isApiConfigured } from '../config/env';
 import { adminService, authService, listingsService, chatService } from '../services/api';
 import type {
@@ -98,9 +99,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   const inputNewCategory = document.getElementById('admin-new-category') as HTMLSelectElement | null;
   const inputNewType = document.getElementById('admin-new-type') as HTMLSelectElement | null;
   const inputNewCondition = document.getElementById('admin-new-condition') as HTMLSelectElement | null;
-  const inputNewSpot = document.getElementById('admin-new-spot') as HTMLSelectElement | null;
   const inputNewImgUrl = document.getElementById('admin-new-img-url') as HTMLInputElement | null;
   const inputNewDesc = document.getElementById('admin-new-desc') as HTMLTextAreaElement | null;
+  const syncAdminFormRules = initListingFormRules({ type: inputNewType, price: inputNewPrice, description: inputNewDesc,
+    priceUnit: document.getElementById('admin-new-price-unit') as HTMLSelectElement | null });
   const imgPresetBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('.admin-img-preset-btn'));
   const productSearchInput = document.getElementById('admin-product-search') as HTMLInputElement | null;
   const productFilterCat = document.getElementById('admin-product-filter-cat') as HTMLSelectElement | null;
@@ -518,7 +520,6 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       listings = listings.filter((item) =>
         (item.title && item.title.toLowerCase().includes(query)) ||
         (item.seller && item.seller.toLowerCase().includes(query)) ||
-        (item.spot && item.spot.toLowerCase().includes(query)) ||
         (item.desc && item.desc.toLowerCase().includes(query))
       );
     }
@@ -541,7 +542,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     if (listings.length === 0) {
       productsTbody.innerHTML = `
         <tr>
-          <td colspan="7" style="text-align: center; padding: 48px 16px; color: var(--admin-text-muted);">
+          <td colspan="6" style="text-align: center; padding: 48px 16px; color: var(--admin-text-muted);">
             <div style="font-size: 13.5px; font-weight: 500;">No products match the selected filters.</div>
             <div style="font-size: 12px; margin-top: 4px; color: var(--admin-border-hover);">Try clearing your search query or selecting "All Categories".</div>
           </td>
@@ -560,7 +561,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
               ? 'GIVEN AWAY'
               : item.type === 'Swap'
                 ? 'SWAPPED'
-                : item.type === 'Giveaway' || item.price === 0
+                : item.type === 'Giveaway'
                   ? 'GIVEN AWAY'
                   : 'SOLD';
         const statusBadge = isSold
@@ -571,7 +572,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
           ? 'Reactivate'
           : item.type === 'Swap'
             ? 'Mark Swapped'
-            : item.type === 'Giveaway' || item.price === 0
+            : item.type === 'Giveaway'
               ? 'Mark Given Away'
               : 'Mark Sold';
         const sellerInitials = getInitials(item.seller || 'Student');
@@ -594,7 +595,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             <td><span class="admin-badge-cat">${escapeHtml(item.category)}</span></td>
             <td>
               <span class="${item.price > 0 ? 'admin-price-cell' : 'admin-price-free'}">
-                ${item.price > 0 ? Number(item.price).toLocaleString() + ' ETB' : 'FREE'}
+                ${item.type === 'Swap' ? 'Swap' : item.type === 'Giveaway' ? 'Free' : Number(item.price).toLocaleString() + ' ETB'}
               </span>
             </td>
             <td>
@@ -606,15 +607,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
                 </div>
               </div>
             </td>
-            <td>
-              <div class="admin-spot-cell" title="${escapeHtml(item.spot || 'Library Safe Zone')}">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0; color: var(--admin-sky);"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-                <span>${escapeHtml(item.spot || 'Library Safe Zone')}</span>
-              </div>
-            </td>
             <td>${statusBadge}</td>
             <td style="text-align: right;">
               <div style="display: flex; gap: 6px; justify-content: flex-end;">
+                <button type="button" class="btn-table-action" data-action="stock" data-id="${escapeHtml(item.id)}">Stock (${item.quantity ?? 1})</button>
                 <button type="button" class="btn-table-action" data-action="toggle-sold" data-id="${escapeHtml(item.id)}" title="${isSold ? 'Reactivate listing' : 'Mark as sold'}">
                   ${toggleBtnLabel}
                 </button>
@@ -664,38 +660,20 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     let isAdminPublishing = false;
     let adminPublishKey: string | null = null;
 
-    let selectedPhoto: File | null = null;
-    let photoUrl: string | null = null;
-    let previewUrl: string | null = null;
+    const adminPhotos = initListingPhotos({
+      input: inputNewImageFile, container: document.getElementById('admin-photo-list'),
+      onChange: () => { adminPublishKey = null; },
+      isLocked: () => isAdminPublishing,
+      onPreview: src => {
+        if (imagePreview) { if (src) imagePreview.src = src; else imagePreview.removeAttribute('src'); }
+        if (imagePreviewPanel) imagePreviewPanel.hidden = !src;
+      },
+    });
     const resetPhoto = () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      previewUrl = null;
-      selectedPhoto = null;
-      photoUrl = null;
-      if (inputNewImageFile) inputNewImageFile.value = '';
-      if (imagePreview) imagePreview.removeAttribute('src');
-      if (imagePreviewPanel) imagePreviewPanel.hidden = true;
-      if (imageStatus) imageStatus.textContent = 'JPEG, PNG or WebP, up to 10 MB. A selected photo replaces the image URL.';
+      adminPhotos.reset();
+      if (imageStatus) imageStatus.textContent = 'JPEG, PNG or WebP, up to 10 MB each. The first photo is primary.';
     };
-    inputNewImageFile?.addEventListener('change', () => {
-      adminPublishKey = null;
-      const file = inputNewImageFile.files?.[0];
-      resetPhoto();
-      if (!file) return;
-      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-        showToast('Choose a JPEG, PNG or WebP photo up to 10 MB.', 'warning');
-        return;
-      }
-      selectedPhoto = file;
-      previewUrl = URL.createObjectURL(file);
-      if (imagePreview) imagePreview.src = previewUrl;
-      if (imagePreviewPanel) imagePreviewPanel.hidden = false;
-      if (imageStatus) imageStatus.textContent = `${file.name} — ready to upload.`;
-    });
-    document.getElementById('admin-remove-image')?.addEventListener('click', () => {
-      resetPhoto();
-      adminPublishKey = null;
-    });
+    document.getElementById('admin-remove-image')?.addEventListener('click', () => { resetPhoto(); adminPublishKey = null; });
     addProductForm?.addEventListener('input', () => { if (!isAdminPublishing) adminPublishKey = null; });
 
     // Form Submit
@@ -709,11 +687,12 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       const enteredPrice = Number(inputNewPrice?.value || '0');
       const category = inputNewCategory?.value || 'Books';
       const type = (inputNewType?.value || 'Buy / Sell') as Listing['type'];
-      const price = type === 'Giveaway' ? 0 : enteredPrice;
+      const price = type === 'Giveaway' || type === 'Swap' ? 0 : enteredPrice;
       const condition = inputNewCondition?.value || 'Brand New';
-      const spot = inputNewSpot?.value.trim() || 'Main Library Plaza';
       const img = inputNewImgUrl?.value.trim() || '/images/listings/college-textbooks.jpg';
       const desc = inputNewDesc?.value.trim() || '';
+      if (type === 'Swap' && !desc) { showToast('Describe what you would like to swap for.', 'warning'); inputNewDesc?.focus(); return; }
+      if (type === 'Buy / Sell' && !inputNewPrice?.value.trim()) { showToast('Enter a price for this listing.', 'warning'); inputNewPrice?.focus(); return; }
 
       if (!publicSellerName || publicSellerName.length > 80) {
         showToast('Enter a public seller name (up to 80 characters).', 'warning');
@@ -748,16 +727,14 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
 
       try {
         if (!isApiConfigured()) throw new Error('The server is unavailable. Please try again when connected.');
-        if (selectedPhoto && !photoUrl) {
-          if (imageStatus) imageStatus.textContent = 'Preparing photo…';
-          const compressed = await compressImageFile(selectedPhoto);
-          photoUrl = await uploadOptimizedImage(compressed, 'listings', percent => {
-            if (imageStatus) imageStatus.textContent = `Uploading photo: ${percent}%`;
-          });
-        }
-        const productImage = photoUrl || img;
+        const uploadedImages = await adminPhotos.upload((_percent, text) => { if (imageStatus) imageStatus.textContent = text; });
+        const images = uploadedImages.length ? uploadedImages : [img];
+        const productImage = images[0];
+        const quantity = Number((document.getElementById('admin-new-quantity') as HTMLInputElement | null)?.value ?? 1);
+        const priceUnit = (document.getElementById('admin-new-price-unit') as HTMLSelectElement | null)?.value === 'BUNDLE' ? 'BUNDLE' : 'ITEM';
+        const publicContact = (document.getElementById('admin-new-public-contact') as HTMLInputElement | null)?.value.trim() || '';
         const newListing = await listingsService.createListing({
-          title, category, type, price, condition, spot, desc, publicSellerName,
+          title, category, type, price, condition, desc, publicSellerName, images, quantity, priceUnit, publicContact,
           ...(productImage.startsWith('data:image/') ? { imageDataUrl: productImage } : { img: productImage }),
           idempotencyKey: adminPublishKey,
         });
@@ -782,11 +759,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         showToast(err instanceof Error ? err.message : 'Failed to publish product to the database.', 'error');
       } finally {
         isAdminPublishing = false;
+        adminPhotos.refresh();
         controls.forEach((control, index) => { control.disabled = disabledStates[index]; });
         if (submitBtn) {
           submitBtn.disabled = false;
           submitBtn.textContent = originalText;
         }
+        syncAdminFormRules();
       }
     });
 
@@ -839,6 +818,19 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             showToast(msg, 'error');
           }
         }
+      } else if (action === 'stock') {
+        const item = marketplaceCtrl?.getListings().find(listing => listing.id === prodId);
+        if (!item) return;
+        const value = await showPromptDialog({ title: 'Update remaining stock', message: `Currently ${item.quantity ?? 1} available. Enter a whole number from 0 to 9999. Zero closes the listing.`, confirmLabel: 'Save stock' });
+        if (value === null) return;
+        const quantity = Number(value.trim());
+        if (!value.trim() || !Number.isInteger(quantity) || quantity < 0 || quantity > 9999) { showToast('Enter a whole number from 0 to 9999.', 'warning'); return; }
+        try {
+          const updated = await listingsService.updateListing(prodId, { quantity });
+          if (!updated) throw new Error('Could not confirm the stock update.');
+          marketplaceCtrl?.updateListing(prodId, updated);
+          showToast('Remaining stock updated.', 'success');
+        } catch (error) { showToast(error instanceof Error ? error.message : 'Could not update stock.', 'error'); }
       } else if (action === 'toggle-sold') {
         const allListings = marketplaceCtrl?.getListings() ?? [];
         const item = allListings.find((l) => l.id === prodId);
@@ -848,12 +840,21 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             ? 'ACTIVE'
             : item.type === 'Swap'
               ? 'SWAPPED'
-              : item.type === 'Giveaway' || item.price === 0
+              : item.type === 'Giveaway'
                 ? 'GIVEN_AWAY'
                 : 'SOLD';
           try {
             if (isApiConfigured()) {
-              await listingsService.updateListing(prodId, { status: targetStatus });
+              let quantity: number | undefined;
+              if (targetStatus === 'ACTIVE' && item.quantity === 0) {
+                const value = await showPromptDialog({ title: 'Restock listing', message: 'Enter the available quantity (1–9999).', confirmLabel: 'Restock' });
+                if (value === null) return;
+                quantity = Number(value.trim());
+                if (!Number.isInteger(quantity) || quantity < 1 || quantity > 9999) throw new Error('Enter a quantity from 1 to 9999.');
+              }
+              const updated = await listingsService.updateListing(prodId, { status: targetStatus, ...(quantity !== undefined ? { quantity } : {}) });
+              if (!updated) throw new Error('Could not confirm the status update.');
+              marketplaceCtrl?.updateListing(prodId, updated);
             }
             marketplaceCtrl?.updateListing(prodId, { sold: nextSold, status: targetStatus });
             renderProductsTable();

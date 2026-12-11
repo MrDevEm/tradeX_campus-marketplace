@@ -2,6 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { prisma } from '../db/prisma.ts';
 import { AppError } from '../middleware/errorHandler.ts';
 import { sendSuccess } from '../middleware/envelope.ts';
+import { setSavedListing, savedListingVisibility } from '../services/savedListing.service.ts';
 import { formatListing } from './listing.controller.ts';
 
 export const savedListingController = {
@@ -12,7 +13,7 @@ export const savedListingController = {
       }
 
       const savedEntries = await prisma.savedListing.findMany({
-        where: { userId: req.user.id },
+        where: { userId: req.user.id, ...savedListingVisibility },
         include: {
           listing: {
             include: {
@@ -47,29 +48,8 @@ export const savedListingController = {
       }
 
       const { listingId } = req.body;
-      const listing = await prisma.listing.findUnique({
-        where: { id: String(listingId) },
-      });
-
-      if (!listing) {
-        throw new AppError('Listing not found.', 404, 'LISTING_NOT_FOUND');
-      }
-
-      await prisma.savedListing.upsert({
-        where: {
-          userId_listingId: {
-            userId: req.user.id,
-            listingId: String(listingId),
-          },
-        },
-        update: {},
-        create: {
-          userId: req.user.id,
-          listingId: String(listingId),
-        },
-      });
-
-      return sendSuccess(res, { saved: true, listingId }, 201);
+      const result = await setSavedListing(req.user.id, String(listingId), true);
+      return sendSuccess(res, result, 201);
     } catch (err) {
       next(err);
     }
@@ -83,14 +63,8 @@ export const savedListingController = {
 
       const { listingId } = req.params;
 
-      await prisma.savedListing.deleteMany({
-        where: {
-          userId: req.user.id,
-          listingId: String(listingId),
-        },
-      });
-
-      return sendSuccess(res, { saved: false, listingId }, 200);
+      const result = await setSavedListing(req.user.id, String(listingId), false);
+      return sendSuccess(res, result, 200);
     } catch (err) {
       next(err);
     }

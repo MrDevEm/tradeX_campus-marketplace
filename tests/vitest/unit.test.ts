@@ -205,7 +205,7 @@ describe('Unit: Auth & Listing Formatters', () => {
       sellerId: 'u2',
       title: 'Old Notes',
       category: 'Books',
-      type: ListingType.SELL,
+      type: ListingType.GIVEAWAY,
       price: 0 as unknown as import('@prisma/client/runtime/library').Decimal,
       condition: ListingCondition.GOOD,
       campusSpot: 'Main Library',

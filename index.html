@@ -682,6 +682,7 @@
           <div style="width: 100%; height: 260px; border-radius: 16px; overflow: hidden; background: #e2e8f0; margin-bottom: 20px;">
             <img id="modal-details-img" src="" alt="Listing Item" style="width: 100%; height: 100%; object-fit: cover;" />
           </div>
+          <div id="listing-gallery" class="listing-gallery" aria-label="Product photos"></div>
           <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px;">
             <div id="modal-details-price" style="font-size: 24px; font-weight: 700; color: var(--brunswick-900); font-family: var(--font-sans); font-variant-numeric: tabular-nums;"></div>
             <div id="modal-details-type" class="listing-badge-type type-sell" style="position: static;"></div>
@@ -694,17 +695,19 @@
               <span style="color: var(--brand-muted);">Condition:</span>
               <strong id="modal-details-cond" style="color: var(--brunswick-900);"></strong>
             </div>
-            <div id="modal-details-spot-row" style="display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 13.5px;">
-              <span style="color: var(--brand-muted);">Campus Meeting Spot:</span>
-              <strong id="modal-details-spot" style="color: var(--emerald-700);"></strong>
-            </div>
+
             <div style="display: flex; justify-content: space-between; font-size: 13.5px;">
               <span style="color: var(--brand-muted);">Listed by:</span>
               <strong id="modal-details-seller" style="color: var(--brunswick-900);"></strong>
             </div>
           </div>
 
+          <p class="listing-exchange-note">Agree on the meeting or exchange location privately in chat.</p>
+          <p id="listing-stock" class="listing-stock"></p>
+          <button type="button" id="btn-share-listing" class="btn-view-listing">Copy listing link</button>
+          <section id="listing-seller-profile" class="listing-seller-profile" aria-label="Seller information"></section>
           <div class="modal-detail-actions">
+            <button type="button" id="btn-chat-from-details" class="btn-chat-listing">Chat with seller</button>
             <button class="btn-view-listing" id="btn-bookmark-item" style="width: 100%; padding: 12px 16px; font-size: 14px;">
               Save Item
             </button>
@@ -752,8 +755,8 @@
 
             <div class="form-grid-2">
               <div class="form-group">
-                <label class="form-label">Price in ETB (0 for Free/Swap)</label>
-                <input type="number" class="form-input" id="create-price" placeholder="e.g. 750" min="0" />
+                <label class="form-label" for="create-price">Price in ETB</label>
+                <input type="number" class="form-input" id="create-price" placeholder="e.g. 750" min="0" step="0.01" />
               </div>
 
               <div class="form-group">
@@ -768,8 +771,13 @@
               </div>
             </div>
 
+            <div class="form-grid-2">
+              <div class="form-group"><label for="create-quantity" class="form-label">Quantity remaining</label><input id="create-quantity" class="form-input" type="number" min="0" max="9999" step="1" value="1" required /><small>Set to zero when all items are gone.</small></div>
+              <div class="form-group"><label for="create-price-unit" class="form-label">Price applies to</label><select id="create-price-unit" class="form-select-field"><option value="ITEM">Each item</option><option value="BUNDLE">The whole bundle</option></select></div>
+            </div>
+            <div class="form-group"><label for="create-public-contact" class="form-label">Public contact (optional)</label><input id="create-public-contact" class="form-input" maxlength="120" placeholder="Phone or email you choose to share" /><small>Visible to everyone. Leave blank to use in-app chat only.</small></div>
             <div class="form-group">
-              <label class="form-label">Item Photo</label>
+              <label class="form-label">Item photos — up to 5</label>
               <label class="image-upload-dropzone" id="create-image-dropzone" for="create-image-file">
                 <span class="image-upload-icon" aria-hidden="true">
                   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -781,18 +789,20 @@
                 <span class="image-upload-title" id="create-image-label">Click or drag photo here to upload</span>
                 <span class="image-upload-hint">PNG, JPG, WEBP supported</span>
               </label>
-              <input type="file" id="create-image-file" accept="image/*" style="display: none;" />
+              <input type="file" id="create-image-file" accept="image/jpeg,image/png,image/webp" multiple style="display: none;" />
               <div class="image-preview-wrap" id="create-image-preview-wrap">
                 <img id="create-image-preview" class="image-preview-img" alt="Listing photo preview" />
                 <button type="button" class="btn-remove-image" id="btn-remove-create-image">Remove Photo</button>
               </div>
             </div>
 
+            <div id="create-photo-list" class="photo-editor" aria-label="Listing photos"></div>
             <div class="form-group">
               <label class="form-label">Item Description</label>
               <textarea class="form-textarea" id="create-desc" placeholder="Describe the item condition, course relevance, included accessories, or swap preferences..."></textarea>
             </div>
 
+            <p class="listing-exchange-note">Agree on the exchange location privately with the other person in chat.</p>
             <button type="submit" class="btn-submit-modal">Publish Listing</button>
           </form>
         </div>
@@ -841,6 +851,7 @@
                 <svg class="chat-inbox-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                 <input type="text" class="chat-inbox-search" id="chat-inbox-search" placeholder="Search chats" />
               </div>
+              <button type="button" id="chat-filter-unread" class="btn-view-listing" aria-pressed="false">Unread (0)</button>
             </div>
             <div class="messaging-sidebar" id="conv-list">
               <!-- Populated via JS -->
@@ -861,7 +872,7 @@
                   </div>
                   <div class="chat-peer-meta">
                     <div class="chat-peer-name" id="active-chat-seller">tradeX Chat</div>
-                    <div class="chat-peer-status" id="active-chat-status">Online</div>
+                    <div class="chat-peer-status" id="active-chat-status">In-app chat</div>
                   </div>
                 </button>
               </div>
@@ -1164,7 +1175,8 @@
             </div>
             <div class="form-group">
               <label class="form-label">Department *</label>
-              <input type="text" class="form-input" placeholder="e.g. Software Engineering / Pre-Med" required />
+              <select id="register-department" class="form-select-field" aria-label="Department" required></select>
+              <input id="register-department-other" class="form-input" placeholder="Enter your department" aria-label="Other department" maxlength="100" hidden disabled />
             </div>
             <div class="form-group">
               <label class="form-label">University Email *</label>
@@ -1251,7 +1263,8 @@
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="upload-department">Department *</label>
-                  <input type="text" id="upload-department" class="form-input" placeholder="e.g. Software Engineering / Pre-Med" required />
+                  <select id="upload-department" class="form-select-field" required></select>
+                  <input id="upload-department-other" class="form-input" placeholder="Enter your department" aria-label="Other department" maxlength="100" hidden disabled />
                 </div>
               </div>
 
@@ -1778,15 +1791,7 @@
                     </select>
                   </div>
 
-                  <div class="admin-field-group">
-                    <label class="admin-input-label" for="admin-new-spot">Designated Campus Meetup Spot</label>
-                    <select id="admin-new-spot" class="admin-select-input">
-                      <option value="Official Campus Store / Bookstore">Official Campus Store / Bookstore</option>
-                      <option value="AAU Main Library Plaza Safe Zone">AAU Main Library Plaza Safe Zone</option>
-                      <option value="Science Faculty Main Gate">Science Faculty Main Gate</option>
-                      <option value="Engineering Quad Center">Engineering Quad Center</option>
-                    </select>
-                  </div>
+
 
                   <div class="admin-field-group full-width">
                     <label class="admin-input-label">Product Image Preset or URL</label>
@@ -1801,18 +1806,23 @@
                   </div>
 
                   <div class="admin-field-group bento-span-2 full-width admin-product-upload">
-                    <label class="admin-input-label" for="admin-new-image-file">Upload product photo</label>
-                    <input type="file" id="admin-new-image-file" class="admin-text-input" accept="image/jpeg,image/png,image/webp" aria-describedby="admin-image-status" />
-                    <small id="admin-image-status" role="status">JPEG, PNG or WebP, up to 10 MB. A selected photo replaces the image URL.</small>
+                    <label class="admin-input-label" for="admin-new-image-file">Upload product photos — up to 5</label>
+                    <input type="file" id="admin-new-image-file" multiple class="admin-text-input" accept="image/jpeg,image/png,image/webp" aria-describedby="admin-image-status" />
+                    <small id="admin-image-status" role="status">JPEG, PNG or WebP, up to 10 MB each. Uploaded photos replace the image URL.</small>
                     <div id="admin-image-preview-panel" hidden>
                       <img id="admin-image-preview" alt="Selected product photo" />
                       <button type="button" id="admin-remove-image" class="btn-table-action">Remove photo</button>
                     </div>
                   </div>
+                  <div id="admin-photo-list" class="photo-editor bento-span-2 full-width"></div>
+                  <div class="admin-field-group"><label for="admin-new-quantity" class="admin-input-label">Quantity remaining</label><input id="admin-new-quantity" class="admin-text-input" type="number" min="1" max="9999" value="1" step="1" required /></div>
+                  <div class="admin-field-group"><label for="admin-new-price-unit" class="admin-input-label">Price applies to</label><select id="admin-new-price-unit" class="admin-text-input"><option value="ITEM">Each item</option><option value="BUNDLE">The whole bundle</option></select></div>
+                  <div class="admin-field-group bento-span-2 full-width"><label for="admin-new-public-contact" class="admin-input-label">Public contact (optional)</label><input id="admin-new-public-contact" class="admin-text-input" maxlength="120" placeholder="Phone or email you choose to share" /><small>Visible to everyone. Leave blank to use in-app chat only.</small></div>
                   <div class="admin-field-group full-width">
                     <label class="admin-input-label" for="admin-new-desc">Product Description</label>
                     <textarea id="admin-new-desc" class="admin-textarea-input" rows="3" placeholder="Describe the item, features, and official pickup instructions..."></textarea>
                   </div>
+                  <p class="listing-exchange-note full-width bento-span-2">Agree on the exchange location privately in chat.</p>
 
                   <div class="admin-form-actions full-width">
                     <button type="submit" class="btn-admin-cta-primary" id="btn-admin-submit-product">
@@ -1827,7 +1837,7 @@
 
             <!-- Product Search and Filter Bar -->
             <div class="admin-table-controls">
-              <input type="search" class="admin-search-input" id="admin-product-search" placeholder="Search products by title, seller, or spot..." />
+              <input type="search" class="admin-search-input" id="admin-product-search" placeholder="Search products by title or seller..." />
               <select class="admin-tool-btn" id="admin-product-filter-cat" style="padding: 10px 14px; background: #081F17; color: #E2F5EE;">
                 <option value="ALL">All Categories</option>
                 <option value="Electronics">Electronics</option>
@@ -1853,7 +1863,6 @@
                     <th>Category</th>
                     <th>Price</th>
                     <th>Seller</th>
-                    <th>Campus Spot</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>

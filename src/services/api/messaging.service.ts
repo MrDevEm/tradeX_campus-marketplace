@@ -12,6 +12,7 @@ export interface ChatHistoryChange {
 }
 
 interface BackendConversation {
+  unreadCount?: number;
   id: string;
   listingId?: string;
   listing?: {
@@ -99,7 +100,7 @@ export function normalizeBackendConversation(raw: BackendConversation): Conversa
   const title = raw.item || raw.listing?.title || 'Campus Listing';
   const rawPrice = Number(raw.listing?.price ?? 0);
   const priceLabel =
-    raw.priceLabel || (rawPrice > 0 ? `${rawPrice.toLocaleString()} ETB` : 'FREE');
+    raw.priceLabel || (raw.listing?.type?.toUpperCase() === 'SWAP' ? 'Swap' : raw.listing?.type?.toUpperCase() === 'GIVEAWAY' ? 'Free' : `${rawPrice.toLocaleString()} ETB`);
   const img = raw.img || raw.listing?.images?.[0] || '/images/products/laptop.jpg';
   const lastTime = raw.lastTime || formatMessageTime(raw.lastMessage?.createdAt || raw.lastMessageAt);
 
@@ -113,6 +114,7 @@ export function normalizeBackendConversation(raw: BackendConversation): Conversa
     id: raw.id,
     listingId: raw.listingId || raw.listing?.id,
     seller: sellerName,
+    unreadCount: Math.max(0, Number(raw.unreadCount) || 0),
     ...(raw.listing?.publicSellerName && raw.listing.sellerId !== getStoredAuthUser()?.id
       ? { publicSellerName: raw.listing.publicSellerName } : {}),
     item: title,
@@ -139,6 +141,11 @@ export const messagingService = {
       body: { listingId },
     });
     return raw ? normalizeBackendConversation(raw) : null;
+  },
+
+  async markRead(conversationId: string): Promise<void> {
+    if (!isApiConfigured()) return;
+    await apiRequest(`/conversations/${encodeURIComponent(conversationId)}/read`, { method: 'POST' });
   },
 
   async fetchMessages(conversationId: string): Promise<ChatMessage[] | null> {

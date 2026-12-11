@@ -62,6 +62,7 @@ function bootstrapTradeX(): void {
     },
     {
       id: 'details',
+      externalHistory: true,
       element: modalDetails!,
       activeClass: 'is-open',
       onClose: () => modalDetails?.classList.remove('is-open'),

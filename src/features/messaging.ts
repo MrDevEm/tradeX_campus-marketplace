@@ -69,6 +69,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const deletedMessageIds = new Set<string>();
   const pendingHistoryChanges = new Set<string>();
   let showAllMediaFlag = false;
+  let unreadOnly = false;
+  let conversationRefreshVersion = 0;
   let chatReturnToDetailsId: string | null = null;
 
   function getFormattedNow(): string {
@@ -85,6 +87,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
 
   function setChatMobileView(view: ChatMobileView): void {
     if (chatShell) chatShell.setAttribute('data-mobile-view', view);
+    if (view === 'chat' && currentConv && modalMsg?.classList.contains('is-open')) void loadConversationMessages(currentConv.id);
     document.querySelectorAll('[data-chat-tab]').forEach((tab) => {
       const active = tab.getAttribute('data-chat-tab') === view;
       tab.classList.toggle('is-active', active);
@@ -329,11 +332,19 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     void persistHistoryChange(convId, () => messagingService.clearConversation(convId), 'Chat messages cleared');
   }
 
+  document.getElementById('chat-filter-unread')?.addEventListener('click', () => {
+    unreadOnly = !unreadOnly;
+    renderConversations();
+  });
+
   function renderConversations(): void {
     if (!convList) return;
     const q = (chatInboxSearch ? chatInboxSearch.value : '').trim().toLowerCase();
     const sorted = [...activeConversations].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
-    const visible = sorted.filter((c) => !q || c.seller.toLowerCase().includes(q) || c.item.toLowerCase().includes(q));
+    const visible = sorted.filter(c => (!unreadOnly || (c.unreadCount ?? 0) > 0) && (!q || c.seller.toLowerCase().includes(q) || c.item.toLowerCase().includes(q)));
+    const unreadTotal = activeConversations.reduce((sum, c) => sum + (c.unreadCount ?? 0), 0);
+    const unreadFilter = document.getElementById('chat-filter-unread');
+    if (unreadFilter) { unreadFilter.textContent = `Unread (${unreadTotal})`; unreadFilter.setAttribute('aria-pressed', String(unreadOnly)); }
 
     if (chatInboxCount) chatInboxCount.textContent = `(${activeConversations.length})`;
     const mobileTabCount = document.getElementById('chat-mobile-tab-count');
@@ -342,8 +353,8 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     if (visible.length === 0) {
       convList.innerHTML = `
         <div class="chat-empty-state">
-          <div class="chat-empty-title">${activeConversations.length === 0 ? 'No chats yet' : 'No matches'}</div>
-          <div class="chat-empty-desc">${activeConversations.length === 0 ? 'Start a conversation from any marketplace post.' : 'Try another seller or item name.'}</div>
+          <div class="chat-empty-title">${unreadOnly && !q ? 'No unread conversations' : activeConversations.length === 0 ? 'No chats yet' : 'No matches'}</div>
+          <div class="chat-empty-desc">${unreadOnly && !q ? 'New messages will appear here.' : activeConversations.length === 0 ? 'Start a conversation from any marketplace post.' : 'Try another seller or item name.'}</div>
         </div>
       `;
       return;
@@ -355,7 +366,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
         const preview = lastMsg ? (lastMsg.img ? 'Sent a photo' : lastMsg.text) : c.item;
         const isActive = currentConv && c.id === currentConv.id;
         return `
-        <div class="conv-row-wrap ${isActive ? 'is-active' : ''}">
+        <div class="conv-row-wrap ${(c.unreadCount ?? 0) > 0 ? 'is-unread' : ''} ${isActive ? 'is-active' : ''}">
           <button type="button" class="conv-item" data-cid="${escapeHtml(c.id)}">
             <div class="conv-avatar-wrap">
               <div class="conv-avatar">${escapeHtml(c.seller.charAt(0).toUpperCase())}</div>
@@ -365,6 +376,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
               <div class="conv-top-row">
                 <span class="conv-seller">${escapeHtml(c.seller)}</span>
                 <span class="conv-time">${escapeHtml(c.lastTime || 'Now')}</span>
+                ${(c.unreadCount ?? 0) > 0 ? `<span class="conv-unread-count" aria-label="${c.unreadCount} unread messages">${c.unreadCount}</span>` : ''}
               </div>
               <div class="conv-item-title">
                 ${c.pinned ? '<svg class="conv-pin-badge" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M16 3l5 5-4 4v5l-2 2-3.5-3.5L6 21l-3-3 5.5-5.5L5 9l2-2h5z"/></svg>' : ''}
@@ -529,7 +541,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     if (chatComposerWrap) chatComposerWrap.style.display = 'block';
     const initial = currentConv.seller.charAt(0).toUpperCase();
     if (activeChatSeller) activeChatSeller.textContent = currentConv.seller;
-    if (activeChatStatus) activeChatStatus.textContent = 'Online';
+    if (activeChatStatus) activeChatStatus.textContent = 'In-app chat';
     if (activeChatAvatar) activeChatAvatar.textContent = initial;
 
     const listingImg = currentConv.img || '/images/products/laptop.jpg';
@@ -598,8 +610,12 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     chatThread.scrollTop = chatThread.scrollHeight;
   }
 
+  function readingConversation(): boolean {
+    return Boolean(modalMsg?.classList.contains('is-open') && document.visibilityState === 'visible'
+      && (window.innerWidth > 767 || chatShell?.getAttribute('data-mobile-view') === 'chat'));
+  }
   async function loadConversationMessages(convId: string): Promise<void> {
-    if (!isApiConfigured()) return;
+    if (!isApiConfigured() || !readingConversation()) return;
     chatService.subscribeConversation(convId);
     void notificationService.markConversationNotificationsRead(convId);
     const revision = historyRevision;
@@ -856,7 +872,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   document.getElementById('btn-chat-flag')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-report-chat')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-chat-trust')?.addEventListener('click', () => {
-    showChatToast(currentConv?.publicSellerName ? 'Seller name chosen for this listing.' : 'Verified Campus Student');
+    showChatToast(currentConv?.publicSellerName ? 'Seller name chosen for this listing.' : 'Student verification is shown in listing details when available.');
   });
 
   document.getElementById('btn-chat-strip-view')?.addEventListener('click', (e) => {
@@ -1005,12 +1021,18 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     if (!alreadyExists) {
       convTarget.messages.push(msg);
       convTarget.lastTime = msg.time;
+      if (msg.in) convTarget.unreadCount = (convTarget.unreadCount ?? 0) + 1;
       renderConversations();
       if (currentConv && currentConv.id === convId) {
         appendMessageToThread(msg);
+        if (msg.in && readingConversation()) {
+          void messagingService.markRead(convId).catch(() => {});
+        }
       }
     }
   });
+
+  chatService.onConversationRead(() => refreshRemoteConversations(false));
 
   chatService.onTyping(({ conversationId, sender, isTyping }) => {
     if (currentConv && currentConv.id === conversationId && chatTypingIndicator) {
@@ -1132,7 +1154,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   // Global window exposure for triggers
   (window as unknown as { openInboxModal: () => void }).openInboxModal = openInboxModal;
 
-  const refreshRemoteConversations = () => {
+  const refreshRemoteConversations = (reloadMessages = true) => {
     if (!isApiConfigured()) return;
     if (!authService.isAuthenticated() || !authService.getCurrentUser()) {
       conversationToRestore = currentConv?.id ?? conversationToRestore;
@@ -1144,13 +1166,18 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       return;
     }
     const revision = historyRevision;
+    const version = ++conversationRefreshVersion;
     const userId = authService.getCurrentUser()?.id;
     void messagingService
       .fetchConversations()
       .then((remoteConvs) => {
-        if (revision !== historyRevision || authService.getCurrentUser()?.id !== userId) return;
+        if (version !== conversationRefreshVersion || revision !== historyRevision || authService.getCurrentUser()?.id !== userId) return;
         if (remoteConvs) {
-          remoteConvs.forEach(conv => { conv.messages = conv.messages.filter(message => !deletedMessageIds.has(message.id)); });
+          remoteConvs.forEach(conv => {
+            const previous = activeConversations.find(item => item.id === conv.id);
+            if (previous && !reloadMessages) conv.messages = previous.messages;
+            conv.messages = conv.messages.filter(message => !deletedMessageIds.has(message.id));
+          });
           const prevActiveId = conversationToRestore ?? currentConv?.id;
           conversationToRestore = undefined;
           activeConversations = remoteConvs;
@@ -1162,7 +1189,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
           renderConversations();
           renderChatMessages();
           renderChatInfoPanel();
-          if (currentConv) {
+          if (currentConv && reloadMessages) {
             void loadConversationMessages(currentConv.id);
           }
         }
@@ -1170,6 +1197,9 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       .catch(() => {});
   };
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && currentConv && modalMsg?.classList.contains('is-open')) void loadConversationMessages(currentConv.id);
+  });
   chatService.onHistoryChange(applyHistoryChange);
   let connectionInterrupted = false;
   chatService.onConnectionChange(status => {

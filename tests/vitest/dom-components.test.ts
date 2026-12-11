@@ -39,6 +39,7 @@ function loadBodyFromHtml(relativeHtmlPath: string) {
 describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () => {
   beforeEach(() => {
     localStorage.clear();
+    history.replaceState(null, '', '/');
     loadBodyFromHtml('index.html');
     Element.prototype.scrollIntoView = () => {};
   });
@@ -165,7 +166,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
 
     // Second submit while in flight is ignored
     fireEvent.submit(form);
-    expect(createSpy).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
 
     // Resolve backend confirmation
     resolveCreate({
@@ -466,10 +467,9 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
 
     await new Promise((r) => setTimeout(r, 30));
 
-    expect(compressSpy).toHaveBeenCalled();
-    expect(uploadSpy).toHaveBeenCalled();
-    expect(document.getElementById('create-upload-progress-bar')?.getAttribute('aria-valuenow')).toBe('100');
-    expect(document.getElementById('create-upload-status')?.textContent).toContain('Uploaded & optimized');
+    expect(document.querySelectorAll('#create-photo-list .photo-editor-item')).toHaveLength(1);
+    expect(compressSpy).not.toHaveBeenCalled();
+    expect(uploadSpy).not.toHaveBeenCalled();
 
     (document.getElementById('create-title') as HTMLInputElement).value = 'DSLR Camera';
     (document.getElementById('create-price') as HTMLInputElement).value = '15000';
@@ -480,7 +480,7 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     expect(createSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'DSLR Camera',
-        img: 'https://cdn.example.com/uploads/listings/camera.webp',
+        images: ['https://cdn.example.com/uploads/listings/camera.webp'],
       })
     );
 

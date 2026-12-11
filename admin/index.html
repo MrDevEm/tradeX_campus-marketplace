@@ -332,27 +332,29 @@
                       <option value="Fair">Fair</option>
                     </select>
                   </div>
-                  <div class="admin-field-group">
-                    <label class="admin-input-label" for="admin-new-spot">Campus Pickup Spot</label>
-                    <input type="text" id="admin-new-spot" class="admin-text-input" placeholder="e.g. Main Library" />
-                  </div>
+
                   <div class="admin-field-group bento-span-2">
                     <label class="admin-input-label" for="admin-new-img-url">Image URL</label>
                     <input type="text" id="admin-new-img-url" class="admin-text-input" placeholder="/images/products/book.png" />
                   </div>
                   <div class="admin-field-group bento-span-2 full-width admin-product-upload">
-                    <label class="admin-input-label" for="admin-new-image-file">Upload product photo</label>
-                    <input type="file" id="admin-new-image-file" class="admin-text-input" accept="image/jpeg,image/png,image/webp" aria-describedby="admin-image-status" />
-                    <small id="admin-image-status" role="status">JPEG, PNG or WebP, up to 10 MB. A selected photo replaces the image URL.</small>
+                    <label class="admin-input-label" for="admin-new-image-file">Upload product photos — up to 5</label>
+                    <input type="file" id="admin-new-image-file" multiple class="admin-text-input" accept="image/jpeg,image/png,image/webp" aria-describedby="admin-image-status" />
+                    <small id="admin-image-status" role="status">JPEG, PNG or WebP, up to 10 MB each. Uploaded photos replace the image URL.</small>
                     <div id="admin-image-preview-panel" hidden>
                       <img id="admin-image-preview" alt="Selected product photo" />
                       <button type="button" id="admin-remove-image" class="btn-table-action">Remove photo</button>
                     </div>
                   </div>
+                  <div id="admin-photo-list" class="photo-editor bento-span-2 full-width"></div>
+                  <div class="admin-field-group"><label for="admin-new-quantity" class="admin-input-label">Quantity remaining</label><input id="admin-new-quantity" class="admin-text-input" type="number" min="1" max="9999" value="1" step="1" required /></div>
+                  <div class="admin-field-group"><label for="admin-new-price-unit" class="admin-input-label">Price applies to</label><select id="admin-new-price-unit" class="admin-text-input"><option value="ITEM">Each item</option><option value="BUNDLE">The whole bundle</option></select></div>
+                  <div class="admin-field-group bento-span-2 full-width"><label for="admin-new-public-contact" class="admin-input-label">Public contact (optional)</label><input id="admin-new-public-contact" class="admin-text-input" maxlength="120" placeholder="Phone or email you choose to share" /><small>Visible to everyone. Leave blank to use in-app chat only.</small></div>
                   <div class="admin-field-group bento-span-2">
                     <label class="admin-input-label" for="admin-new-desc">Description</label>
                     <textarea id="admin-new-desc" class="admin-text-input" rows="2" placeholder="Item details..."></textarea>
                   </div>
+                  <p class="listing-exchange-note full-width bento-span-2">Agree on the exchange location privately in chat.</p>
                   <div class="bento-form-actions bento-span-2">
                     <button type="button" class="btn-bento-secondary" id="btn-admin-cancel-product">Cancel</button>
                     <button type="submit" class="btn-bento-primary">Publish Product</button>
@@ -387,7 +389,6 @@
                       <th>Category</th>
                       <th>Price</th>
                       <th>Seller</th>
-                      <th>Pickup Spot</th>
                       <th>Status</th>
                       <th>Actions</th>
                     </tr>
