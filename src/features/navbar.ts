@@ -619,6 +619,7 @@ export function initNavbar(): void {
 
       const probeY = scrollY + Math.min(window.innerHeight * 0.34, 280);
       const topSections = sectionPairs
+        .filter(p => p.el.getClientRects().length > 0)
         .map((p) => ({
           href: p.href,
           top: p.el.getBoundingClientRect().top + scrollY,

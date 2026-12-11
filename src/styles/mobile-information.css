@@ -1,0 +1,23 @@
+/* Supporting information stays available without lengthening the mobile feed. */
+#campus-mobile-note { display: none; }
+#campus-info-view[hidden] { display: none; }
+#campus-info-view { position: fixed; inset: 0; z-index: 2000; overflow-y: auto; overscroll-behavior: contain; background: var(--polar-100, #faf9f6); padding: max(20px, env(safe-area-inset-top)) 20px max(32px, env(safe-area-inset-bottom)); }
+.campus-info-header { max-width: 760px; margin: 0 auto 24px; }
+.campus-info-header h1 { margin-top: 24px; font-size: 28px; line-height: 1.2; color: var(--brand-ink); }
+#campus-info-content .section-wrap { display: block; width: 100%; padding: 0; margin: 0 auto 32px; }
+#campus-info-content .section-header { text-align: left; }
+#campus-info-content .safety-banner-grid { padding: 20px; }
+@media (max-width: 767px) {
+  body > #how-it-works, body > #activities, body > #community { display: none; }
+  #campus-mobile-note { display: block; margin: 12px 20px 24px; padding-block: 16px; border-top: 1px solid var(--brand-border); font-size: 13px; line-height: 1.6; color: var(--brand-body); }
+  #campus-mobile-note a { color: var(--emerald-700); font-weight: 600; }
+  #campus-info-view .section-title { font-size: 24px; }
+  #campus-info-view .safety-stats-row { flex-wrap: wrap; }
+  #stage #btn-mobile-menu { display: inline-flex !important; }
+  #stage #mobile-nav-drawer.is-open { display: flex !important; }
+}
+@media (max-width: 767px) {
+  .footer-top-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; align-items: start; }
+  .footer-top-grid > .footer-brand, .footer-top-grid > :last-child { grid-column: 1 / -1; }
+  .footer-top-grid > :nth-child(2), .footer-top-grid > :nth-child(3) { grid-column: auto; }
+}

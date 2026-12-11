@@ -38,6 +38,7 @@ function loadBodyFromHtml(relativeHtmlPath: string) {
 
 describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () => {
   beforeEach(() => {
+    vi.spyOn(chatService, 'connectWebSocket').mockImplementation(() => {});
     localStorage.clear();
     history.replaceState(null, '', '/');
     loadBodyFromHtml('index.html');

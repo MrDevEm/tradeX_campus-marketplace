@@ -871,7 +871,18 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
   function loadBannerConfig(): BannerConfig {
     try {
       const raw = localStorage.getItem(BANNER_STORAGE_KEY);
-      if (raw) return { ...DEFAULT_BANNER, ...JSON.parse(raw) };
+      if (raw) {
+        const config: BannerConfig = { ...DEFAULT_BANNER, ...JSON.parse(raw) };
+        // Remove only the discarded preview copy from this browser's banner cache.
+        if (config.headline1 === 'Good things deserve' && config.headline2 === 'another semester.'
+          && config.subline === 'Pass on last semester’s textbooks, find your next study setup, or swap something useful with your campus community.') {
+          config.headline1 = DEFAULT_BANNER.headline1;
+          config.headline2 = DEFAULT_BANNER.headline2;
+          config.subline = DEFAULT_BANNER.subline;
+          saveBannerConfig(config);
+        }
+        return config;
+      }
     } catch {
       // Fallback to default
     }

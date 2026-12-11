@@ -1,3 +1,4 @@
+import { chatService } from '../../src/services/api/chat.service';
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
@@ -11,6 +12,7 @@ import type { Listing } from '../../src/types/marketplace';
 
 const item: Listing = { id: 'saved-book', title: 'Saved textbook', category: 'Books', type: 'Buy / Sell', typeClass: 'type-sell', price: 100, priceLabel: '100 ETB', condition: 'Good', spot: 'Main Library Plaza', seller: 'Seller', sellerId: 'seller', dept: '', desc: '', img: '/images/products/book.png', saved: true };
 beforeEach(() => {
+  vi.spyOn(chatService, 'connectWebSocket').mockImplementation(() => {});
   history.replaceState(null, '', '/');
   localStorage.clear(); localStorage.setItem('tradex_auth_token', 'token');
   const doc = new DOMParser().parseFromString(fs.readFileSync('index.html', 'utf8'), 'text/html');
