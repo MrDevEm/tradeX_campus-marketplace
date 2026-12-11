@@ -1,5 +1,6 @@
 import './styles/index.css';
 
+import { initMobileInformation } from './features/mobileInformation';
 import { initAdmin } from './features/admin';
 import { initAuth } from './features/auth';
 import { initHeroCarousel } from './features/carousel';
@@ -12,6 +13,7 @@ import type { Listing } from './types/marketplace';
 
 function bootstrapTradeX(): void {
   initHeroCarousel();
+  initMobileInformation();
   initNavbar();
   initAuth();
 
