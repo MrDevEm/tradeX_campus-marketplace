@@ -1130,6 +1130,20 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       return;
     }
     const alreadyExists = existingIndex >= 0;
+    // Photo sends are rendered optimistically before the API responds. The
+    // realtime echo can arrive first with the persisted message id, so match
+    // that echo to the pending photo instead of appending a second bubble.
+    if (!alreadyExists && !msg.in && msg.img) {
+      for (let index = convTarget.messages.length - 1; index >= 0; index -= 1) {
+        const pending = convTarget.messages[index];
+        if (pending.id.startsWith('m-') && !pending.in && pending.img === msg.img && pending.text === msg.text) {
+          convTarget.messages[index] = msg;
+          if (currentConv?.id === convId) renderChatMessages();
+          renderConversations();
+          return;
+        }
+      }
+    }
     if (!alreadyExists) {
       convTarget.messages.push(msg);
       convTarget.lastTime = msg.time;
