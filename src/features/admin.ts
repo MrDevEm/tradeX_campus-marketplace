@@ -1180,6 +1180,10 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
                Suspend
              </button>`;
 
+        const deleteBtn = `<button type="button" class="btn-table-action is-danger" data-action="delete" data-id="${student.id}" data-name="${escapeHtml(student.fullName)}" data-email="${escapeHtml(student.email)}" title="Permanently delete this student account" style="background: transparent; border: 1px solid var(--admin-rose, #BE123C); color: var(--admin-rose, #BE123C); padding: 0 8px;" aria-label="Delete ${escapeHtml(student.fullName)}">
+               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+             </button>`;
+
         const initials = getInitials(student.fullName);
 
         return `
@@ -1201,8 +1205,9 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
             <td>${statusBadge}</td>
             <td style="font-size: 12px; font-family: var(--font-mono); color: var(--admin-text-muted);">${student.joinedAt}</td>
             <td style="text-align: right;">
-              <div style="display: flex; gap: 6px; justify-content: flex-end;">
+              <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
                 ${actionBtn}
+                ${deleteBtn}
               </div>
             </td>
           </tr>
@@ -1211,7 +1216,7 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
       .join('');
   }
 
-  async function handleStudentAction(action: 'suspend' | 'reactivate', studentId: string): Promise<void> {
+  async function handleStudentAction(action: 'suspend' | 'reactivate' | 'delete', studentId: string, studentName?: string, studentEmail?: string): Promise<void> {
     try {
       if (action === 'suspend') {
         const promptInput = await showPromptDialog({
@@ -1226,17 +1231,40 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'SUSPENDED';
         showToast('Student account suspended. They can no longer post listings or send messages.', 'warning');
-      } else {
+      } else if (action === 'reactivate') {
         await adminService.updateStudentStatus(studentId, 'APPROVED', 'Reactivated by staff');
         const s = studentsList.find((item) => item.id === studentId);
         if (s) s.status = 'APPROVED';
         showToast('Student account reactivated. Their marketplace access is restored.', 'success');
+      } else if (action === 'delete') {
+        const name = studentName || 'this student';
+        const email = studentEmail || '';
+        const confirmed = await showConfirmDialog({
+          title: 'Permanently Delete Student Account',
+          message: `Delete ${name}${email ? ` (${email})` : ''}?\n\nThis is permanent and cannot be undone. All their listings, messages, and verification data will be removed immediately.`,
+          confirmLabel: 'Delete User',
+          cancelLabel: 'Cancel',
+          danger: true,
+        });
+        if (!confirmed) return;
+
+        // Disable the row visually during the request
+        const row = studentsTbody?.querySelector<HTMLTableRowElement>(`tr[data-student-id="${studentId}"]`);
+        if (row) {
+          row.style.opacity = '0.5';
+          row.style.pointerEvents = 'none';
+        }
+
+        await adminService.deleteStudent(studentId);
+        studentsList = studentsList.filter((item) => item.id !== studentId);
+        showToast(`${name} has been permanently deleted.`, 'warning');
       }
       renderStudentsDirectory();
       updateSummaryCounts();
     } catch (err) {
       console.error('[Admin] Error performing student action:', err);
-      showToast('Could not update the student account status. Check your connection and try again.', 'error');
+      showToast('Could not complete the action. Check your connection and try again.', 'error');
+      renderStudentsDirectory(); // restore row if delete failed
     }
   }
 
@@ -1711,10 +1739,12 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
     const btn = target?.closest<HTMLButtonElement>('.btn-table-action');
     if (!btn) return;
 
-    const action = btn.getAttribute('data-action') as 'suspend' | 'reactivate' | null;
+    const action = btn.getAttribute('data-action') as 'suspend' | 'reactivate' | 'delete' | null;
     const studentId = btn.getAttribute('data-id');
     if (action && studentId) {
-      handleStudentAction(action, studentId);
+      const studentName = btn.getAttribute('data-name') || undefined;
+      const studentEmail = btn.getAttribute('data-email') || undefined;
+      void handleStudentAction(action, studentId, studentName, studentEmail);
     }
   });
 

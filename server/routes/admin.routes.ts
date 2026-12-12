@@ -45,6 +45,7 @@ adminRouter.patch(
   validateBody(updateStudentStatusSchema),
   adminController.updateStudentStatus
 );
+adminRouter.delete('/students/:id', adminController.deleteStudent);
 
 // Moderation Reports (both /reports/:id/action and /reports/:id/resolve supported)
 adminRouter.get('/reports', adminController.getReports);

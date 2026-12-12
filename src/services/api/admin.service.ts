@@ -171,6 +171,27 @@ export const adminService = {
     return true;
   },
 
+  async deleteStudent(id: string): Promise<boolean> {
+    if (!isApiConfigured()) {
+      const idx = localStudents.findIndex((s) => s.id === id);
+      if (idx === -1) return false;
+      const student = localStudents[idx];
+      localStudents.splice(idx, 1);
+      localAuditLogs.unshift({
+        id: 'aud-' + Date.now(),
+        timestamp: 'Today, ' + getFormattedNow(),
+        actorName: 'Campus Admin (You)',
+        action: 'USER_DELETED',
+        targetType: 'STUDENT',
+        targetName: `${student.fullName} (${student.studentId})`,
+        notes: 'Student account permanently deleted by campus admin.',
+      });
+      return true;
+    }
+    await apiRequest<void>(API_ENDPOINTS.admin.deleteStudent(id), { method: 'DELETE' });
+    return true;
+  },
+
   async fetchReports(): Promise<ModerationReport[]> {
     if (!isApiConfigured()) {
       return [...localReports];
