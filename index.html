@@ -1420,6 +1420,23 @@
             </div>
           </div>
 
+          <!-- Telegram username editor -->
+          <div style="background: #ffffff; border: 1px solid var(--brand-border); border-radius: 12px; padding: 18px 20px; margin-bottom: 16px;">
+            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="color: var(--emerald-700); flex-shrink: 0;" aria-hidden="true"><path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z"/></svg>
+              <span style="font-size: 14px; font-weight: 600; color: var(--brand-ink);">Telegram Username</span>
+            </div>
+            <p style="font-size: 12.5px; color: var(--brand-muted); margin-bottom: 10px;">Buyers will use this to reach you on Telegram to arrange campus meetups.</p>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <div style="position: relative; flex: 1;">
+                <span style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--brand-muted); font-size: 14px; pointer-events: none;">@</span>
+                <input type="text" id="dash-telegram-input" class="form-input" placeholder="your_username" maxlength="32" autocomplete="off" style="padding-left: 26px;" />
+              </div>
+              <button type="button" id="dash-telegram-save" class="btn-view-listing" style="white-space: nowrap; height: 42px; padding: 0 16px;">Save</button>
+            </div>
+            <p id="dash-telegram-status" style="font-size: 12px; margin-top: 6px; min-height: 16px;"></p>
+          </div>
+
           <div class="dash-stats-grid">
             <div class="dash-stat-card">
               <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Active Listings</div>

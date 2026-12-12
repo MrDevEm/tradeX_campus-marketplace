@@ -26,6 +26,8 @@ export const ENV = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '15m',
   GOOGLE_CLIENT_ID: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   CORS_ORIGINS: [
+    'https://tradex.pro.et',
+    'https://www.tradex.pro.et',
     'https://tradex-campus.onrender.com',
     'https://tradex-admin-dashboard03.onrender.com',
     'https://tradex-frontend-b4zg.onrender.com',
