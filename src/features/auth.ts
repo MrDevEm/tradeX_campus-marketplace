@@ -86,7 +86,6 @@ export function initAuth(): void {
   const btnGoogleFallback = document.getElementById('btn-google-fallback') as HTMLButtonElement | null;
   const googleStudentProfileFields = document.getElementById('google-student-profile-fields');
   const uploadFullNameInput = document.getElementById('upload-full-name') as HTMLInputElement | null;
-  const uploadStudentIdInput = document.getElementById('upload-student-id') as HTMLInputElement | null;
   const uploadAcademicYearSelect = document.getElementById('upload-academic-year') as HTMLSelectElement | null;
   const uploadTelegramInput = document.getElementById('upload-telegram-username') as HTMLInputElement | null;
   const registrationDepartment = initDepartmentSelect('register-department');
@@ -168,9 +167,6 @@ export function initAuth(): void {
         uploadFullNameInput.value = currentUser.fullName;
       }
       if (currentUser?.department && !profileDepartment.value()) profileDepartment.setValue(currentUser.department);
-      if (uploadStudentIdInput && currentUser?.studentId && !uploadStudentIdInput.value) {
-        uploadStudentIdInput.value = currentUser.studentId;
-      }
       if (uploadAcademicYearSelect && currentUser?.academicYear) {
         uploadAcademicYearSelect.value = currentUser.academicYear;
       }
@@ -623,7 +619,6 @@ export function initAuth(): void {
   formUploadId?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const fullName = uploadFullNameInput?.value.trim() ?? '';
-    const studentId = uploadStudentIdInput?.value.trim() ?? '';
     const department = profileDepartment.value();
     const academicYear = uploadAcademicYearSelect?.value ?? '1st Year';
     const telegramUsername = (uploadTelegramInput?.value.trim() ?? '').replace(/^@/, '');
@@ -652,7 +647,6 @@ export function initAuth(): void {
         academicYear,
         department,
         telegramUsername,
-        ...(studentId ? { studentId } : {}),
       });
       modalAuth?.classList.remove('is-open');
       if (status?.status === 'PENDING_APPROVAL') {
