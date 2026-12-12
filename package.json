@@ -67,8 +67,5 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  },
-  "prisma": {
-    "seed": "node --import tsx prisma/seed.ts"
   }
 }
