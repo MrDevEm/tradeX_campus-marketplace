@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { chatController } from '../controllers/chat.controller.ts';
 import { authenticateToken } from '../middleware/auth.ts';
 import { validateBody } from '../middleware/validate.ts';
-import { createConversationSchema, sendMessageSchema, restoreChatHistorySchema } from '../validators/dev3.validator.ts';
+import { createConversationSchema, editMessageSchema, sendMessageSchema, restoreChatHistorySchema } from '../validators/dev3.validator.ts';
 
 export const chatRouter = Router();
 
@@ -34,6 +34,13 @@ chatRouter.post(
   chatController.sendMessage
 );
 
+chatRouter.patch(
+  '/:id/messages/:messageId',
+  authenticateToken,
+  validateBody(editMessageSchema),
+  chatController.editMessage
+);
+
 // Aliases when mounted at /api/chat
 chatRouter.get(
   '/conversations',
@@ -59,6 +66,13 @@ chatRouter.post(
   authenticateToken,
   validateBody(sendMessageSchema),
   chatController.sendMessage
+);
+
+chatRouter.patch(
+  '/conversations/:id/messages/:messageId',
+  authenticateToken,
+  validateBody(editMessageSchema),
+  chatController.editMessage
 );
 
 chatRouter.get(

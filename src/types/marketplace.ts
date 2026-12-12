@@ -84,6 +84,8 @@ export interface ChatMessage {
   in: boolean;
   time: string;
   text: string;
+  read?: boolean;
+  edited?: boolean;
   img?: string;
   isMeetupProposal?: boolean;
   meetupDetails?: CampusMeetupSpot;

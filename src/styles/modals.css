@@ -968,9 +968,70 @@ body.chat-modal-open {
 }
 
 .chat-read-ticks {
-  color: var(--emerald-500);
+  color: #ffffff;
   display: inline-flex;
   align-items: center;
+}
+
+.chat-read-ticks.is-read {
+  color: #60a5fa;
+}
+
+.chat-edited-indicator {
+  display: inline-block;
+  margin-left: 5px;
+  color: currentColor;
+  opacity: .68;
+  font-size: 10px;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.chat-message-editor {
+  width: min(100%, 360px);
+  padding: 8px;
+  border-radius: 14px;
+  background: #047857;
+  color: #ffffff;
+}
+
+.chat-message-edit-input {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, .35);
+  border-radius: 9px;
+  background: rgba(0, 0, 0, .15);
+  color: #ffffff;
+  font: inherit;
+  resize: vertical;
+}
+
+.chat-message-edit-input:focus-visible { outline-color: #bfdbfe; }
+
+.chat-message-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.chat-message-edit-actions button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 255, 255, .32);
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.chat-message-edit-actions .chat-message-edit-save {
+  background: #ffffff;
+  color: #065f46;
 }
 
 /* Shared Listing Card Bubble */

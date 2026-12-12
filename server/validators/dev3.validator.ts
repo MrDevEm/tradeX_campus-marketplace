@@ -26,6 +26,10 @@ export const sendMessageSchema = z.object({
   idempotencyKey: z.string().trim().min(1).max(128).optional(),
 });
 
+export const editMessageSchema = z.object({
+  text: z.string().trim().min(1, 'Message text cannot be empty').max(10000),
+});
+
 export const reviewVerificationSchema = z.object({
   action: z.enum(['APPROVE', 'REJECT']),
   rejectionReason: z.string().optional(),

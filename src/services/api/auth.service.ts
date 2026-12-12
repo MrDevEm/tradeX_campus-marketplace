@@ -319,7 +319,7 @@ export const authService = {
       const isApproved = status === 'APPROVED';
       return {
         status,
-        badge: isApproved ? 'Verified Student' : status === 'PENDING_APPROVAL' ? 'Pending Review' : 'Action Required',
+        badge: isApproved ? 'Account approved' : status === 'PENDING_APPROVAL' ? 'Pending Review' : 'Action Required',
         emailConfirmed: status !== 'PENDING_EMAIL',
         idDocumentUploaded: Boolean(current?.idDocumentUploaded),
         rejectionReason: current?.rejectionReason,

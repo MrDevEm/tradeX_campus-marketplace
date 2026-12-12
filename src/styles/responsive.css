@@ -65,7 +65,7 @@
     background: #0b1f19;
     border-top: 1px solid rgba(255, 255, 255, 0.10);
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
     align-items: center;
     gap: 4px;
     z-index: 65;
@@ -111,7 +111,6 @@
 
   .nav-item[href="#how-it-works"],
   .nav-item[href="#community"],
-  .nav-links .nav-item-my-listings,
   .btn-dashboard-toggle,
   .btn-mobile-menu,
   .mobile-nav-drawer,
@@ -145,6 +144,16 @@
     cursor: pointer;
   }
 
+  /* Keep the primary mobile actions in a predictable, task-focused order. */
+  .nav-links > .nav-item[href="#stage"] { order: 1; }
+  .nav-links > .nav-item[href="#marketplace"] { order: 2; }
+  .nav-links > .nav-item-post { order: 3; }
+  .nav-links > .nav-item-my-listings {
+    order: 4;
+    display: inline-flex !important;
+  }
+  .nav-links > .nav-item-profile { order: 5; }
+
   .btn-login {
     padding: 0 14px;
     height: 34px;
@@ -169,8 +178,7 @@
   .stage {
     width: 100%;
     max-width: 100%;
-    min-height: 100vh;
-    min-height: 100svh;
+    min-height: auto;
     height: auto;
     display: flex;
     flex-direction: column;
@@ -340,6 +348,11 @@
 
   .section-wrap {
     padding: 52px 18px;
+  }
+
+  /* Bring the marketplace controls closer to the hero actions on phones. */
+  #marketplace {
+    padding-top: 24px;
   }
 
   .how-it-works-section {
@@ -662,7 +675,7 @@
 /* Compact Phone Refinement (<= 420px) */
 @media (max-width: 420px) {
   .stage {
-    padding: 68px 12px 36px;
+    padding: 68px 12px 20px;
   }
 
   .top-navbar {

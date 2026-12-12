@@ -214,7 +214,6 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       const profile = await listingsService.fetchSeller(id);
       if (selectedListingForChat?.id !== id || !profile) return;
       sellerProfile.innerHTML = `<h4>${escapeHtml(profile.displayName)}</h4>
-        ${profile.verifiedStudent ? '<span class="seller-verification">Verified student</span>' : ''}
         ${profile.department ? `<p>${escapeHtml(profile.department)}</p>` : ''}
         <p>${profile.publicContact ? `Public contact: ${escapeHtml(profile.publicContact)}` : 'Contact this seller through TradeX chat.'}</p>
         <h5>Other available listings</h5>
@@ -368,7 +367,6 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
           <img class="listing-img" src="${escapeHtml(variantUrl(item.img, 'card'))}"${cardSrcSet ? ` srcset="${escapeHtml(cardSrcSet)}" sizes="${CARD_IMAGE_SIZES}"` : ''} alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" width="640" height="480" ${imageFallbackAttributes(item.img)} />
           <span class="listing-badge-type ${escapeHtml(badgeClass)}">${escapeHtml(badgeLabel)}</span>
           <span class="listing-badge-condition">${escapeHtml(item.condition)}</span>
-          ${(item.images?.length ?? 0) > 1 ? `<span class="listing-image-count">${item.images!.length} photos</span>` : ''}
         </div>
         <div class="listing-body">
           <div class="listing-price-row">
@@ -712,7 +710,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
       priceLabel,
       condition,
       seller: 'You (Student)',
-      dept: 'Verified Student',
+      dept: 'Student',
       desc,
       img: defaultImg,
       saved: false,

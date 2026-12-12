@@ -250,7 +250,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     const ticksHtml = m.in
       ? ''
       : `
-      <span class="chat-read-ticks" aria-label="Read">
+      <span class="chat-read-ticks${m.read ? ' is-read' : ''}" aria-label="${m.read ? 'Read' : 'Sent'}">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 12 6 17 16 7"></polyline><polyline points="8 12 13 17 23 7"></polyline></svg>
       </span>
     `;
@@ -276,12 +276,13 @@ export function initMessaging(options: MessagingOptions): MessagingController {
          </div>`
       : '';
 
+    const editedHtml = m.edited ? '<span class="chat-edited-indicator">Edited</span>' : '';
     const bodyHtml = m.img
       ? `<div class="msg-bubble ${m.in ? 'msg-in' : 'msg-out'} msg-photo-bubble" data-photo-src="${escapeHtml(m.img)}">
            <img src="${escapeHtml(m.img)}" alt="Shared photo" />
-           ${m.text ? `<div class="msg-photo-caption">${safeText}</div>` : ''}
+           ${m.text ? `<div class="msg-photo-caption">${safeText} ${editedHtml}</div>` : editedHtml}
          </div>`
-      : `<div class="msg-bubble ${m.in ? 'msg-in' : 'msg-out'}">${safeText}${meetupCardHtml}</div>`;
+      : `<div class="msg-bubble ${m.in ? 'msg-in' : 'msg-out'}">${safeText}${meetupCardHtml}${editedHtml}</div>`;
 
     group.innerHTML = `
       <div class="chat-msg-meta">
@@ -295,6 +296,12 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       openChatLightbox(photoEl.getAttribute('data-photo-src'));
     });
 
+    const textBubble = group.querySelector<HTMLElement>('.msg-bubble:not(.msg-photo-bubble)');
+    textBubble?.addEventListener('click', (event) => {
+      if (m.in || (event.target as Element).closest('button, a')) return;
+      startEditingMessage(m, group);
+    });
+
     const delBtn = group.querySelector('.chat-msg-delete-btn');
     delBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -302,6 +309,41 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     });
 
     return group;
+  }
+
+  async function startEditingMessage(message: ChatMessage, group: HTMLDivElement): Promise<void> {
+    if (message.in || group.querySelector('.chat-message-editor')) return;
+    const bubble = group.querySelector<HTMLElement>('.msg-bubble');
+    if (!bubble) return;
+    const editor = document.createElement('div');
+    editor.className = `chat-message-editor ${message.in ? 'msg-in' : 'msg-out'}`;
+    editor.innerHTML = `<textarea class="chat-message-edit-input" rows="2" aria-label="Edit message"></textarea>
+      <div class="chat-message-edit-actions"><button type="button" class="chat-message-edit-cancel">Cancel</button><button type="button" class="chat-message-edit-save">Save</button></div>`;
+    const input = editor.querySelector<HTMLTextAreaElement>('textarea');
+    const cancel = editor.querySelector<HTMLButtonElement>('.chat-message-edit-cancel');
+    const save = editor.querySelector<HTMLButtonElement>('.chat-message-edit-save');
+    if (!input || !cancel || !save) return;
+    input.value = message.text;
+    bubble.replaceWith(editor);
+    input.focus();
+    cancel.addEventListener('click', () => renderChatMessages());
+    save.addEventListener('click', async () => {
+      const text = input.value.trim();
+      if (!text) { showToast('Message cannot be empty.', 'warning'); input.focus(); return; }
+      save.disabled = true;
+      try {
+        const updated = isApiConfigured()
+          ? await messagingService.editMessage(currentConv?.id || '', message.id, text)
+          : { ...message, text, edited: true };
+        if (!updated || !currentConv) throw new Error('Could not update the message.');
+        const index = currentConv.messages.findIndex((item) => item.id === message.id);
+        if (index >= 0) currentConv.messages[index] = { ...currentConv.messages[index], ...updated, text, edited: true };
+        renderChatMessages();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not update the message.', 'error');
+        save.disabled = false;
+      }
+    });
   }
 
   function appendMessageToThread(m: ChatMessage): void {
@@ -1073,7 +1115,14 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       return;
     }
 
-    const alreadyExists = convTarget.messages.some((m) => m.id === msg.id);
+    const existingIndex = convTarget.messages.findIndex((m) => m.id === msg.id);
+    if (msg.edited && existingIndex >= 0) {
+      convTarget.messages[existingIndex] = { ...convTarget.messages[existingIndex], ...msg };
+      if (currentConv?.id === convId) renderChatMessages();
+      renderConversations();
+      return;
+    }
+    const alreadyExists = existingIndex >= 0;
     if (!alreadyExists) {
       convTarget.messages.push(msg);
       convTarget.lastTime = msg.time;
@@ -1088,7 +1137,14 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
   });
 
-  chatService.onConversationRead(() => refreshRemoteConversations(false));
+  chatService.onConversationRead(({ conversationId, messageIds = [] }) => {
+    const conv = activeConversations.find((item) => item.id === conversationId);
+    if (!conv) return;
+    const ids = new Set(messageIds);
+    conv.messages.forEach((message) => { if (ids.has(message.id)) message.read = true; });
+    if (currentConv?.id === conversationId) renderChatMessages();
+    renderConversations();
+  });
 
   chatService.onTyping(({ conversationId, sender, isTyping }) => {
     if (currentConv && currentConv.id === conversationId && chatTypingIndicator) {
