@@ -1,5 +1,6 @@
 import { configureAuthenticationNavigation, resumeAfterAuthentication } from '../src/utils/authNavigation';
 import '../src/styles/index.css';
+import 'cropperjs/dist/cropper.css';
 import './admin.css';
 
 import { initAdmin } from '../src/features/admin.ts';
@@ -8,6 +9,7 @@ import { chatService } from '../src/services/api/chat.service.ts';
 import { getStoredAuthToken } from '../src/services/api/client.ts';
 import { listingsService } from '../src/services/api/listings.service.ts';
 import { isApiConfigured } from '../src/config/env.ts';
+import { installImageFallbackHandler } from '../src/utils/imageVariants.ts';
 import type { Listing } from '../src/types/marketplace.ts';
 import type { MarketplaceController } from '../src/features/marketplace.ts';
 
@@ -318,5 +320,6 @@ function setupAuthGate() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  installImageFallbackHandler();
   setupAuthGate();
 });

@@ -1,4 +1,5 @@
 import './styles/index.css';
+import 'cropperjs/dist/cropper.css';
 
 import { initMobileInformation } from './features/mobileInformation';
 import { initAdmin } from './features/admin';
@@ -9,9 +10,11 @@ import { initMarketplace } from './features/marketplace';
 import { initMessaging } from './features/messaging';
 import { initNavbar } from './features/navbar';
 import { initHistoryNavigation } from './utils/historyNav';
+import { installImageFallbackHandler } from './utils/imageVariants';
 import type { Listing } from './types/marketplace';
 
 function bootstrapTradeX(): void {
+  installImageFallbackHandler();
   initHeroCarousel();
   initMobileInformation();
   initNavbar();

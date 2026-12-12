@@ -583,7 +583,7 @@
   }
 
   .listing-img-wrap {
-    height: 200px;
+    aspect-ratio: 4 / 3;
   }
 
   .listing-body {
@@ -741,7 +741,7 @@
   }
 
   .listing-img-wrap {
-    height: 184px;
+    aspect-ratio: 4 / 3;
   }
 
   .listing-body {

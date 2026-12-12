@@ -88,12 +88,24 @@ export function createApp() {
   // Body parsing middleware
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  // Raw image bodies avoid base64 inflation (~33%) on the upload endpoint.
+  app.use(express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '12mb' }));
 
   // Protect private student ID card documents from public access
   app.use('/uploads/id-cards', authenticateToken, requireRole('ADMIN', 'SUPERADMIN'));
 
-  // Serve non-sensitive uploaded media statically, falling back to PostgreSQL UploadedAsset
-  app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
+  // Serve non-sensitive uploaded media statically, falling back to PostgreSQL UploadedAsset.
+  // Uploaded filenames are unique per upload, so they can be cached immutably.
+  app.use(
+    '/uploads',
+    express.static(path.resolve(process.cwd(), 'uploads'), {
+      setHeaders: (res, filePath) => {
+        const isPrivate = filePath.includes(`${path.sep}id-cards${path.sep}`);
+        res.setHeader('Cache-Control', isPrivate ? 'private, no-store' : 'public, max-age=31536000, immutable');
+        res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      },
+    })
+  );
   app.use('/uploads', async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       next();
@@ -101,7 +113,12 @@ export function createApp() {
     }
     try {
       const key = req.path.replace(/^\/+/, '');
-      const asset = await storageService.getStoredAsset(key);
+      const isPrivate = key.startsWith('id-cards/');
+
+      // Legacy images have no optimized variants yet: generate on first request.
+      const asset = isPrivate
+        ? await storageService.getStoredAsset(key)
+        : (await storageService.getStoredAsset(key)) ?? (await storageService.getOrCreateVariant(key));
       if (!asset) {
         next();
         return;
@@ -109,7 +126,7 @@ export function createApp() {
       res.setHeader('Content-Type', asset.mimeType);
       res.setHeader(
         'Cache-Control',
-        key.startsWith('id-cards/') ? 'private, no-store' : 'public, max-age=31536000, immutable'
+        isPrivate ? 'private, no-store' : 'public, max-age=31536000, immutable'
       );
       res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
       res.status(200).send(asset.data);

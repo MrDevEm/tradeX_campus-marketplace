@@ -1,0 +1,104 @@
+/* 4:3 product image cropper (listing create/edit). */
+
+.crop-modal {
+  z-index: 1200;
+}
+
+.crop-modal-box {
+  width: min(760px, calc(100vw - 32px));
+  max-width: 760px;
+}
+
+.crop-stage {
+  width: 100%;
+  height: clamp(240px, 46vh, 420px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #0b1f19;
+}
+
+.crop-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.crop-preview-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.crop-preview-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--brand-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.crop-preview-frame {
+  width: 200px;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--brand-border);
+  border-radius: 10px;
+  background: #f5f4ef;
+}
+
+.crop-hint {
+  flex: 1 1 220px;
+  margin: 0;
+  color: var(--brand-body);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.crop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.crop-actions > button {
+  min-height: 44px;
+}
+
+body.crop-modal-open {
+  overflow: hidden;
+}
+
+/* Larger, touch-friendly cropper handles. */
+.cropper-point {
+  width: 14px;
+  height: 14px;
+}
+
+.cropper-line {
+  background-color: #06d6a0;
+}
+
+.cropper-view-box {
+  outline: 2px solid rgba(6, 214, 160, 0.85);
+}
+
+@media (max-width: 560px) {
+  .crop-preview-frame {
+    width: 140px;
+  }
+
+  .crop-actions {
+    justify-content: stretch;
+  }
+
+  .crop-actions > button {
+    flex: 1 1 100%;
+  }
+}

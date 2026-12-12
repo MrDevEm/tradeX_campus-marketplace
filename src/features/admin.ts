@@ -1,6 +1,12 @@
 import { initListingFormRules } from '../utils/listingFormRules';
 import { requireAuthentication } from '../utils/authNavigation';
 import { initListingPhotos } from '../utils/listingPhotos';
+import {
+  buildSrcSet,
+  imageFallbackAttributes,
+  THUMB_IMAGE_SIZES,
+  variantUrl,
+} from '../utils/imageVariants';
 import { isApiConfigured } from '../config/env';
 import { adminService, authService, listingsService, chatService } from '../services/api';
 import type {
@@ -576,12 +582,13 @@ export function initAdmin(marketplaceCtrl?: MarketplaceController): void {
               ? 'Mark Given Away'
               : 'Mark Sold';
         const sellerInitials = getInitials(item.seller || 'Student');
+        const thumbSrcSet = buildSrcSet(item.img);
 
         return `
           <tr data-prod-id="${escapeHtml(item.id)}">
             <td>
               <div class="admin-prod-cell">
-                <img src="${escapeHtml(item.img)}" class="admin-prod-thumb" alt="${escapeHtml(item.title)}" onerror="this.src='/images/listings/college-textbooks.jpg'" />
+                <img src="${escapeHtml(variantUrl(item.img, 'thumb'))}"${thumbSrcSet ? ` srcset="${escapeHtml(thumbSrcSet)}" sizes="${THUMB_IMAGE_SIZES}"` : ''} class="admin-prod-thumb" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" ${imageFallbackAttributes(item.img)} />
                 <div style="min-width: 0;">
                   <div class="admin-prod-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</div>
                   <div class="admin-prod-meta">

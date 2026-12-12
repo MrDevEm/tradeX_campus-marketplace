@@ -469,7 +469,9 @@ describe('DOM Component: Public Marketplace (src/features/marketplace.ts)', () =
     await new Promise((r) => setTimeout(r, 30));
 
     expect(document.querySelectorAll('#create-photo-list .photo-editor-item')).toHaveLength(1);
-    expect(compressSpy).not.toHaveBeenCalled();
+    // Photos are read and prepared at selection time (mobile picker handles can
+    // expire), but nothing is uploaded until the listing is published.
+    expect(compressSpy).toHaveBeenCalled();
     expect(uploadSpy).not.toHaveBeenCalled();
 
     (document.getElementById('create-title') as HTMLInputElement).value = 'DSLR Camera';

@@ -3,6 +3,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testconta
 import { execFileSync, spawn } from 'node:child_process';
 import http from 'node:http';
 import request from 'supertest';
+import sharp from 'sharp';
 import { WebSocket, type WebSocketServer } from 'ws';
 import type { PrismaClient } from '@prisma/client';
 
@@ -152,6 +153,12 @@ describe('Admin listing publication with a per-listing public seller name', () =
         localStorage.setItem('tradex_auth_user', JSON.stringify({ id, fullName: 'admin Real Account', email: 'admin@mu.edu.et', role: 'ADMIN', status: 'APPROVED', verified: true }));
       }, { token: tokens.admin, id: ids.admin });
       let publishedId = '';
+      // Realistic fixture: the upload pipeline rejects 1x1 placeholders.
+      const productPng = await sharp({
+        create: { width: 320, height: 240, channels: 3, background: { r: 240, g: 240, b: 240 } },
+      })
+        .png()
+        .toBuffer();
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 1000 });
         await page.goto(`http://127.0.0.1:${frontendPort}/admin/index.html`, { waitUntil: 'domcontentloaded' });
@@ -161,7 +168,7 @@ describe('Admin listing publication with a per-listing public seller name', () =
         await page.locator('#admin-new-title').fill(`Browser product ${width}`);
         await page.locator('#admin-new-price').fill('199.50');
         expect(await page.locator('#admin-new-spot').count()).toBe(0);
-        await page.locator('#admin-new-image-file').setInputFiles({ name: 'product.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jJ1sAAAAASUVORK5CYII=', 'base64') });
+        await page.locator('#admin-new-image-file').setInputFiles({ name: 'product.png', mimeType: 'image/png', buffer: productPng });
         await page.locator('#admin-image-preview').waitFor({ state: 'visible' });
         await page.locator('#admin-new-seller-name').scrollIntoViewIfNeeded();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

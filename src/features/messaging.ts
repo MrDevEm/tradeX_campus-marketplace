@@ -6,6 +6,7 @@ import { authService, messagingService, chatService, notificationService, CAMPUS
 import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listing } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 import { showToast } from '../utils/feedback';
+import { imageFallbackAttributes, setImageSource, variantUrl } from '../utils/imageVariants';
 
 export interface MessagingController {
   openChatForListing: (item: Listing) => void;
@@ -550,7 +551,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     if (chatListingStrip) {
       chatListingStrip.classList.remove('is-hidden');
       if (chatStripImg) {
-        chatStripImg.src = listingImg;
+        setImageSource(chatStripImg, variantUrl(listingImg, 'thumb'));
         chatStripImg.alt = currentConv.item || 'Listing';
       }
       if (chatStripTitle) chatStripTitle.textContent = currentConv.item || 'Campus Listing';
@@ -570,7 +571,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       <div class="chat-msg-meta">${escapeHtml(currentConv.messages[0]?.time || currentConv.lastTime || '11:05')}</div>
       <button type="button" class="chat-listing-card-bubble" id="btn-chat-listing-card">
         <div class="chat-listing-thumb-wrap">
-          <img src="${escapeHtml(listingImg)}" alt="${escapeHtml(currentConv.item)}" onerror="this.src='/images/products/laptop.jpg'" />
+          <img src="${escapeHtml(variantUrl(listingImg, 'thumb'))}" alt="${escapeHtml(currentConv.item)}" loading="lazy" decoding="async" ${imageFallbackAttributes(listingImg)} />
           <span class="chat-listing-corner-badge" aria-hidden="true">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
           </span>
