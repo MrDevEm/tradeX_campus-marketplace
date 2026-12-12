@@ -409,6 +409,15 @@ export function initDashboard(options: DashboardOptions): void {
     if (dashProfileWrap) dashProfileWrap.style.display = 'block';
     if (dashListingsWrap) dashListingsWrap.style.display = 'none';
     if (dashSavedWrap) dashSavedWrap.style.display = 'none';
+
+    // Pre-fill Telegram field from stored user
+    const telegramInput = document.getElementById('dash-telegram-input') as HTMLInputElement | null;
+    const telegramStatus = document.getElementById('dash-telegram-status');
+    const currentUser = authService.getCurrentUser();
+    if (telegramInput && currentUser?.telegramUsername) {
+      telegramInput.value = currentUser.telegramUsername;
+    }
+    if (telegramStatus) telegramStatus.textContent = '';
   }
 
   function showListingsView(): void {
@@ -560,6 +569,37 @@ export function initDashboard(options: DashboardOptions): void {
   btnMyListingsNav?.addEventListener('click', () => openDashboard('listings'));
   document.getElementById('user-menu-my-listings')?.addEventListener('click', () => openDashboard('listings'));
   document.getElementById('mobile-btn-my-listings')?.addEventListener('click', () => openDashboard('listings'));
+
+  // Telegram username save handler
+  document.getElementById('dash-telegram-save')?.addEventListener('click', async () => {
+    const input = document.getElementById('dash-telegram-input') as HTMLInputElement | null;
+    const statusEl = document.getElementById('dash-telegram-status');
+    const saveBtn = document.getElementById('dash-telegram-save') as HTMLButtonElement | null;
+    if (!input) return;
+
+    const value = input.value.replace(/^@/, '').trim();
+
+    if (!value) {
+      if (statusEl) { statusEl.textContent = 'Enter a Telegram username.'; statusEl.style.color = 'var(--error, #dc2626)'; }
+      return;
+    }
+    if (!/^[a-zA-Z0-9_]{5,32}$/.test(value)) {
+      if (statusEl) { statusEl.textContent = 'Must be 5–32 characters: letters, numbers, or underscores only.'; statusEl.style.color = 'var(--error, #dc2626)'; }
+      return;
+    }
+
+    if (saveBtn) saveBtn.disabled = true;
+    if (statusEl) { statusEl.textContent = 'Saving…'; statusEl.style.color = 'var(--brand-muted)'; }
+
+    try {
+      await authService.updateProfile({ telegramUsername: value });
+      if (statusEl) { statusEl.textContent = `Saved! Buyers can now reach you at @${value} on Telegram.`; statusEl.style.color = 'var(--emerald-700)'; }
+    } catch {
+      if (statusEl) { statusEl.textContent = 'Could not save. Please try again.'; statusEl.style.color = 'var(--error, #dc2626)'; }
+    } finally {
+      if (saveBtn) saveBtn.disabled = false;
+    }
+  });
 
   document.querySelectorAll('#nav-links a.nav-item').forEach((link) => {
     link.addEventListener('click', () => {

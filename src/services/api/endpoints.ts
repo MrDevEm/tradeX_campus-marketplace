@@ -12,6 +12,7 @@ export const API_ENDPOINTS = {
     verifyEmail: '/auth/verify-email',
     resendOtp: '/auth/resend-otp',
     uploadStudentId: '/verification/upload-id',
+    updateProfile: '/auth/profile',
     logout: '/auth/logout',
     session: '/auth/session',
     refresh: '/auth/refresh',

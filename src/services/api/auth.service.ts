@@ -277,6 +277,30 @@ export const authService = {
     return status;
   },
 
+  async updateProfile(payload: { telegramUsername: string }): Promise<AuthUser | null> {
+    const clean = payload.telegramUsername.replace(/^@/, '').trim();
+    if (!isApiConfigured()) {
+      const current = getStoredAuthUser();
+      if (current) {
+        const updated: AuthUser = { ...current, telegramUsername: clean || undefined };
+        setStoredAuthUser(updated);
+        notifyAuthListeners(updated);
+        return updated;
+      }
+      return null;
+    }
+    const result = await apiRequest<{ user: AuthUser }>(API_ENDPOINTS.auth.updateProfile, {
+      method: 'PATCH',
+      body: { telegramUsername: clean },
+    });
+    if (result?.user) {
+      setStoredAuthUser(result.user);
+      notifyAuthListeners(result.user);
+      return result.user;
+    }
+    return null;
+  },
+
   async getVerificationStatus(): Promise<VerificationStatus | null> {
     if (!isApiConfigured()) {
       const current = getStoredAuthUser();

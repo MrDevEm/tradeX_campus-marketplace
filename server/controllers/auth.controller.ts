@@ -402,6 +402,49 @@ export const authController = {
     }
   },
 
+  async updateProfile(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) {
+        throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+      }
+      const { telegramUsername } = req.body as { telegramUsername?: string };
+
+      if (telegramUsername !== undefined) {
+        const clean = telegramUsername.replace(/^@/, '').trim();
+        if (clean && !/^[a-zA-Z0-9_]{5,32}$/.test(clean)) {
+          throw new AppError(
+            'Telegram usernames must be 5–32 characters and contain only letters, numbers, or underscores.',
+            400,
+            'VALIDATION_ERROR'
+          );
+        }
+        await prisma.studentProfile.upsert({
+          where: { userId: req.user.id },
+          create: {
+            userId: req.user.id,
+            studentId: `ID-${Date.now().toString().slice(-6)}`,
+            department: 'General Studies',
+            academicYear: 'Current Student',
+            telegramUsername: clean || null,
+          },
+          update: { telegramUsername: clean || null },
+        });
+      }
+
+      const updated = await prisma.user.findUnique({
+        where: { id: req.user.id },
+        include: {
+          studentProfile: true,
+          verificationRequests: { orderBy: { submittedAt: 'desc' }, take: 5 },
+        },
+      });
+      if (!updated) throw new AppError('User not found.', 404, 'NOT_FOUND');
+      return sendSuccess(res, { user: formatAuthUser(updated) }, 200);
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async getGoogleConfig(_req: Request, res: Response) {
     const clientId = (process.env.GOOGLE_CLIENT_ID || ENV.GOOGLE_CLIENT_ID || '').trim();
     return sendSuccess(res, {

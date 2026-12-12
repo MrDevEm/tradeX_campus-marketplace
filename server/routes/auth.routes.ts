@@ -34,3 +34,4 @@ authRouter.post('/refresh-token', authRateLimiter, validateBody(refreshTokenSche
 authRouter.post('/logout', authController.logout);
 authRouter.get('/verification-status', authenticateToken, authController.getVerificationStatus);
 authRouter.get('/session', authenticateToken, authController.getSession);
+authRouter.patch('/profile', authenticateToken, authController.updateProfile);
