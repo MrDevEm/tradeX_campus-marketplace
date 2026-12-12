@@ -68,14 +68,17 @@ export function initListingPhotos(options: {
           <img src="${escapeHtml(photo.preview)}" alt="Product photo ${i + 1}" loading="lazy" decoding="async" />
           ${photo.cropped ? '<span class="photo-editor-cropped-badge">4:3 cropped</span>' : ''}
         </div>
-        <span>${i === 0 ? 'Primary photo' : `Photo ${i + 1}`}</span>
-        <div class="photo-editor-actions">
+        <span class="photo-editor-label">${i === 0 ? 'Primary photo' : `Photo ${i + 1}`}</span>
+        <details class="photo-editor-menu">
+          <summary>Manage photo</summary>
+          <div class="photo-editor-actions">
           <button type="button" data-photo-action="crop" ${busy || options.isLocked?.() ? 'disabled' : ''} aria-label="Crop photo ${i + 1}">Crop</button>
           ${photo.cropped ? `<button type="button" data-photo-action="reset-crop" ${busy || options.isLocked?.() ? 'disabled' : ''} aria-label="Reset crop for photo ${i + 1}">Reset crop</button>` : ''}
           <button type="button" data-photo-action="primary" ${i === 0 || busy || options.isLocked?.() ? 'disabled' : ''} aria-label="Make photo ${i + 1} primary">Make primary</button>
           <button type="button" data-photo-action="left" ${i === 0 || busy || options.isLocked?.() ? 'disabled' : ''} aria-label="Move photo ${i + 1} earlier">Move earlier</button>
           <button type="button" data-photo-action="remove" ${busy || options.isLocked?.() ? 'disabled' : ''} aria-label="Remove photo ${i + 1}">Remove</button>
-        </div>
+          </div>
+        </details>
       </div>`
         )
         .join('');
