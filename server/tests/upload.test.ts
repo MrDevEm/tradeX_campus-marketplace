@@ -60,8 +60,10 @@ describe('Feature: S3 & Object Storage Service (/api/upload)', () => {
   });
 
   describe('POST /api/upload/direct & Base64 Offloading', () => {
+    // A valid 64×64 grey JPEG that passes the IMAGE_LIMITS.minDimension (64 px) guard.
+    // The original 1×1 fixture was rejected with IMAGE_TOO_SMALL.
     const sampleBase64 =
-      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+      'data:image/jpeg;base64,/9j/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCABAAEADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFAEBAAAAAAAAAAAAAAAAAAAAAP/EABQRAQAAAAAAAAAAAAAAAAAAAAD/2gAMAwEAAhEDEQA/AKwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH/2Q==';
 
     it('offloads base64 images to storage URL and avoids database bloat', async () => {
       if (!studentToken) return;

@@ -1450,6 +1450,15 @@ body.chat-modal-open {
   color: #FCA5A5;
 }
 
+#btn-chat-trust {
+  gap: 2px;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+
+#btn-chat-trust:hover {
+  background-color: rgb(22, 58, 47);
+}
+
 /* Accordion Sections in Right Panel (Smooth Grid Collapse) */
 .chat-accordion {
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
