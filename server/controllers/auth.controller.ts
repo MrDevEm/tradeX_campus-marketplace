@@ -407,7 +407,33 @@ export const authController = {
       if (!req.user) {
         throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
       }
-      const { telegramUsername } = req.body as { telegramUsername?: string };
+      const { telegramUsername, fullName, department } = req.body as {
+        telegramUsername?: string;
+        fullName?: string;
+        department?: string;
+      };
+
+      if (fullName !== undefined) {
+        const cleanName = fullName.trim();
+        if (cleanName.length < 2 || cleanName.length > 120) {
+          throw new AppError('Full name must be between 2 and 120 characters.', 400, 'VALIDATION_ERROR');
+        }
+        await prisma.user.update({ where: { id: req.user.id }, data: { fullName: cleanName } });
+      }
+
+      if (department !== undefined) {
+        const cleanDepartment = department.trim();
+        if (cleanDepartment.length > 120) {
+          throw new AppError('Department must be 120 characters or fewer.', 400, 'VALIDATION_ERROR');
+        }
+        const existingProfile = await prisma.studentProfile.findUnique({ where: { userId: req.user.id } });
+        if (existingProfile) {
+          await prisma.studentProfile.update({
+            where: { userId: req.user.id },
+            data: { department: cleanDepartment || 'General Studies' },
+          });
+        }
+      }
 
       if (telegramUsername !== undefined) {
         const clean = telegramUsername.replace(/^@/, '').trim();

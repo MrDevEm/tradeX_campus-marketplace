@@ -31,6 +31,8 @@ export const API_ENDPOINTS = {
       `/conversations/${encodeURIComponent(conversationId)}/messages`,
     deleteMessage: (conversationId: string, messageId: string) =>
       `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
+    editMessage: (conversationId: string, messageId: string) =>
+      `/conversations/${encodeURIComponent(conversationId)}/messages/${encodeURIComponent(messageId)}`,
     restoreMessages: (conversationId: string) => `/conversations/${encodeURIComponent(conversationId)}/messages/restore`,
     restoreConversation: (conversationId: string) => `/conversations/${encodeURIComponent(conversationId)}/restore`,
     pinConversation: (conversationId: string) =>

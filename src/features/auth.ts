@@ -244,7 +244,7 @@ export function initAuth(): void {
         verifyStatusHeading.textContent = 'Account Verified';
         verifyStatusDesc.textContent =
           'Your student account is verified. You have full permissions to post listings, message peers, and participate in campus exchanges.';
-        verifyInfoBadge.textContent = 'Verified Student';
+        verifyInfoBadge.textContent = 'Account approved';
         verifyInfoBadge.style.color = 'var(--emerald-700)';
         verifyInfoOtp.textContent = 'Confirmed';
         verifyInfoOtp.style.color = 'var(--emerald-700)';

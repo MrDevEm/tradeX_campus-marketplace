@@ -213,14 +213,14 @@ export function initNavbar(): void {
       if (navUserName) navUserName.textContent = firstName;
       if (navUserStatusDot) {
         navUserStatusDot.classList.toggle('is-pending', !isApproved);
-        navUserStatusDot.title = isApproved ? 'Verified Student' : isPending ? 'Pending Verification' : 'Verification Required';
+        navUserStatusDot.title = isApproved ? 'Account approved' : isPending ? 'Pending Verification' : 'Verification Required';
       }
 
       if (userDropdownFullname) userDropdownFullname.textContent = user.fullName;
       if (userDropdownEmail) userDropdownEmail.textContent = user.email;
       if (userDropdownBadge) {
         userDropdownBadge.textContent = isApproved
-          ? 'Verified Student'
+          ? 'Account approved'
           : isPending
             ? 'Pending Review'
             : user.status === 'REJECTED'

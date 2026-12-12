@@ -277,12 +277,19 @@ export const authService = {
     return status;
   },
 
-  async updateProfile(payload: { telegramUsername: string }): Promise<AuthUser | null> {
-    const clean = payload.telegramUsername.replace(/^@/, '').trim();
+  async updateProfile(payload: { telegramUsername?: string; fullName?: string; department?: string }): Promise<AuthUser | null> {
+    const cleanTelegram = payload.telegramUsername?.replace(/^@/, '').trim();
+    const cleanName = payload.fullName?.trim();
+    const cleanDepartment = payload.department?.trim();
     if (!isApiConfigured()) {
       const current = getStoredAuthUser();
       if (current) {
-        const updated: AuthUser = { ...current, telegramUsername: clean || undefined };
+        const updated: AuthUser = {
+          ...current,
+          ...(cleanName !== undefined ? { fullName: cleanName } : {}),
+          ...(cleanDepartment !== undefined ? { department: cleanDepartment || undefined } : {}),
+          ...(cleanTelegram !== undefined ? { telegramUsername: cleanTelegram || undefined } : {}),
+        };
         setStoredAuthUser(updated);
         notifyAuthListeners(updated);
         return updated;
@@ -291,7 +298,11 @@ export const authService = {
     }
     const result = await apiRequest<{ user: AuthUser }>(API_ENDPOINTS.auth.updateProfile, {
       method: 'PATCH',
-      body: { telegramUsername: clean },
+      body: {
+        ...(cleanTelegram !== undefined ? { telegramUsername: cleanTelegram } : {}),
+        ...(cleanName !== undefined ? { fullName: cleanName } : {}),
+        ...(cleanDepartment !== undefined ? { department: cleanDepartment } : {}),
+      },
     });
     if (result?.user) {
       setStoredAuthUser(result.user);
@@ -308,7 +319,7 @@ export const authService = {
       const isApproved = status === 'APPROVED';
       return {
         status,
-        badge: isApproved ? 'Verified Student' : status === 'PENDING_APPROVAL' ? 'Pending Review' : 'Action Required',
+        badge: isApproved ? 'Account approved' : status === 'PENDING_APPROVAL' ? 'Pending Review' : 'Action Required',
         emailConfirmed: status !== 'PENDING_EMAIL',
         idDocumentUploaded: Boolean(current?.idDocumentUploaded),
         rejectionReason: current?.rejectionReason,

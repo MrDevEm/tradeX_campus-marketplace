@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/images/brand/tradex-favicon.png" />
     <link rel="apple-touch-icon" href="/images/brand/tradex-favicon.png" />
-    <title>tradeX — Buy. Sell. Swap. | TradeX Makes It Better.</title>
+    <title>TradeX: Buy. Sell. Swap.</title>
     <meta
       name="description"
       content="Buy. Sell. Swap. TradeX Makes It Better. Find what you need. Sell what you don't. Trade with your campus community."
     />
-    <meta property="og:title" content="tradeX — Buy. Sell. Swap. | TradeX Makes It Better." />
+    <meta property="og:title" content="TradeX: Buy. Sell. Swap." />
     <meta
       property="og:description"
       content="Buy. Sell. Swap. TradeX Makes It Better. Find what you need. Sell what you don't. Trade with your campus community."
@@ -97,27 +97,6 @@
               <span class="nav-icon-dot"></span>
             </span>
             <span class="nav-item-label">Home</span>
-          </a>
-
-          <a href="#categories" class="nav-item">
-            <span class="nav-item-icon" aria-hidden="true">
-              <svg class="nav-icon-svg" viewBox="0 0 24 24">
-                <g class="nav-icon-outline">
-                  <rect x="4" y="4" width="6.5" height="6.5" rx="1.8" />
-                  <rect x="13.5" y="4" width="6.5" height="6.5" rx="3.25" />
-                  <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" />
-                  <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" />
-                </g>
-                <g class="nav-icon-solid">
-                  <rect x="3.5" y="3.5" width="7.2" height="7.2" rx="2.1" />
-                  <circle cx="16.9" cy="7.1" r="3.6" />
-                  <rect x="3.5" y="13.3" width="7.2" height="7.2" rx="2.1" />
-                  <rect x="13.3" y="13.3" width="7.2" height="7.2" rx="2.1" />
-                </g>
-              </svg>
-              <span class="nav-icon-dot"></span>
-            </span>
-            <span class="nav-item-label">Categories</span>
           </a>
 
           <button type="button" class="nav-item-post" id="btn-post-listing-nav" aria-label="Post a listing">
@@ -226,7 +205,7 @@
             <button type="button" class="btn-user-session" id="btn-user-session" aria-label="Account Menu" aria-expanded="false">
               <span class="user-avatar-pill" id="nav-user-avatar">D</span>
               <span class="user-name-pill" id="nav-user-name">Student</span>
-              <span class="user-status-dot" id="nav-user-status-dot" title="Verified Student"></span>
+              <span class="user-status-dot" id="nav-user-status-dot" title="Account approved"></span>
             </button>
             <div class="user-dropdown-card" id="user-dropdown-card">
               <div class="user-dropdown-header">
@@ -266,10 +245,6 @@
         <a href="#stage" class="mobile-nav-link is-active">
           <svg viewBox="0 0 24 24"><path d="M4 10.6L12 4.2l8 6.4v8.2a1.7 1.7 0 0 1-1.7 1.7h-3.6v-4.7a2.7 2.7 0 0 0-5.4 0v4.7H5.7A1.7 1.7 0 0 1 4 18.8z" /></svg>
           Home
-        </a>
-        <a href="#categories" class="mobile-nav-link">
-          <svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="3.25" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8" /></svg>
-          Categories
         </a>
         <a href="#marketplace" class="mobile-nav-link">
           <svg viewBox="0 0 24 24"><path d="M5.2 9.2h13.6l1.1 9.5a2 2 0 0 1-2 2.2H6.1a2 2 0 0 1-2-2.2z" /><path d="M8.5 9.2V7a3.5 3.5 0 0 1 7 0v2.2" /><circle cx="12" cy="14.5" r="1.4" /></svg>
@@ -355,29 +330,8 @@
       </div>
     </main>
 
-    <!-- SECTION A: Marketplace Categories -->
-    <section class="section-wrap" id="categories">
-      <div class="section-header">
-        <h2 class="section-title">Explore by category</h2>
-        <p class="section-desc">
-          Browse items listed by classmates, from course textbooks to desk gear.
-        </p>
-      </div>
-
-      <div class="categories-grid" id="categories-grid-container">
-        <!-- Injected via JS -->
-      </div>
-    </section>
-
-    <!-- SECTION B: Latest Marketplace Feed with Search & Filters -->
+    <!-- SECTION A: Latest Marketplace Feed with Search & Filters -->
     <section class="section-wrap" id="marketplace">
-      <div class="section-header">
-        <h2 class="section-title">Latest campus listings</h2>
-        <p class="section-desc">
-          Verified student items for pickup at the library, student union, or dining hall.
-        </p>
-      </div>
-
       <!-- Search & Filter Controls -->
       <div class="marketplace-controls">
         <div class="search-bar-row">
@@ -403,15 +357,6 @@
         </div>
 
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px;">
-          <div class="filter-tags-row" id="filter-category-pills">
-            <button class="filter-chip is-active" data-category="all">All Items</button>
-            <button class="filter-chip" data-category="Electronics">Electronics</button>
-            <button class="filter-chip" data-category="Books">Books & Study</button>
-            <button class="filter-chip" data-category="Fashion">Clothing & Shoes</button>
-            <button class="filter-chip" data-category="Free">Free Corner</button>
-            <button class="filter-chip" data-category="Other">Other</button>
-          </div>
-
           <div class="filter-dropdowns">
             <select class="filter-select" id="filter-type-select" aria-label="Filter by listing type">
               <option value="all">All Listing Types</option>
@@ -627,7 +572,7 @@
               Your campus marketplace in one place. Built for university students to buy, sell, and swap on campus.
             </p>
             <div class="footer-verified-note">
-              For verified university students
+              For university students
             </div>
           </div>
 
@@ -635,10 +580,6 @@
             <h4 class="footer-col-title">Marketplace</h4>
             <ul class="footer-links">
               <li><a href="#marketplace" class="footer-link">All Listings</a></li>
-              <li><a href="#categories" class="footer-link">Textbooks & Notes</a></li>
-              <li><a href="#categories" class="footer-link">Electronics</a></li>
-              <li><a href="#categories" class="footer-link">Free Corner</a></li>
-              <li><a href="#categories" class="footer-link">Other Items</a></li>
             </ul>
           </div>
 
@@ -649,7 +590,6 @@
               <li><a href="#how-it-works" class="footer-link">How It Works</a></li>
               <li><a href="#activities" class="footer-link">Exchange Types</a></li>
               <li><a href="#safety" class="footer-link">Safety Guidelines</a></li>
-              <li><a href="#community" class="footer-link">Student Verification</a></li>
               <li><a href="#" class="footer-link" id="footer-post-link">Post a Listing</a></li>
             </ul>
           </div>
@@ -659,7 +599,6 @@
             <ul class="footer-links">
               <li><a href="#safety" class="footer-link">Campus Meeting Spots</a></li>
               <li><a href="#safety" class="footer-link">Report Listing</a></li>
-              <li><a href="#safety" class="footer-link">Student Honor Code</a></li>
               <li><a href="#safety" class="footer-link">Privacy Policy</a></li>
               <li><a href="#safety" class="footer-link">Terms of Service</a></li>
             </ul>
@@ -720,13 +659,13 @@
 
     <!-- MODAL 2: Create a Listing -->
     <div class="modal-backdrop" id="modal-create-listing">
-      <div class="modal-box">
+      <div class="modal-box listing-form-modal">
         <div class="modal-header">
           <h3 class="modal-title">Post a Listing</h3>
           <button type="button" class="modal-close-btn" id="btn-close-create" aria-label="Close modal">&times;</button>
         </div>
-        <div class="modal-body">
-          <form id="form-create-listing">
+        <div class="modal-body listing-form-body">
+          <form id="form-create-listing" class="listing-form">
             <div class="form-group">
               <label class="form-label">Item Title *</label>
               <input type="text" class="form-input" id="create-title" placeholder="e.g. Calculus Early Transcendentals 9th Ed." required />
@@ -1297,7 +1236,7 @@
             <div style="background: var(--polar-100); border: 1px solid var(--brand-border); border-radius: 12px; padding: 14px; text-align: left; font-size: 13.5px; margin-bottom: 20px;">
               <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                 <span style="color: var(--brand-muted);">Account Badge:</span>
-                <span id="verify-info-badge" style="color: var(--emerald-700); font-weight: 600;">Verified Student</span>
+                <span id="verify-info-badge" style="color: var(--emerald-700); font-weight: 600;">Account approved</span>
               </div>
               <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
                 <span style="color: var(--brand-muted);">Email Verification:</span>
@@ -1409,7 +1348,6 @@
               <div class="dash-account-meta">
                 <div class="dash-account-name-row">
                   <span class="dash-account-name" id="dash-account-name">Student</span>
-                  <span class="dash-verified-badge" id="dash-verified-badge">Student Account</span>
                 </div>
                 <div class="dash-account-sub" id="dash-account-email">Campus Account</div>
               </div>
@@ -1417,6 +1355,31 @@
             <div class="dash-account-actions">
               <button type="button" class="btn-view-listing" id="dash-goto-listings">Manage listings</button>
               <button type="button" class="btn-view-listing" id="dash-goto-messages">Open inbox</button>
+              <button type="button" class="btn-view-listing" id="dash-edit-profile">Edit profile</button>
+            </div>
+          </div>
+
+          <div class="modal-backdrop" id="modal-edit-profile" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
+            <div class="modal-box" style="max-width: 500px;">
+              <div class="modal-header">
+                <h3 class="modal-title" id="edit-profile-title">Edit profile</h3>
+                <button type="button" class="modal-close-btn" id="edit-profile-close" aria-label="Close edit profile">&times;</button>
+              </div>
+              <form class="modal-body" id="edit-profile-form">
+                <div class="form-group">
+                  <label class="form-label" for="edit-profile-name">Full name</label>
+                  <input class="form-input" id="edit-profile-name" name="fullName" type="text" maxlength="120" required autocomplete="name" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="edit-profile-department">Department / major</label>
+                  <input class="form-input" id="edit-profile-department" name="department" type="text" maxlength="120" autocomplete="organization-title" />
+                </div>
+                <p id="edit-profile-status" role="status" aria-live="polite" style="min-height: 20px; font-size: 13px; margin-bottom: 12px;"></p>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                  <button type="button" class="btn-view-listing" id="edit-profile-cancel">Cancel</button>
+                  <button type="submit" class="btn-primary" id="edit-profile-save">Save changes</button>
+                </div>
+              </form>
             </div>
           </div>
 
@@ -1647,7 +1610,7 @@
                 <div class="admin-kpi-val" id="admin-kpi-users-count">4</div>
                 <div class="admin-kpi-footer">
                   <span class="admin-kpi-badge is-success">● Active Directory</span>
-                  <span class="admin-kpi-subtext">Verified university students</span>
+                  <span class="admin-kpi-subtext">University students</span>
                 </div>
               </div>
 

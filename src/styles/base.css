@@ -1242,7 +1242,7 @@ a {
 }
 
 .type-sell {
-  background: #0b1f19;
+  background: var(--emerald-600);
   color: #f7f6f2;
 }
 
@@ -1282,8 +1282,8 @@ a {
   right: 12px;
   padding: 4px 8px;
   border-radius: 6px;
-  background: rgba(11, 31, 25, 0.84);
-  color: #f7f6f2;
+  background: #efede6;
+  color: var(--brand-ink);
   font-size: 12px;
   font-weight: 400;
 }
@@ -1309,7 +1309,7 @@ a {
   font-family: var(--font-sans);
   font-size: 20px;
   font-weight: 600;
-  color: var(--brand-ink);
+  color: var(--emerald-700);
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
@@ -1422,9 +1422,9 @@ a {
   height: 36px;
   padding: 0 12px;
   border-radius: 8px;
-  background: #0b1f19;
+  background: var(--emerald-600);
   color: #f7f6f2;
-  border: 1px solid #0b1f19;
+  border: 1px solid var(--emerald-600);
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
@@ -1436,7 +1436,7 @@ a {
 
 .btn-chat-listing svg {
   flex-shrink: 0;
-  color: var(--emerald-dark-accent);
+  color: #ffffff;
   transition: color 150ms var(--ease-out);
 }
 

@@ -7,6 +7,7 @@ import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listi
 import { escapeHtml } from '../utils/html';
 import { showToast } from '../utils/feedback';
 import { imageFallbackAttributes, setImageSource, variantUrl } from '../utils/imageVariants';
+import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
 
 export interface MessagingController {
   openChatForListing: (item: Listing) => void;
@@ -73,6 +74,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   let unreadOnly = false;
   let conversationRefreshVersion = 0;
   let chatReturnToDetailsId: string | null = null;
+  const openingListingIds = new Set<string>();
 
   function getFormattedNow(): string {
     const d = new Date();
@@ -248,7 +250,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     const ticksHtml = m.in
       ? ''
       : `
-      <span class="chat-read-ticks" aria-label="Read">
+      <span class="chat-read-ticks${m.read ? ' is-read' : ''}" aria-label="${m.read ? 'Read' : 'Sent'}">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 12 6 17 16 7"></polyline><polyline points="8 12 13 17 23 7"></polyline></svg>
       </span>
     `;
@@ -274,12 +276,13 @@ export function initMessaging(options: MessagingOptions): MessagingController {
          </div>`
       : '';
 
+    const editedHtml = m.edited ? '<span class="chat-edited-indicator">Edited</span>' : '';
     const bodyHtml = m.img
       ? `<div class="msg-bubble ${m.in ? 'msg-in' : 'msg-out'} msg-photo-bubble" data-photo-src="${escapeHtml(m.img)}">
            <img src="${escapeHtml(m.img)}" alt="Shared photo" />
-           ${m.text ? `<div class="msg-photo-caption">${safeText}</div>` : ''}
+           ${m.text ? `<div class="msg-photo-caption">${safeText} ${editedHtml}</div>` : editedHtml}
          </div>`
-      : `<div class="msg-bubble ${m.in ? 'msg-in' : 'msg-out'}">${safeText}${meetupCardHtml}</div>`;
+      : `<div class="msg-bubble ${m.in ? 'msg-in' : 'msg-out'}">${safeText}${meetupCardHtml}${editedHtml}</div>`;
 
     group.innerHTML = `
       <div class="chat-msg-meta">
@@ -293,6 +296,12 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       openChatLightbox(photoEl.getAttribute('data-photo-src'));
     });
 
+    const textBubble = group.querySelector<HTMLElement>('.msg-bubble:not(.msg-photo-bubble)');
+    textBubble?.addEventListener('click', (event) => {
+      if (m.in || (event.target as Element).closest('button, a')) return;
+      startEditingMessage(m, group);
+    });
+
     const delBtn = group.querySelector('.chat-msg-delete-btn');
     delBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -300,6 +309,41 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     });
 
     return group;
+  }
+
+  async function startEditingMessage(message: ChatMessage, group: HTMLDivElement): Promise<void> {
+    if (message.in || group.querySelector('.chat-message-editor')) return;
+    const bubble = group.querySelector<HTMLElement>('.msg-bubble');
+    if (!bubble) return;
+    const editor = document.createElement('div');
+    editor.className = `chat-message-editor ${message.in ? 'msg-in' : 'msg-out'}`;
+    editor.innerHTML = `<textarea class="chat-message-edit-input" rows="2" aria-label="Edit message"></textarea>
+      <div class="chat-message-edit-actions"><button type="button" class="chat-message-edit-cancel">Cancel</button><button type="button" class="chat-message-edit-save">Save</button></div>`;
+    const input = editor.querySelector<HTMLTextAreaElement>('textarea');
+    const cancel = editor.querySelector<HTMLButtonElement>('.chat-message-edit-cancel');
+    const save = editor.querySelector<HTMLButtonElement>('.chat-message-edit-save');
+    if (!input || !cancel || !save) return;
+    input.value = message.text;
+    bubble.replaceWith(editor);
+    input.focus();
+    cancel.addEventListener('click', () => renderChatMessages());
+    save.addEventListener('click', async () => {
+      const text = input.value.trim();
+      if (!text) { showToast('Message cannot be empty.', 'warning'); input.focus(); return; }
+      save.disabled = true;
+      try {
+        const updated = isApiConfigured()
+          ? await messagingService.editMessage(currentConv?.id || '', message.id, text)
+          : { ...message, text, edited: true };
+        if (!updated || !currentConv) throw new Error('Could not update the message.');
+        const index = currentConv.messages.findIndex((item) => item.id === message.id);
+        if (index >= 0) currentConv.messages[index] = { ...currentConv.messages[index], ...updated, text, edited: true };
+        renderChatMessages();
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Could not update the message.', 'error');
+        save.disabled = false;
+      }
+    });
   }
 
   function appendMessageToThread(m: ChatMessage): void {
@@ -654,10 +698,13 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   async function openChatForListing(item: Listing): Promise<void> {
     if (!item) return;
     if (!requireAuthentication(() => { void openChatForListing(item); }, 'Please sign in to chat with the seller.')) return;
+    if (openingListingIds.has(item.id)) return;
+    openingListingIds.add(item.id);
     const currentUser = authService.getCurrentUser();
-    if (!currentUser) return;
+    if (!currentUser) { openingListingIds.delete(item.id); return; }
     if (item.sellerId && item.sellerId === currentUser.id) {
       showToast('You cannot start a buyer chat on your own listing.', 'warning');
+      openingListingIds.delete(item.id);
       return;
     }
     chatReturnToDetailsId = modalDetails && modalDetails.classList.contains('is-open') ? item.id : null;
@@ -666,6 +713,33 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     let found =
       activeConversations.find((c) => c.listingId && c.listingId === item.id) ||
       activeConversations.find((c) => c.seller === item.seller && c.item === item.title);
+
+    if (!found) {
+      found = {
+        id: 'pending-' + item.id,
+        listingId: item.id,
+        seller: item.seller,
+        item: item.title,
+        priceLabel: item.priceLabel,
+        img: item.img,
+        pinned: false,
+        lastTime: getFormattedNow(),
+        sharedMedia: [],
+        messages: [],
+      };
+      activeConversations.unshift(found);
+    }
+    currentConv = found;
+    showAllMediaFlag = false;
+    setChatMobileView('chat');
+    renderConversations();
+    renderChatMessages();
+    renderChatInfoPanel();
+    openChatModal();
+    if (chatMsgInput) {
+      chatMsgInput.value = '';
+      chatMsgInput.focus();
+    }
 
     if (isApiConfigured()) {
       try {
@@ -682,8 +756,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
               priceLabel: created.priceLabel || item.priceLabel,
               img: created.img || item.img,
             };
+            const pendingIndex = activeConversations.findIndex((conversation) => conversation.id === `pending-${item.id}`);
+            if (pendingIndex >= 0) activeConversations.splice(pendingIndex, 1);
             activeConversations.unshift(found);
           }
+          currentConv = found;
           const persistedMsgs = await messagingService.fetchMessages(found.id);
           if (Array.isArray(persistedMsgs)) {
             found.messages = persistedMsgs;
@@ -695,6 +772,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
             ? err.message
             : 'Could not open conversation with the seller. Please try again.';
         showToast(msg, 'error');
+        openingListingIds.delete(item.id);
         return;
       }
     }
@@ -730,6 +808,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       chatMsgInput.value = '';
       chatMsgInput.focus();
     }
+    openingListingIds.delete(item.id);
   }
 
   function openInboxModal(): void {
@@ -919,30 +998,38 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const btnChatUploadPhoto = document.getElementById('btn-chat-upload-photo');
   if (btnChatUploadPhoto && chatPhotoInput) {
     btnChatUploadPhoto.addEventListener('click', () => chatPhotoInput.click());
-    chatPhotoInput.addEventListener('change', (e) => {
+    chatPhotoInput.addEventListener('change', async (e) => {
       if (!requireAuthentication(openInboxModal, 'Please sign in to send a photo.')) return;
       const input = e.target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file || !currentConv) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target?.result;
-        if (typeof dataUrl !== 'string' || !currentConv) return;
+      const conversationId = currentConv.id;
+      try {
+        const compressed = await compressImageFile(file, { maxDimension: 1280, quality: 0.82 });
+        const imageUrl = isApiConfigured()
+          ? await uploadOptimizedImage(compressed, 'chat')
+          : compressed.dataUrl;
+        if (!currentConv || currentConv.id !== conversationId) return;
         const nowStr = getFormattedNow();
-        const newMsg: ChatMessage = { id: 'm-' + Date.now(), in: false, time: nowStr, img: dataUrl, text: file.name };
+        const newMsg: ChatMessage = { id: 'm-' + Date.now(), in: false, time: nowStr, img: imageUrl, text: file.name };
         currentConv.messages.push(newMsg);
         currentConv.lastTime = nowStr;
         if (!currentConv.sharedMedia) currentConv.sharedMedia = [];
-        currentConv.sharedMedia.unshift(dataUrl);
+        currentConv.sharedMedia.unshift(imageUrl);
         renderConversations();
         appendMessageToThread(newMsg);
         renderChatInfoPanel();
 
         if (isApiConfigured()) {
-          void messagingService.sendMessage(currentConv.id, { text: file.name, img: dataUrl }).catch(() => {});
+          const persisted = await messagingService.sendMessage(conversationId, { text: file.name, img: imageUrl });
+          if (persisted && currentConv?.id === conversationId) {
+            const optimisticIndex = currentConv.messages.findIndex((message) => message.id === newMsg.id);
+            if (optimisticIndex >= 0) currentConv.messages[optimisticIndex] = persisted;
+          }
         }
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        showChatToast(error instanceof Error ? error.message : 'Could not send this photo. Please try again.');
+      }
       chatPhotoInput.value = '';
       chatAttachPopover?.classList.remove('is-open');
       btnChatPlus?.classList.remove('is-active');
@@ -1035,7 +1122,14 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       return;
     }
 
-    const alreadyExists = convTarget.messages.some((m) => m.id === msg.id);
+    const existingIndex = convTarget.messages.findIndex((m) => m.id === msg.id);
+    if (msg.edited && existingIndex >= 0) {
+      convTarget.messages[existingIndex] = { ...convTarget.messages[existingIndex], ...msg };
+      if (currentConv?.id === convId) renderChatMessages();
+      renderConversations();
+      return;
+    }
+    const alreadyExists = existingIndex >= 0;
     if (!alreadyExists) {
       convTarget.messages.push(msg);
       convTarget.lastTime = msg.time;
@@ -1050,7 +1144,14 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
   });
 
-  chatService.onConversationRead(() => refreshRemoteConversations(false));
+  chatService.onConversationRead(({ conversationId, messageIds = [] }) => {
+    const conv = activeConversations.find((item) => item.id === conversationId);
+    if (!conv) return;
+    const ids = new Set(messageIds);
+    conv.messages.forEach((message) => { if (ids.has(message.id)) message.read = true; });
+    if (currentConv?.id === conversationId) renderChatMessages();
+    renderConversations();
+  });
 
   chatService.onTyping(({ conversationId, sender, isTyping }) => {
     if (currentConv && currentConv.id === conversationId && chatTypingIndicator) {

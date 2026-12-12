@@ -55,7 +55,13 @@ export const chatController = {
         where: { conversationId: id, senderId: { not: req.user.id }, read: false, NOT: { deletedFor: { has: req.user.id } } },
         data: { read: true },
       });
-      if (changed.count) broadcastToUser(req.user.id, 'conversation-read', { conversationId: id });
+      if (changed.count) {
+        const readMessages = await prisma.chatMessage.findMany({
+          where: { conversationId: id, senderId: { not: req.user.id }, read: true, NOT: { deletedFor: { has: req.user.id } } },
+          select: { id: true },
+        });
+        broadcastToConversation(id, 'conversation-read', { conversationId: id, messageIds: readMessages.map(message => message.id) });
+      }
       return sendSuccess(res, { conversationId: id });
     } catch (error) { next(error); }
   },
@@ -304,7 +310,13 @@ export const chatController = {
         data: { read: true },
       });
 
-      if (readResult.count) broadcastToUser(req.user.id, 'conversation-read', { conversationId: String(id) });
+      if (readResult.count) {
+        const readMessages = await prisma.chatMessage.findMany({
+          where: { conversationId: String(id), senderId: { not: req.user.id }, read: true, NOT: { deletedFor: { has: req.user.id } } },
+          select: { id: true },
+        });
+        broadcastToConversation(String(id), 'conversation-read', { conversationId: String(id), messageIds: readMessages.map(message => message.id) });
+      }
 
       const messages = await prisma.chatMessage.findMany({
         where: { conversationId: String(id), NOT: { deletedFor: { has: req.user.id } } },
@@ -330,7 +342,7 @@ export const chatController = {
       }
 
       const { id } = req.params;
-      const { text, isMeetupProposal, meetupSpotId, idempotencyKey: bodyIdempotencyKey } = req.body;
+      const { text, img, isMeetupProposal, meetupSpotId, idempotencyKey: bodyIdempotencyKey } = req.body;
       const rawIdempotencyKey = (req.header('Idempotency-Key') || bodyIdempotencyKey || '').trim();
       const idempotencyKey = rawIdempotencyKey ? rawIdempotencyKey.slice(0, 128) : null;
 
@@ -376,6 +388,7 @@ export const chatController = {
             conversationId: String(id),
             senderId: req.user.id,
             text: String(text),
+            ...(img ? { mediaUrl: String(img) } : {}),
             isMeetupProposal: Boolean(isMeetupProposal),
             meetupSpotId: meetupSpotId ? String(meetupSpotId) : null,
             ...(idempotencyKey ? { idempotencyKey } : {}),
@@ -439,6 +452,7 @@ export const chatController = {
         senderId: req.user.id,
         senderName,
         text: message.text,
+        mediaUrl: message.mediaUrl,
         isMeetupProposal: message.isMeetupProposal,
         meetupSpot: message.meetupSpot,
         createdAt: message.createdAt,
@@ -459,6 +473,38 @@ export const chatController = {
     } catch (err) {
       next(err);
     }
+  },
+
+  async editMessage(req: Request, res: Response, next: NextFunction) {
+    try {
+      if (!req.user) throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
+      const conversationId = String(req.params.id);
+      const messageId = String(req.params.messageId);
+      const text = String(req.body.text || '').trim();
+      const message = await prisma.chatMessage.findFirst({
+        where: { id: messageId, conversationId, senderId: req.user.id, NOT: { deletedFor: { has: req.user.id } } },
+        include: { sender: { select: { id: true, fullName: true } }, meetupSpot: true, conversation: { include: { listing: { select: { publicSellerName: true } } } } },
+      });
+      if (!message) throw new AppError('Message not found or cannot be edited.', 404, 'NOT_FOUND');
+      const updated = await prisma.chatMessage.update({
+        where: { id: messageId },
+        data: { text, edited: true, editedAt: new Date() },
+        include: { sender: { select: { id: true, fullName: true } }, meetupSpot: true, conversation: { include: { listing: { select: { publicSellerName: true } } } } },
+      });
+      const payload = {
+        id: updated.id,
+        conversationId,
+        senderId: updated.senderId,
+        text: updated.text,
+        mediaUrl: updated.mediaUrl,
+        edited: updated.edited,
+        editedAt: updated.editedAt,
+        isMeetupProposal: updated.isMeetupProposal,
+        meetupSpot: updated.meetupSpot,
+      };
+      broadcastToConversation(conversationId, 'message-edited', payload);
+      return sendSuccess(res, publicChatRecord(updated, { sellerId: updated.conversation.sellerId, listing: updated.conversation.listing }), 200);
+    } catch (error) { next(error); }
   },
 
   async getMeetupSpots(req: Request, res: Response, next: NextFunction) {

@@ -53,6 +53,9 @@ interface BackendChatMessage {
   senderId?: string;
   in?: boolean;
   text: string;
+  read?: boolean;
+  edited?: boolean;
+  editedAt?: string | null;
   time?: string;
   createdAt?: string;
   img?: string;
@@ -85,6 +88,8 @@ export function normalizeBackendMessage(raw: BackendChatMessage): ChatMessage {
     in: isIncoming,
     time: raw.time || formatMessageTime(raw.createdAt),
     text: raw.text,
+    read: Boolean(raw.read),
+    edited: Boolean(raw.edited),
     ...(raw.img || raw.mediaUrl ? { img: raw.img || raw.mediaUrl || undefined } : {}),
     ...(raw.isMeetupProposal ? { isMeetupProposal: true } : {}),
     ...(raw.meetupDetails || raw.meetupSpot
@@ -174,6 +179,15 @@ export const messagingService = {
     return apiRequest<ChatHistoryChange>(API_ENDPOINTS.messaging.deleteMessage(conversationId, messageId), {
       method: 'DELETE',
     });
+  },
+
+  async editMessage(conversationId: string, messageId: string, text: string): Promise<ChatMessage | null> {
+    if (!isApiConfigured()) return null;
+    const raw = await apiRequest<BackendChatMessage>(API_ENDPOINTS.messaging.editMessage(conversationId, messageId), {
+      method: 'PATCH',
+      body: { text },
+    });
+    return raw ? normalizeBackendMessage(raw) : null;
   },
 
   async clearConversation(conversationId: string): Promise<ChatHistoryChange | null> {

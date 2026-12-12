@@ -221,6 +221,8 @@ model ChatMessage {
   isMeetupProposal Boolean  @default(false)
   meetupSpotId     String?
   read             Boolean  @default(false)
+  edited           Boolean  @default(false)
+  editedAt         DateTime?
   deletedFor       String[] @default([]) // Users who deleted this message from their history
   idempotencyKey   String?
   createdAt        DateTime @default(now())

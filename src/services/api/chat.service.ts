@@ -50,13 +50,14 @@ export type MarketplaceRealtimeEvent =
 type MessageListener = (message: ChatMessage, conversationId: string) => void;
 type TypingListener = (data: { conversationId: string; sender: string; isTyping: boolean }) => void;
 type ConnectionListener = (status: 'connected' | 'connecting' | 'disconnected') => void;
+type ConversationReadListener = (data: { conversationId: string; messageIds?: string[] }) => void;
 type MarketplaceEventListener = (event: MarketplaceRealtimeEvent) => void;
 
 const reportListeners = new Set<() => void>();
 const historyListeners = new Set<(change: ChatHistoryChange) => void>();
 const messageListeners = new Set<MessageListener>();
 const savedListeners = new Set<() => void>();
-const readListeners = new Set<() => void>();
+const readListeners = new Set<ConversationReadListener>();
 const typingListeners = new Set<TypingListener>();
 const connectionListeners = new Set<ConnectionListener>();
 const marketplaceEventListeners = new Set<MarketplaceEventListener>();
@@ -138,7 +139,21 @@ export const chatService = {
           } else if (eventName === 'saved-items-changed') {
             savedListeners.forEach(listener => listener());
           } else if (eventName === 'conversation-read') {
-            readListeners.forEach(listener => listener());
+            readListeners.forEach(listener => listener({ conversationId: data?.conversationId, messageIds: data?.messageIds }));
+          } else if (eventName === 'message-edited' && data) {
+            const currentUserId = authService.getCurrentUser()?.id;
+            const edited: ChatMessage = {
+              id: data.id,
+              in: Boolean(!currentUserId || !data.senderId || data.senderId !== currentUserId),
+              time: getFormattedTime(),
+              text: data.text || '',
+              read: Boolean(data.read),
+              edited: true,
+              ...(data.img || data.mediaUrl ? { img: data.img || data.mediaUrl } : {}),
+              isMeetupProposal: Boolean(data.isMeetupProposal),
+              meetupDetails: data.meetupSpot || undefined,
+            };
+            messageListeners.forEach((listener) => listener(edited, data.conversationId));
           } else if (eventName === 'new-message' && data) {
             const currentUserId = authService.getCurrentUser()?.id;
             const incoming: ChatMessage = {
@@ -146,6 +161,7 @@ export const chatService = {
               in: Boolean(!currentUserId || !data.senderId || data.senderId !== currentUserId),
               time: getFormattedTime(),
               text: data.text || '',
+              ...(data.img || data.mediaUrl ? { img: data.img || data.mediaUrl } : {}),
               isMeetupProposal: Boolean(data.isMeetupProposal),
               meetupDetails: data.meetupSpot || undefined,
             };
@@ -235,7 +251,7 @@ export const chatService = {
     return () => savedListeners.delete(listener);
   },
 
-  onConversationRead(listener: () => void): () => void {
+  onConversationRead(listener: ConversationReadListener): () => void {
     readListeners.add(listener);
     return () => readListeners.delete(listener);
   },
