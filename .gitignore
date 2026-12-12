@@ -13,3 +13,4 @@ uploads/
 .neon
 test-results/
 playwright-report/
+graphify-out/

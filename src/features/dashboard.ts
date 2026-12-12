@@ -35,6 +35,13 @@ export function initDashboard(options: DashboardOptions): void {
   const dashSavedWrap = document.getElementById('dash-saved-wrap');
   const dashGotoListings = document.getElementById('dash-goto-listings');
   const dashGotoMessages = document.getElementById('dash-goto-messages');
+  const dashEditProfile = document.getElementById('dash-edit-profile');
+  const editProfileModal = document.getElementById('modal-edit-profile');
+  const editProfileForm = document.getElementById('edit-profile-form') as HTMLFormElement | null;
+  const editProfileName = document.getElementById('edit-profile-name') as HTMLInputElement | null;
+  const editProfileDepartment = document.getElementById('edit-profile-department') as HTMLInputElement | null;
+  const editProfileStatus = document.getElementById('edit-profile-status');
+  const editProfileSave = document.getElementById('edit-profile-save') as HTMLButtonElement | null;
   const dashWelcomeSubtitle = document.getElementById('dash-welcome-subtitle');
   const dashAccountAvatar = document.getElementById('dash-account-avatar');
   const dashAccountName = document.getElementById('dash-account-name');
@@ -378,6 +385,65 @@ export function initDashboard(options: DashboardOptions): void {
     }
   });
   renderProfileUser(authService.getCurrentUser());
+
+  function closeEditProfile(): void {
+    editProfileModal?.classList.remove('is-open');
+    editProfileModal?.setAttribute('aria-hidden', 'true');
+  }
+
+  function openEditProfile(): void {
+    const user = authService.getCurrentUser();
+    if (!user) {
+      requireAuthentication(() => openEditProfile(), 'Please sign in to edit your profile.');
+      return;
+    }
+    if (editProfileName) editProfileName.value = user.fullName;
+    if (editProfileDepartment) editProfileDepartment.value = user.department || '';
+    if (editProfileStatus) editProfileStatus.textContent = '';
+    editProfileModal?.classList.add('is-open');
+    editProfileModal?.setAttribute('aria-hidden', 'false');
+    window.setTimeout(() => editProfileName?.focus(), 0);
+  }
+
+  dashEditProfile?.addEventListener('click', openEditProfile);
+  document.getElementById('edit-profile-close')?.addEventListener('click', closeEditProfile);
+  document.getElementById('edit-profile-cancel')?.addEventListener('click', closeEditProfile);
+  editProfileModal?.addEventListener('click', (event) => {
+    if (event.target === editProfileModal) closeEditProfile();
+  });
+  editProfileForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const fullName = editProfileName?.value.trim() || '';
+    const department = editProfileDepartment?.value.trim() || '';
+    if (fullName.length < 2) {
+      if (editProfileStatus) {
+        editProfileStatus.textContent = 'Enter your full name.';
+        editProfileStatus.style.color = 'var(--error, #dc2626)';
+      }
+      editProfileName?.focus();
+      return;
+    }
+    if (editProfileSave) editProfileSave.disabled = true;
+    if (editProfileStatus) {
+      editProfileStatus.textContent = 'Saving…';
+      editProfileStatus.style.color = 'var(--brand-muted)';
+    }
+    try {
+      await authService.updateProfile({ fullName, department });
+      if (editProfileStatus) {
+        editProfileStatus.textContent = 'Profile updated.';
+        editProfileStatus.style.color = 'var(--emerald-700)';
+      }
+      window.setTimeout(closeEditProfile, 500);
+    } catch {
+      if (editProfileStatus) {
+        editProfileStatus.textContent = 'Could not save your profile. Please try again.';
+        editProfileStatus.style.color = 'var(--error, #dc2626)';
+      }
+    } finally {
+      if (editProfileSave) editProfileSave.disabled = false;
+    }
+  });
 
   options.subscribeListings?.(() => {
     if (dashContainer?.classList.contains('is-active') && isApiConfigured()) {

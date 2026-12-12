@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/images/brand/tradex-favicon.png" />
     <link rel="apple-touch-icon" href="/images/brand/tradex-favicon.png" />
-    <title>tradeX — Buy. Sell. Swap. | TradeX Makes It Better.</title>
+    <title>TradeX: Buy. Sell. Swap.</title>
     <meta
       name="description"
       content="Buy. Sell. Swap. TradeX Makes It Better. Find what you need. Sell what you don't. Trade with your campus community."
     />
-    <meta property="og:title" content="tradeX — Buy. Sell. Swap. | TradeX Makes It Better." />
+    <meta property="og:title" content="TradeX: Buy. Sell. Swap." />
     <meta
       property="og:description"
       content="Buy. Sell. Swap. TradeX Makes It Better. Find what you need. Sell what you don't. Trade with your campus community."
@@ -1437,6 +1437,31 @@
             <div class="dash-account-actions">
               <button type="button" class="btn-view-listing" id="dash-goto-listings">Manage listings</button>
               <button type="button" class="btn-view-listing" id="dash-goto-messages">Open inbox</button>
+              <button type="button" class="btn-view-listing" id="dash-edit-profile">Edit profile</button>
+            </div>
+          </div>
+
+          <div class="modal-backdrop" id="modal-edit-profile" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title">
+            <div class="modal-box" style="max-width: 500px;">
+              <div class="modal-header">
+                <h3 class="modal-title" id="edit-profile-title">Edit profile</h3>
+                <button type="button" class="modal-close-btn" id="edit-profile-close" aria-label="Close edit profile">&times;</button>
+              </div>
+              <form class="modal-body" id="edit-profile-form">
+                <div class="form-group">
+                  <label class="form-label" for="edit-profile-name">Full name</label>
+                  <input class="form-input" id="edit-profile-name" name="fullName" type="text" maxlength="120" required autocomplete="name" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="edit-profile-department">Department / major</label>
+                  <input class="form-input" id="edit-profile-department" name="department" type="text" maxlength="120" autocomplete="organization-title" />
+                </div>
+                <p id="edit-profile-status" role="status" aria-live="polite" style="min-height: 20px; font-size: 13px; margin-bottom: 12px;"></p>
+                <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                  <button type="button" class="btn-view-listing" id="edit-profile-cancel">Cancel</button>
+                  <button type="submit" class="btn-primary" id="edit-profile-save">Save changes</button>
+                </div>
+              </form>
             </div>
           </div>
 
