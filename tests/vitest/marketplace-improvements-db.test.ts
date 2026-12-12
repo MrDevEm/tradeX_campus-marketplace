@@ -165,6 +165,7 @@ describe('Marketplace improvements with PostgreSQL, HTTP and WebSockets', () => 
       await page.locator('#create-quantity').fill('3');
       await page.locator('#create-public-contact').fill('Chosen contact only');
       await page.locator('#create-image-file').setInputFiles(['public/images/listings/college-textbooks.jpg', 'public/images/listings/citizen-watch.jpg']);
+      await page.locator('#create-photo-list .photo-editor-item').nth(1).waitFor();
       expect(await page.locator('#create-photo-list .photo-editor-item').count()).toBe(2);
       await page.locator('#create-photo-list [data-photo-action="primary"]').nth(1).click();
       const publication = page.waitForResponse(response => response.url().endsWith('/api/listings') && response.request().method() === 'POST');

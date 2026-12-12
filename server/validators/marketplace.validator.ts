@@ -6,7 +6,17 @@ const listingType = z.string().transform((value, context) => {
   if (!type) { context.addIssue({ code: 'custom', message: 'Choose Buy / Sell, Swap or Giveaway.' }); return z.NEVER; }
   return type;
 });
-const listingImages = z.array(z.string().min(1)).min(1, 'Keep at least one photo').max(5, 'Choose up to five photos');
+const imageReference = z
+  .string()
+  .min(1)
+  .refine(
+    (value) => /^(https?:\/\/|\/(?!\/))/i.test(value) || value.startsWith('data:image/'),
+    'Enter a valid image URL.'
+  );
+const listingImages = z
+  .array(imageReference)
+  .min(1, 'Keep at least one photo')
+  .max(5, 'Choose up to five photos');
 const inventoryFields = {
   quantity: z.number().int().min(0).max(9999).optional(),
   priceUnit: z.enum(['ITEM', 'BUNDLE']).optional(),
@@ -25,7 +35,7 @@ export const createListingSchema = z.object({
   description: z.string().optional(),
   desc: z.string().optional(),
   images: listingImages.optional(),
-  img: z.string().optional(),
+  img: imageReference.optional(),
   imageDataUrl: z.string().optional(),
   idempotencyKey: z.string().trim().min(1).max(128).optional(),
 }).superRefine((data, context) => {
@@ -44,7 +54,7 @@ export const updateListingSchema = z.object({
   description: z.string().optional(),
   desc: z.string().optional(),
   images: listingImages.optional(),
-  img: z.string().optional(),
+  img: imageReference.optional(),
   imageDataUrl: z.string().optional(),
   status: z.enum(['ACTIVE', 'PENDING_SWAP', 'SOLD', 'SWAPPED', 'GIVEN_AWAY', 'REMOVED']).optional(),
 });

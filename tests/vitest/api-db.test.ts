@@ -3,6 +3,7 @@ import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import request from 'supertest';
+import sharp from 'sharp';
 import { OAuth2Client } from 'google-auth-library';
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql';
 import type { Express } from 'express';
@@ -15,6 +16,16 @@ let hashPassword: (pw: string) => Promise<string>;
 let signUserToken: (u: { id: string; email: string; role: string; status: string }) => string;
 
 const createdUploadFiles: string[] = [];
+
+/** A realistic PNG fixture: the pipeline rejects 1x1 placeholders by design. */
+async function samplePngDataUrl(width = 320, height = 240): Promise<string> {
+  const buffer = await sharp({
+    create: { width, height, channels: 3, background: { r: 240, g: 240, b: 240 } },
+  })
+    .png()
+    .toBuffer();
+  return `data:image/png;base64,${buffer.toString('base64')}`;
+}
 
 describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security Suite', () => {
   let adminToken = '';
@@ -344,7 +355,7 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
   });
 
   it('security check: uploaded id-cards must not be served publicly without authentication', async () => {
-    const samplePng = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const samplePng = await samplePngDataUrl();
     const upRes = await request(app)
       .post('/api/upload/direct')
       .set('Authorization', `Bearer ${approvedToken}`)
@@ -699,8 +710,7 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
   });
 
   it('persists uploaded images in PostgreSQL UploadedAsset and serves them after ephemeral disk loss', async () => {
-    const samplePngBase64 =
-      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const samplePngBase64 = await samplePngDataUrl();
 
     const uploadRes = await request(app)
       .post('/api/upload/direct')
@@ -714,10 +724,11 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
     const uploadsPath = fileUrl.slice(uploadsIdx);
     const key = uploadsPath.replace('/uploads/', '');
 
-    // Verify stored in PostgreSQL UploadedAsset
+    // Verify stored in PostgreSQL UploadedAsset. Product images are normalized
+    // to WebP by the server-side pipeline.
     const dbAsset = await prisma.uploadedAsset.findUnique({ where: { key } });
     expect(dbAsset).not.toBeNull();
-    expect(dbAsset?.mimeType).toBe('image/png');
+    expect(dbAsset?.mimeType).toBe('image/webp');
 
     // Simulate Render ephemeral filesystem wipe by deleting local file
     const fsModule = await import('node:fs');
@@ -727,10 +738,10 @@ describe('Isolated PostgreSQL (Testcontainers) + Supertest API, RBAC & Security 
       fsModule.unlinkSync(localFilePath);
     }
 
-    // Requesting /uploads/... still serves 200 image/png from PostgreSQL fallback
+    // Requesting /uploads/... still serves the image from the PostgreSQL fallback
     const fetchRes = await request(app).get(uploadsPath);
     expect(fetchRes.status).toBe(200);
-    expect(fetchRes.headers['content-type']).toContain('image/png');
+    expect(fetchRes.headers['content-type']).toContain('image/webp');
     expect(fetchRes.body.length).toBeGreaterThan(0);
 
     // Clean up test file

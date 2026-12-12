@@ -9,6 +9,13 @@ import { getStoredAuthToken } from '../services/api/client';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 import { initListingPhotos } from '../utils/listingPhotos';
+import {
+  buildSrcSet,
+  CARD_IMAGE_SIZES,
+  imageFallbackAttributes,
+  setImageSource,
+  variantUrl,
+} from '../utils/imageVariants';
 import { showPromptDialog, showToast } from '../utils/feedback';
 
 export interface MarketplaceController {
@@ -239,7 +246,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (!galleryImages.length) return;
     galleryIndex = (index + galleryImages.length) % galleryImages.length;
     const image = document.getElementById('modal-details-img') as HTMLImageElement | null;
-    if (image) { image.src = galleryImages[galleryIndex]; image.alt = `${selectedListingForChat?.title || 'Product'} — photo ${galleryIndex + 1} of ${galleryImages.length}`; }
+    if (image) { setImageSource(image, galleryImages[galleryIndex]); image.alt = `${selectedListingForChat?.title || 'Product'} — photo ${galleryIndex + 1} of ${galleryImages.length}`; }
     document.querySelectorAll<HTMLButtonElement>('[data-gallery-index]').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.galleryIndex) === galleryIndex)));
   }
   const gallery = document.getElementById('listing-gallery');
@@ -308,7 +315,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (!modalDetails) return;
     selectedListingForChat = item;
     galleryImages = item.images?.length ? item.images : [item.img];
-    if (gallery) gallery.innerHTML = galleryImages.length > 1 ? galleryImages.map((src, index) => `<button type="button" data-gallery-index="${index}" aria-label="View photo ${index + 1} of ${galleryImages.length}" aria-pressed="${index === 0}"><img src="${escapeHtml(src)}" alt="" /></button>`).join('') : '';
+    if (gallery) gallery.innerHTML = galleryImages.length > 1 ? galleryImages.map((src, index) => `<button type="button" data-gallery-index="${index}" aria-label="View photo ${index + 1} of ${galleryImages.length}" aria-pressed="${index === 0}"><img src="${escapeHtml(variantUrl(src, 'thumb'))}" alt="" loading="lazy" decoding="async" ${imageFallbackAttributes(src)} /></button>`).join('') : '';
     selectGalleryPhoto(0);
     const stock = document.getElementById('listing-stock');
     if (stock) stock.textContent = `${item.quantity ?? 1} available${item.type === 'Buy / Sell' ? ` · ${item.priceUnit === 'BUNDLE' ? 'Price for the whole bundle' : 'Price per item'}` : ''}`;
@@ -323,7 +330,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     const sellerEl = document.getElementById('modal-details-seller');
 
     if (titleEl) titleEl.textContent = item.category + ' — Campus Listing';
-    if (imgEl) imgEl.src = galleryImages[0];
+    if (imgEl) setImageSource(imgEl, galleryImages[0]);
     if (priceEl) priceEl.textContent = item.priceLabel;
     applyDetailsAvailabilityState(item);
     if (headingEl) headingEl.textContent = item.title;
@@ -427,10 +434,11 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
         const isUnavailable = Boolean(item.sold || (item.status && item.status !== 'ACTIVE'));
         const badgeLabel = isUnavailable ? getUnavailableLabel(item) : item.type;
         const badgeClass = isUnavailable ? 'is-unavailable' : item.typeClass;
+        const cardSrcSet = buildSrcSet(item.img);
         return `
       <div class="listing-card${isUnavailable ? ' is-unavailable' : ''}" data-id="${escapeHtml(item.id)}">
         <div class="listing-img-wrap" role="button" tabindex="0" data-open-listing="${escapeHtml(item.id)}" aria-label="View ${escapeHtml(item.title)}">
-          <img class="listing-img" src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" />
+          <img class="listing-img" src="${escapeHtml(variantUrl(item.img, 'card'))}"${cardSrcSet ? ` srcset="${escapeHtml(cardSrcSet)}" sizes="${CARD_IMAGE_SIZES}"` : ''} alt="${escapeHtml(item.title)}" loading="lazy" decoding="async" width="640" height="480" ${imageFallbackAttributes(item.img)} />
           <span class="listing-badge-type ${escapeHtml(badgeClass)}">${escapeHtml(badgeLabel)}</span>
           <span class="listing-badge-condition">${escapeHtml(item.condition)}</span>
           ${(item.images?.length ?? 0) > 1 ? `<span class="listing-image-count">${item.images!.length} photos</span>` : ''}

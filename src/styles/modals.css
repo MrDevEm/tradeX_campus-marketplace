@@ -3833,7 +3833,7 @@ body.chat-modal-open {
 #admin-add-product-form .admin-field-group { min-width: 0; }
 #admin-add-product-form small { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 #admin-add-product-form .admin-product-upload input { width: 100%; min-width: 0; }
-#admin-image-preview { width: 120px; height: 96px; object-fit: contain; border-radius: 6px; }
+#admin-image-preview { width: 120px; height: 90px; object-fit: cover; object-position: center; border-radius: 6px; }
 #admin-image-preview-panel:not([hidden]) { display: flex; align-items: center; gap: 12px; }
 @media (max-width: 820px) {
   .admin-standalone-body .admin-dashboard-container:has(#admin-pane-products.is-active) {
