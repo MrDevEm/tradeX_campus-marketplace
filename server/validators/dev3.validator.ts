@@ -8,6 +8,7 @@ export const uploadIdSchema = z
     studentId: z.string().trim().optional(),
     department: z.string().trim().optional(),
     academicYear: z.string().trim().optional(),
+    telegramUsername: z.string().trim().regex(/^[a-zA-Z0-9_]{5,32}$/, 'Telegram usernames must be 5–32 characters and contain only letters, numbers, or underscores.').optional(),
   })
   .refine((data) => Boolean(data.idDocument || data.idDocumentDataUrl || (data.department && data.academicYear)), {
     message: 'Student profile details or ID document are required',
