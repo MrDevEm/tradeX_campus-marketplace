@@ -1,4 +1,15 @@
 const NOTIF_SOUND_MUTED_KEY = 'tradex_notif_sound_muted';
+const NOTIF_SOUND_VOLUME_KEY = 'tradex_notif_sound_volume';
+const NOTIF_SOUND_PREFERENCES_KEY = 'tradex_notif_sound_preferences';
+
+export type NotificationSoundCategory = 'messages' | 'listings' | 'account';
+export type NotificationSoundPreferences = Record<NotificationSoundCategory, boolean>;
+
+const DEFAULT_SOUND_PREFERENCES: NotificationSoundPreferences = {
+  messages: true,
+  listings: true,
+  account: true,
+};
 
 type AudioContextConstructor = typeof AudioContext;
 
@@ -70,12 +81,51 @@ export function toggleNotificationSoundMuted(): boolean {
   return next;
 }
 
+export function getNotificationSoundVolume(): number {
+  try {
+    const stored = Number(localStorage.getItem(NOTIF_SOUND_VOLUME_KEY));
+    return Number.isFinite(stored) ? Math.min(1, Math.max(0, stored)) : 0.65;
+  } catch {
+    return 0.65;
+  }
+}
+
+export function setNotificationSoundVolume(volume: number): void {
+  try {
+    localStorage.setItem(NOTIF_SOUND_VOLUME_KEY, String(Math.min(1, Math.max(0, volume))));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function getNotificationSoundPreferences(): NotificationSoundPreferences {
+  try {
+    const stored = JSON.parse(localStorage.getItem(NOTIF_SOUND_PREFERENCES_KEY) || '{}') as Partial<NotificationSoundPreferences>;
+    return {
+      messages: stored.messages !== false,
+      listings: stored.listings !== false,
+      account: stored.account !== false,
+    };
+  } catch {
+    return { ...DEFAULT_SOUND_PREFERENCES };
+  }
+}
+
+export function setNotificationSoundPreference(category: NotificationSoundCategory, enabled: boolean): void {
+  const next = { ...getNotificationSoundPreferences(), [category]: enabled };
+  try {
+    localStorage.setItem(NOTIF_SOUND_PREFERENCES_KEY, JSON.stringify(next));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 /**
  * Plays a subtle two-tone notification chime using the Web Audio API.
  * Safe no-op when muted or when AudioContext is unavailable (e.g. JSDOM/SSR).
  */
-export function playNotificationSound(): void {
-  if (isNotificationSoundMuted()) return;
+export function playNotificationSound(category: NotificationSoundCategory = 'account'): void {
+  if (isNotificationSoundMuted() || !getNotificationSoundPreferences()[category]) return;
   const ctx = getOrCreateAudioContext();
   if (!ctx) return;
 
@@ -97,7 +147,7 @@ export function playNotificationSound(): void {
       osc.frequency.setValueAtTime(note.freq, now + note.start);
 
       gain.gain.setValueAtTime(0.0001, now + note.start);
-      gain.gain.exponentialRampToValueAtTime(0.14, now + note.start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.28 * getNotificationSoundVolume(), now + note.start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
 
       osc.connect(gain);

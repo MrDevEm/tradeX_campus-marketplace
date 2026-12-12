@@ -678,6 +678,16 @@
     gap: 0;
   }
 
+  .dash-notification-preferences-header {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .dash-notification-preferences {
+    padding: 16px;
+  }
+
   .modal-detail-actions {
     flex-direction: column;
   }

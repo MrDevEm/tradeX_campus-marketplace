@@ -175,7 +175,12 @@ export const chatService = {
               })
             );
           } else if (eventName === 'new-notification' && data) {
-            playNotificationSound();
+            const soundCategory = data.type === 'CHAT'
+              ? 'messages'
+              : data.type === 'LISTING_OFFER'
+                ? 'listings'
+                : 'account';
+            playNotificationSound(soundCategory);
             void notificationService.pushNotification({
               id: data.id ? String(data.id) : undefined,
               type: data.type || 'CHAT',

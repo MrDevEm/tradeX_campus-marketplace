@@ -1870,6 +1870,102 @@ body.chat-modal-open {
   flex-wrap: wrap;
 }
 
+.dash-notification-preferences {
+  background: #ffffff;
+  border: 1px solid var(--brand-border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+}
+
+.dash-notification-preferences-header,
+.dash-notification-volume-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dash-notification-preferences-header h3 {
+  margin: 0 0 4px;
+  color: var(--brand-ink);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.dash-notification-preferences-header p,
+.dash-notification-option small {
+  margin: 0;
+  color: var(--brand-muted);
+  font-size: 12.5px;
+}
+
+.dash-notification-preferences-status {
+  color: var(--emerald-700);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.dash-notification-options {
+  display: grid;
+  gap: 2px;
+  margin: 16px 0;
+}
+
+.dash-notification-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--brand-border);
+  cursor: pointer;
+}
+
+.dash-notification-option span {
+  display: grid;
+  gap: 2px;
+}
+
+.dash-notification-option strong,
+.dash-notification-volume-label strong {
+  color: var(--brand-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.dash-notification-option input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--emerald-600);
+  flex: 0 0 auto;
+}
+
+.dash-notification-volume {
+  padding-top: 14px;
+  border-top: 1px solid var(--brand-border);
+}
+
+.dash-notification-volume-label output {
+  color: var(--emerald-700);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-notification-volume input[type='range'] {
+  width: 100%;
+  margin: 12px 0 4px;
+  accent-color: var(--emerald-600);
+  cursor: pointer;
+}
+
+.dash-notification-volume-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--brand-muted);
+  font-size: 11px;
+}
+
 .dash-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
