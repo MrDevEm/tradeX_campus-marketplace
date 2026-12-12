@@ -7,6 +7,7 @@ import type { CampusMeetupSpot, ChatMessage, ChatMobileView, Conversation, Listi
 import { escapeHtml } from '../utils/html';
 import { showToast } from '../utils/feedback';
 import { imageFallbackAttributes, setImageSource, variantUrl } from '../utils/imageVariants';
+import { compressImageFile, uploadOptimizedImage } from '../utils/imageUpload';
 
 export interface MessagingController {
   openChatForListing: (item: Listing) => void;
@@ -912,30 +913,38 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const btnChatUploadPhoto = document.getElementById('btn-chat-upload-photo');
   if (btnChatUploadPhoto && chatPhotoInput) {
     btnChatUploadPhoto.addEventListener('click', () => chatPhotoInput.click());
-    chatPhotoInput.addEventListener('change', (e) => {
+    chatPhotoInput.addEventListener('change', async (e) => {
       if (!requireAuthentication(openInboxModal, 'Please sign in to send a photo.')) return;
       const input = e.target as HTMLInputElement;
       const file = input.files?.[0];
       if (!file || !currentConv) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const dataUrl = ev.target?.result;
-        if (typeof dataUrl !== 'string' || !currentConv) return;
+      const conversationId = currentConv.id;
+      try {
+        const compressed = await compressImageFile(file, { maxDimension: 1280, quality: 0.82 });
+        const imageUrl = isApiConfigured()
+          ? await uploadOptimizedImage(compressed, 'chat')
+          : compressed.dataUrl;
+        if (!currentConv || currentConv.id !== conversationId) return;
         const nowStr = getFormattedNow();
-        const newMsg: ChatMessage = { id: 'm-' + Date.now(), in: false, time: nowStr, img: dataUrl, text: file.name };
+        const newMsg: ChatMessage = { id: 'm-' + Date.now(), in: false, time: nowStr, img: imageUrl, text: file.name };
         currentConv.messages.push(newMsg);
         currentConv.lastTime = nowStr;
         if (!currentConv.sharedMedia) currentConv.sharedMedia = [];
-        currentConv.sharedMedia.unshift(dataUrl);
+        currentConv.sharedMedia.unshift(imageUrl);
         renderConversations();
         appendMessageToThread(newMsg);
         renderChatInfoPanel();
 
         if (isApiConfigured()) {
-          void messagingService.sendMessage(currentConv.id, { text: file.name, img: dataUrl }).catch(() => {});
+          const persisted = await messagingService.sendMessage(conversationId, { text: file.name, img: imageUrl });
+          if (persisted && currentConv?.id === conversationId) {
+            const optimisticIndex = currentConv.messages.findIndex((message) => message.id === newMsg.id);
+            if (optimisticIndex >= 0) currentConv.messages[optimisticIndex] = persisted;
+          }
         }
-      };
-      reader.readAsDataURL(file);
+      } catch (error) {
+        showChatToast(error instanceof Error ? error.message : 'Could not send this photo. Please try again.');
+      }
       chatPhotoInput.value = '';
       chatAttachPopover?.classList.remove('is-open');
       btnChatPlus?.classList.remove('is-active');

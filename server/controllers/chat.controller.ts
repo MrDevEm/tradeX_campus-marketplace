@@ -278,7 +278,7 @@ export const chatController = {
       }
 
       const { id } = req.params;
-      const { text, isMeetupProposal, meetupSpotId, idempotencyKey: bodyIdempotencyKey } = req.body;
+      const { text, img, isMeetupProposal, meetupSpotId, idempotencyKey: bodyIdempotencyKey } = req.body;
       const rawIdempotencyKey = (req.header('Idempotency-Key') || bodyIdempotencyKey || '').trim();
       const idempotencyKey = rawIdempotencyKey ? rawIdempotencyKey.slice(0, 128) : null;
 
@@ -324,6 +324,7 @@ export const chatController = {
             conversationId: String(id),
             senderId: req.user.id,
             text: String(text),
+            ...(img ? { mediaUrl: String(img) } : {}),
             isMeetupProposal: Boolean(isMeetupProposal),
             meetupSpotId: meetupSpotId ? String(meetupSpotId) : null,
             ...(idempotencyKey ? { idempotencyKey } : {}),
@@ -387,6 +388,7 @@ export const chatController = {
         senderId: req.user.id,
         senderName,
         text: message.text,
+        mediaUrl: message.mediaUrl,
         isMeetupProposal: message.isMeetupProposal,
         meetupSpot: message.meetupSpot,
         createdAt: message.createdAt,

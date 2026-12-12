@@ -146,6 +146,7 @@ export const chatService = {
               in: Boolean(!currentUserId || !data.senderId || data.senderId !== currentUserId),
               time: getFormattedTime(),
               text: data.text || '',
+              ...(data.img || data.mediaUrl ? { img: data.img || data.mediaUrl } : {}),
               isMeetupProposal: Boolean(data.isMeetupProposal),
               meetupDetails: data.meetupSpot || undefined,
             };
