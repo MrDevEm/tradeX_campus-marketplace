@@ -228,6 +228,7 @@ export const authService = {
         studentId: payload.studentId || current?.studentId || 'UGR/1402/14',
         department: payload.department || current?.department || 'Software Engineering',
         academicYear: payload.academicYear || current?.academicYear || '3rd Year',
+        telegramUsername: payload.telegramUsername || current?.telegramUsername,
         verified: false,
         status: 'PENDING_APPROVAL',
         role: 'STUDENT',
