@@ -3,7 +3,6 @@ import { initListingFormRules } from '../utils/listingFormRules';
 import { submitListingReport } from '../services/api/report.service';
 import { requireAuthentication } from '../utils/authNavigation';
 import { isApiConfigured } from '../config/env';
-import { CATEGORIES_DATA } from '../data/marketplaceSeed';
 import { adminService, authService, chatService, listingsService } from '../services/api';
 import { getStoredAuthToken } from '../services/api/client';
 import type { Listing, ListingBadgeClass, ListingSortOrder, ListingType } from '../types/marketplace';
@@ -38,7 +37,6 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
   let marketplaceListings: Listing[] = [];
   let selectedListingForChat: Listing | undefined;
 
-  const catContainer = document.getElementById('categories-grid-container');
   const listingsGrid = document.getElementById('listings-grid');
   const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
   const categoryPills = document.querySelectorAll<HTMLElement>('#filter-category-pills .filter-chip');
@@ -78,77 +76,7 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     categoryPills.forEach((p) => {
       p.classList.toggle('is-active', p.getAttribute('data-category') === catId);
     });
-    if (catContainer) {
-      catContainer.querySelectorAll('.category-card').forEach((card) => {
-        card.classList.toggle('is-active', card.getAttribute('data-cat-id') === catId);
-      });
-    }
     renderListings();
-  }
-
-  function getCategoryItemCount(catId: string): number {
-    return marketplaceListings.filter((item) => {
-      if (catId === 'Free') return item.type === 'Giveaway' || item.category === 'Free';
-      return item.category === catId;
-    }).length;
-  }
-
-  function updateCategoryCounts(): void {
-    if (!catContainer) return;
-    catContainer.querySelectorAll<HTMLElement>('.category-card').forEach((card) => {
-      const catId = card.getAttribute('data-cat-id');
-      const countEl = card.querySelector<HTMLElement>('.category-count');
-      if (!catId || !countEl) return;
-      const count = getCategoryItemCount(catId);
-      countEl.textContent = `${count} ${count === 1 ? 'item' : 'items'}`;
-    });
-  }
-
-  if (catContainer) {
-    catContainer.innerHTML = CATEGORIES_DATA.map(
-      (cat, idx) => {
-        const count = getCategoryItemCount(cat.id);
-        return `
-      <a href="#marketplace" class="category-card" data-cat-id="${escapeHtml(cat.id)}" style="--cat-index: ${idx};">
-        <div class="category-icon" aria-hidden="true">${cat.icon}</div>
-        <div class="category-text-wrap">
-          <div class="category-name">${escapeHtml(cat.name)}</div>
-          <div class="category-count">${count} ${count === 1 ? 'item' : 'items'}</div>
-        </div>
-        <span class="category-explore" aria-hidden="true">
-          Browse
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12h14"></path>
-            <path d="M13 6l6 6-6 6"></path>
-          </svg>
-        </span>
-      </a>
-    `;
-      }
-    ).join('');
-
-    if ('IntersectionObserver' in window) {
-      catContainer.classList.add('animate-ready');
-      const catObserver = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              catContainer.classList.add('is-inview');
-              catObserver.disconnect();
-            }
-          });
-        },
-        { threshold: 0.14 }
-      );
-      catObserver.observe(catContainer);
-    }
-
-    catContainer.querySelectorAll('.category-card').forEach((el) => {
-      el.addEventListener('click', () => {
-        const catId = el.getAttribute('data-cat-id');
-        if (catId) setActiveCategoryFilter(catId);
-      });
-    });
   }
 
   function getUnavailableLabel(item: Listing): string {
@@ -365,7 +293,6 @@ export function initMarketplace(options: MarketplaceOptions): MarketplaceControl
     if (target?.dataset.openListing && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openItemDetails(target.dataset.openListing); }
   });
   function renderListings(): void {
-    updateCategoryCounts();
     if (!listingsGrid) return;
 
     const filtered = marketplaceListings.filter((item) => {

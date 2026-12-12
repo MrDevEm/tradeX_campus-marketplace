@@ -74,6 +74,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   let unreadOnly = false;
   let conversationRefreshVersion = 0;
   let chatReturnToDetailsId: string | null = null;
+  const openingListingIds = new Set<string>();
 
   function getFormattedNow(): string {
     const d = new Date();
@@ -655,10 +656,13 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   async function openChatForListing(item: Listing): Promise<void> {
     if (!item) return;
     if (!requireAuthentication(() => { void openChatForListing(item); }, 'Please sign in to chat with the seller.')) return;
+    if (openingListingIds.has(item.id)) return;
+    openingListingIds.add(item.id);
     const currentUser = authService.getCurrentUser();
-    if (!currentUser) return;
+    if (!currentUser) { openingListingIds.delete(item.id); return; }
     if (item.sellerId && item.sellerId === currentUser.id) {
       showToast('You cannot start a buyer chat on your own listing.', 'warning');
+      openingListingIds.delete(item.id);
       return;
     }
     chatReturnToDetailsId = modalDetails && modalDetails.classList.contains('is-open') ? item.id : null;
@@ -667,6 +671,33 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     let found =
       activeConversations.find((c) => c.listingId && c.listingId === item.id) ||
       activeConversations.find((c) => c.seller === item.seller && c.item === item.title);
+
+    if (!found) {
+      found = {
+        id: 'pending-' + item.id,
+        listingId: item.id,
+        seller: item.seller,
+        item: item.title,
+        priceLabel: item.priceLabel,
+        img: item.img,
+        pinned: false,
+        lastTime: getFormattedNow(),
+        sharedMedia: [],
+        messages: [],
+      };
+      activeConversations.unshift(found);
+    }
+    currentConv = found;
+    showAllMediaFlag = false;
+    setChatMobileView('chat');
+    renderConversations();
+    renderChatMessages();
+    renderChatInfoPanel();
+    openChatModal();
+    if (chatMsgInput) {
+      chatMsgInput.value = '';
+      chatMsgInput.focus();
+    }
 
     if (isApiConfigured()) {
       try {
@@ -683,8 +714,11 @@ export function initMessaging(options: MessagingOptions): MessagingController {
               priceLabel: created.priceLabel || item.priceLabel,
               img: created.img || item.img,
             };
+            const pendingIndex = activeConversations.findIndex((conversation) => conversation.id === `pending-${item.id}`);
+            if (pendingIndex >= 0) activeConversations.splice(pendingIndex, 1);
             activeConversations.unshift(found);
           }
+          currentConv = found;
           const persistedMsgs = await messagingService.fetchMessages(found.id);
           if (Array.isArray(persistedMsgs)) {
             found.messages = persistedMsgs;
@@ -696,6 +730,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
             ? err.message
             : 'Could not open conversation with the seller. Please try again.';
         showToast(msg, 'error');
+        openingListingIds.delete(item.id);
         return;
       }
     }
@@ -731,6 +766,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
       chatMsgInput.value = '';
       chatMsgInput.focus();
     }
+    openingListingIds.delete(item.id);
   }
 
   function openInboxModal(): void {

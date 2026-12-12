@@ -46,7 +46,6 @@ export function initDashboard(options: DashboardOptions): void {
   const dashAccountAvatar = document.getElementById('dash-account-avatar');
   const dashAccountName = document.getElementById('dash-account-name');
   const dashAccountEmail = document.getElementById('dash-account-email');
-  const dashVerifiedBadge = document.getElementById('dash-verified-badge');
   const dashNavMessagesLabel = document.getElementById('dash-nav-messages-label');
   const dashNavListingsLabel = document.getElementById('dash-nav-listings-label');
   const dashNavSavedLabel = document.getElementById('dash-nav-saved-label');
@@ -335,11 +334,6 @@ export function initDashboard(options: DashboardOptions): void {
       if (dashAccountAvatar) dashAccountAvatar.textContent = '?';
       if (dashAccountName) dashAccountName.textContent = 'Guest Student';
       if (dashAccountEmail) dashAccountEmail.textContent = 'Sign in to sync your campus account';
-      if (dashVerifiedBadge) {
-        dashVerifiedBadge.textContent = 'Not signed in';
-        dashVerifiedBadge.style.background = '#efede6';
-        dashVerifiedBadge.style.color = '#5d756c';
-      }
       return;
     }
 
@@ -352,25 +346,6 @@ export function initDashboard(options: DashboardOptions): void {
     if (dashAccountName) dashAccountName.textContent = user.fullName;
     if (dashAccountEmail) {
       dashAccountEmail.textContent = [user.email, user.department].filter(Boolean).join(' · ');
-    }
-    if (dashVerifiedBadge) {
-      if (user.status === 'APPROVED') {
-        dashVerifiedBadge.textContent = 'Verified Student';
-        dashVerifiedBadge.style.background = '#efede6';
-        dashVerifiedBadge.style.color = 'var(--emerald-700)';
-      } else if (user.status === 'PENDING_APPROVAL') {
-        dashVerifiedBadge.textContent = 'Pending Review';
-        dashVerifiedBadge.style.background = '#fef3c7';
-        dashVerifiedBadge.style.color = '#b45309';
-      } else if (user.status === 'REJECTED') {
-        dashVerifiedBadge.textContent = 'Action Required';
-        dashVerifiedBadge.style.background = '#fee2e2';
-        dashVerifiedBadge.style.color = '#b91c1c';
-      } else {
-        dashVerifiedBadge.textContent = 'Pending Upload';
-        dashVerifiedBadge.style.background = '#fef3c7';
-        dashVerifiedBadge.style.color = '#b45309';
-      }
     }
   }
 
@@ -632,9 +607,14 @@ export function initDashboard(options: DashboardOptions): void {
   btnToggleDash?.addEventListener('click', () => openDashboard('profile'));
   btnProfileNav?.addEventListener('click', () => openDashboard('profile'));
   document.getElementById('user-menu-profile')?.addEventListener('click', () => openDashboard('profile'));
-  btnMyListingsNav?.addEventListener('click', () => openDashboard('listings'));
-  document.getElementById('user-menu-my-listings')?.addEventListener('click', () => openDashboard('listings'));
-  document.getElementById('mobile-btn-my-listings')?.addEventListener('click', () => openDashboard('listings'));
+  const openListingsFromNav = (event?: Event): void => {
+    event?.preventDefault();
+    event?.stopPropagation();
+    openDashboard('listings');
+  };
+  btnMyListingsNav?.addEventListener('click', openListingsFromNav);
+  document.getElementById('user-menu-my-listings')?.addEventListener('click', openListingsFromNav);
+  document.getElementById('mobile-btn-my-listings')?.addEventListener('click', openListingsFromNav);
 
   // Telegram username save handler
   document.getElementById('dash-telegram-save')?.addEventListener('click', async () => {
