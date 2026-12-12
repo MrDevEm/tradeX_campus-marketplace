@@ -49,6 +49,7 @@ export const API_ENDPOINTS = {
     rejectVerification: (id: string) => `/admin/verifications/${encodeURIComponent(id)}/reject`,
     students: '/admin/students',
     updateStudentStatus: (id: string) => `/admin/students/${encodeURIComponent(id)}/status`,
+    deleteStudent: (id: string) => `/admin/students/${encodeURIComponent(id)}`,
     reports: '/admin/reports',
     resolveReport: (id: string) => `/admin/reports/${encodeURIComponent(id)}/resolve`,
     auditLogs: '/admin/audit-logs',

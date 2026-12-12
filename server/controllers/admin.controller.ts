@@ -228,6 +228,45 @@ export const adminController = {
     }
   },
 
+  async deleteStudent(req: Request, res: Response, next: NextFunction) {
+    try {
+      const { id } = req.params;
+      const actor = req.user!;
+
+      // Prevent admins from deleting other admins or themselves
+      const target = await prisma.user.findUnique({ where: { id } });
+      if (!target) {
+        throw new AppError('Student not found.', 404, 'NOT_FOUND');
+      }
+      if (target.role === 'ADMIN' || target.role === 'SUPERADMIN') {
+        throw new AppError('Admin accounts cannot be deleted through the student directory.', 403, 'FORBIDDEN');
+      }
+      if (target.id === actor.id) {
+        throw new AppError('You cannot delete your own account.', 403, 'FORBIDDEN');
+      }
+
+      // Write audit log before cascade-delete removes the user
+      await prisma.auditLog.create({
+        data: {
+          actorId: actor.id,
+          actorName: actor.fullName,
+          action: 'USER_DELETED',
+          targetType: 'STUDENT',
+          targetName: `${target.fullName} (${target.email})`,
+          notes: `Student account permanently deleted by ${actor.role} ${actor.fullName}.`,
+        },
+      });
+
+      // Cascade delete — Prisma schema has onDelete: Cascade on all user relations
+      await prisma.user.delete({ where: { id } });
+
+      await notifyReportChange();
+      return sendSuccess(res, { deleted: true, id });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async getReports(req: Request, res: Response, next: NextFunction) {
     try {
       const { status } = req.query;
