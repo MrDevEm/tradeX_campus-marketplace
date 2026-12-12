@@ -14,3 +14,11 @@ uploads/
 test-results/
 playwright-report/
 graphify-out/
+
+# Local AI agent & UI skill directories
+.agent/
+.agents/
+.codex/
+.gemini/
+.opencode/
+unslop/

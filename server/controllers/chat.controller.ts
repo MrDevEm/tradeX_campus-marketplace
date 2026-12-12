@@ -113,8 +113,68 @@ export const chatController = {
         orderBy: { lastMessageAt: 'desc' },
       });
 
+      // Deduplicate/merge any legacy conversations between the same two users
+      const seenByOtherParty = new Map<string, (typeof conversations)[number]>();
+      const duplicatesByPrimary = new Map<string, { primary: (typeof conversations)[number]; dupIds: string[]; anyPinned: boolean }>();
+
+      for (const conv of conversations) {
+        const isBuyer = conv.buyerId === req.user.id;
+        const otherPartyId = isBuyer ? conv.sellerId : conv.buyerId;
+        const isPinned = isBuyer ? conv.pinnedByBuyer : conv.pinnedBySeller;
+        const existingPrimary = seenByOtherParty.get(otherPartyId);
+
+        if (!existingPrimary) {
+          seenByOtherParty.set(otherPartyId, conv);
+        } else {
+          let entry = duplicatesByPrimary.get(existingPrimary.id);
+          if (!entry) {
+            const primaryPinned = existingPrimary.buyerId === req.user.id
+              ? existingPrimary.pinnedByBuyer
+              : existingPrimary.pinnedBySeller;
+            entry = { primary: existingPrimary, dupIds: [], anyPinned: primaryPinned };
+            duplicatesByPrimary.set(existingPrimary.id, entry);
+          }
+          entry.dupIds.push(conv.id);
+          if (isPinned) entry.anyPinned = true;
+        }
+      }
+
+      if (duplicatesByPrimary.size > 0) {
+        await prisma.$transaction(async (tx) => {
+          for (const { primary, dupIds, anyPinned } of duplicatesByPrimary.values()) {
+            await tx.chatMessage.updateMany({
+              where: { conversationId: { in: dupIds } },
+              data: { conversationId: primary.id },
+            });
+
+            if (anyPinned) {
+              const isPrimaryBuyer = primary.buyerId === req.user!.id;
+              if (isPrimaryBuyer && !primary.pinnedByBuyer) {
+                await tx.conversation.update({
+                  where: { id: primary.id },
+                  data: { pinnedByBuyer: true },
+                });
+                primary.pinnedByBuyer = true;
+              } else if (!isPrimaryBuyer && !primary.pinnedBySeller) {
+                await tx.conversation.update({
+                  where: { id: primary.id },
+                  data: { pinnedBySeller: true },
+                });
+                primary.pinnedBySeller = true;
+              }
+            }
+
+            await tx.conversation.deleteMany({
+              where: { id: { in: dupIds } },
+            });
+          }
+        });
+      }
+
+      const uniqueConversations = Array.from(seenByOtherParty.values());
+
       const formatted = await Promise.all(
-        conversations.map(async (conv) => {
+        uniqueConversations.map(async (conv) => {
           const isBuyer = conv.buyerId === req.user?.id;
           const otherParty = isBuyer ? conv.seller : conv.buyer;
           const unreadCount = await prisma.chatMessage.count({
@@ -170,14 +230,14 @@ export const chatController = {
         throw new AppError('You cannot initiate a chat for your own listing.', 400, 'CANNOT_CHAT_OWN_LISTING');
       }
 
-      const existingConversation = await prisma.conversation.findUnique({
+      const existingConversation = await prisma.conversation.findFirst({
         where: {
-          listingId_buyerId_sellerId: {
-            listingId: String(listingId),
-            buyerId: req.user.id,
-            sellerId: listing.sellerId,
-          },
+          OR: [
+            { buyerId: req.user.id, sellerId: listing.sellerId },
+            { buyerId: listing.sellerId, sellerId: req.user.id },
+          ],
         },
+        orderBy: { lastMessageAt: 'desc' },
         include: {
           listing: { select: { id: true, title: true, price: true, type: true, images: true, status: true, sellerId: true, publicSellerName: true } },
           seller: {
@@ -199,16 +259,8 @@ export const chatController = {
         );
       }
 
-      const conversation = await prisma.conversation.upsert({
-        where: {
-          listingId_buyerId_sellerId: {
-            listingId: String(listingId),
-            buyerId: req.user.id,
-            sellerId: listing.sellerId,
-          },
-        },
-        update: {},
-        create: {
+      const conversation = await prisma.conversation.create({
+        data: {
           listingId: String(listingId),
           buyerId: req.user.id,
           sellerId: listing.sellerId,
