@@ -24,7 +24,11 @@ interface BackendConversation {
     type?: string;
     images?: string[];
   };
-  seller?: string | { id?: string; fullName?: string };
+  seller?: string | {
+    id?: string;
+    fullName?: string;
+    studentProfile?: { telegramUsername?: string | null } | null;
+  };
   participant?: {
     id?: string;
     fullName?: string;
@@ -123,8 +127,14 @@ export function normalizeBackendConversation(raw: BackendConversation): Conversa
     unreadCount: Math.max(0, Number(raw.unreadCount) || 0),
     ...(raw.listing?.publicSellerName && raw.listing.sellerId !== getStoredAuthUser()?.id
       ? { publicSellerName: raw.listing.publicSellerName } : {}),
-    ...(raw.participant?.telegramUsername
-      ? { sellerTelegram: raw.participant.telegramUsername } : {}),
+    ...((raw.participant?.telegramUsername ||
+      (typeof raw.seller === 'object' ? raw.seller.studentProfile?.telegramUsername : null))
+      ? {
+          sellerTelegram:
+            raw.participant?.telegramUsername ||
+            (typeof raw.seller === 'object' ? raw.seller.studentProfile?.telegramUsername || undefined : undefined),
+        }
+      : {}),
     item: title,
     priceLabel,
     img,
