@@ -1288,6 +1288,17 @@
                   <select id="upload-department" class="form-select-field" required></select>
                   <input id="upload-department-other" class="form-input" placeholder="Enter your department" aria-label="Other department" maxlength="100" hidden disabled />
                 </div>
+                <div class="form-group">
+                  <label class="form-label" for="upload-telegram-username" style="display: flex; align-items: center; gap: 6px;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color: var(--emerald-700); flex-shrink: 0;"><path d="M20.665 3.717l-17.73 6.837c-1.21.486-1.203 1.161-.222 1.462l4.552 1.42 10.532-6.645c.498-.303.953-.14.579.192l-8.533 7.701h-.002l.002.001-.314 4.692c.46 0 .663-.211.921-.46l2.211-2.15 4.599 3.397c.848.467 1.457.227 1.668-.785l3.019-14.228c.309-1.239-.473-1.8-1.282-1.434z"/></svg>
+                    Telegram Username *
+                  </label>
+                  <div style="position: relative;">
+                    <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--brand-muted); font-size: 14px; pointer-events: none; user-select: none;">@</span>
+                    <input type="text" id="upload-telegram-username" class="form-input" placeholder="your_username" required style="padding-left: 28px;" autocomplete="off" />
+                  </div>
+                  <p style="font-size: 11.5px; color: var(--brand-muted); margin-top: 4px;">Buyers will use this to reach you on Telegram for trade meetups.</p>
+                </div>
               </div>
 
               <button type="submit" class="btn-submit-modal" id="btn-submit-id-upload">Submit</button>

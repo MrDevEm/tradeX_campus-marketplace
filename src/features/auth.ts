@@ -88,6 +88,7 @@ export function initAuth(): void {
   const uploadFullNameInput = document.getElementById('upload-full-name') as HTMLInputElement | null;
   const uploadStudentIdInput = document.getElementById('upload-student-id') as HTMLInputElement | null;
   const uploadAcademicYearSelect = document.getElementById('upload-academic-year') as HTMLSelectElement | null;
+  const uploadTelegramInput = document.getElementById('upload-telegram-username') as HTMLInputElement | null;
   const registrationDepartment = initDepartmentSelect('register-department');
   const profileDepartment = initDepartmentSelect('upload-department');
 
@@ -172,6 +173,9 @@ export function initAuth(): void {
       }
       if (uploadAcademicYearSelect && currentUser?.academicYear) {
         uploadAcademicYearSelect.value = currentUser.academicYear;
+      }
+      if (uploadTelegramInput && currentUser?.telegramUsername && !uploadTelegramInput.value) {
+        uploadTelegramInput.value = currentUser.telegramUsername;
       }
     } else {
       verifyScreen.style.display = 'block';
@@ -622,9 +626,22 @@ export function initAuth(): void {
     const studentId = uploadStudentIdInput?.value.trim() ?? '';
     const department = profileDepartment.value();
     const academicYear = uploadAcademicYearSelect?.value ?? '1st Year';
+    const telegramUsername = (uploadTelegramInput?.value.trim() ?? '').replace(/^@/, '');
 
     if (!fullName || !department || !academicYear) {
       showToast('Enter your Full Name, Academic Year, and Department before submitting.', 'warning');
+      return;
+    }
+
+    if (!telegramUsername) {
+      showToast('Enter your Telegram username so buyers can reach you.', 'warning');
+      uploadTelegramInput?.focus();
+      return;
+    }
+
+    if (!/^[a-zA-Z0-9_]{5,32}$/.test(telegramUsername)) {
+      showToast('Telegram usernames must be 5–32 characters and contain only letters, numbers, or underscores.', 'warning');
+      uploadTelegramInput?.focus();
       return;
     }
 
@@ -634,6 +651,7 @@ export function initAuth(): void {
         fullName,
         academicYear,
         department,
+        telegramUsername,
         ...(studentId ? { studentId } : {}),
       });
       modalAuth?.classList.remove('is-open');

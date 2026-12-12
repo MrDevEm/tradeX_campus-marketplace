@@ -55,6 +55,7 @@ export function formatAuthUser(
     studentId: user.studentProfile?.studentId,
     department: user.studentProfile?.department,
     academicYear: user.studentProfile?.academicYear,
+    telegramUsername: user.studentProfile?.telegramUsername ?? undefined,
     verified: user.status === 'APPROVED',
     status: mappedStatus,
     role: user.role === UserRole.SUPERADMIN ? 'ADMIN' : (user.role as 'STUDENT' | 'ADMIN'),

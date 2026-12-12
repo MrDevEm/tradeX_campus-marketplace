@@ -432,6 +432,18 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     if (chatInfoName) chatInfoName.textContent = currentConv.seller;
     if (chatInfoHandle) chatInfoHandle.textContent = handleSlug;
 
+    // Update Telegram button state: active when seller has linked Telegram
+    const telegramBtn = document.getElementById('btn-chat-trust');
+    if (telegramBtn) {
+      const hasTelegram = Boolean(currentConv.sellerTelegram);
+      telegramBtn.title = hasTelegram
+        ? `Open @${currentConv.sellerTelegram} on Telegram`
+        : 'Seller has not linked Telegram';
+      telegramBtn.setAttribute('aria-label', hasTelegram ? `Message seller on Telegram` : 'Telegram not linked');
+      (telegramBtn as HTMLButtonElement).style.opacity = hasTelegram ? '1' : '0.4';
+      (telegramBtn as HTMLButtonElement).style.cursor = hasTelegram ? 'pointer' : 'default';
+    }
+
     const pinBtn = document.getElementById('btn-chat-pin');
     pinBtn?.classList.toggle('is-active', Boolean(currentConv.pinned));
 
@@ -866,7 +878,12 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   document.getElementById('btn-chat-flag')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-report-chat')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-chat-trust')?.addEventListener('click', () => {
-    showChatToast(currentConv?.publicSellerName ? 'Seller name chosen for this listing.' : 'Student verification is shown in listing details when available.');
+    const telegram = currentConv?.sellerTelegram;
+    if (telegram) {
+      window.open(`https://t.me/${encodeURIComponent(telegram)}`, '_blank', 'noopener,noreferrer');
+    } else {
+      showChatToast('This seller has not linked a Telegram account yet.');
+    }
   });
 
   document.getElementById('btn-chat-strip-view')?.addEventListener('click', (e) => {

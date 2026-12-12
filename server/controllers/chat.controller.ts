@@ -133,6 +133,7 @@ export const chatController = {
               fullName: isBuyer ? conv.listing.publicSellerName || otherParty.fullName : otherParty.fullName,
               department: isBuyer && conv.listing.publicSellerName ? 'Campus seller' : otherParty.studentProfile?.department || 'Student',
               avatarUrl: isBuyer && conv.listing.publicSellerName ? null : otherParty.studentProfile?.avatarUrl || null,
+              telegramUsername: isBuyer ? (otherParty.studentProfile as { telegramUsername?: string } | null)?.telegramUsername || null : null,
             },
           };
         })
