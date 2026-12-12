@@ -1408,6 +1408,35 @@
             <p id="dash-telegram-status" style="font-size: 12px; margin-top: 6px; min-height: 16px;"></p>
           </div>
 
+          <section class="dash-notification-preferences" aria-labelledby="dash-notification-preferences-title">
+            <div class="dash-notification-preferences-header">
+              <div>
+                <h3 id="dash-notification-preferences-title">Notification preferences</h3>
+                <p>Choose which campus alerts can play a sound on this device.</p>
+              </div>
+              <span class="dash-notification-preferences-status" id="dash-notification-preferences-status" role="status" aria-live="polite">Saved on this device</span>
+            </div>
+            <div class="dash-notification-options">
+              <label class="dash-notification-option">
+                <span><strong>Messages</strong><small>New chat messages and replies</small></span>
+                <input type="checkbox" id="dash-notify-messages" checked />
+              </label>
+              <label class="dash-notification-option">
+                <span><strong>Listing activity</strong><small>Offers and marketplace updates</small></span>
+                <input type="checkbox" id="dash-notify-listings" checked />
+              </label>
+              <label class="dash-notification-option">
+                <span><strong>Account updates</strong><small>Verification and campus alerts</small></span>
+                <input type="checkbox" id="dash-notify-account" checked />
+              </label>
+            </div>
+            <div class="dash-notification-volume">
+              <div class="dash-notification-volume-label"><strong>Notification volume</strong><output id="dash-notify-volume-value" for="dash-notify-volume">65%</output></div>
+              <input type="range" id="dash-notify-volume" min="0" max="100" step="5" value="65" aria-label="Notification volume" />
+              <div class="dash-notification-volume-scale"><span>Muted</span><span>Highest</span></div>
+            </div>
+          </section>
+
           <div class="dash-stats-grid">
             <div class="dash-stat-card">
               <div style="font-size: 13px; color: var(--brand-muted); font-weight: 500;">Active Listings</div>

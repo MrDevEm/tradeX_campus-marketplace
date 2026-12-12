@@ -5,6 +5,13 @@ import { authService, dashboardService, listingsService } from '../services/api'
 import type { AuthUser, Listing, ListingAvailabilityStatus } from '../types/marketplace';
 import { escapeHtml } from '../utils/html';
 import { showConfirmDialog, showPromptDialog, showToast } from '../utils/feedback';
+import {
+  getNotificationSoundPreferences,
+  getNotificationSoundVolume,
+  setNotificationSoundPreference,
+  setNotificationSoundVolume,
+  type NotificationSoundCategory,
+} from '../utils/sound';
 import { closeNavbarOverlays } from './navbar';
 
 interface DashboardOptions {
@@ -50,6 +57,38 @@ export function initDashboard(options: DashboardOptions): void {
   const dashNavListingsLabel = document.getElementById('dash-nav-listings-label');
   const dashNavSavedLabel = document.getElementById('dash-nav-saved-label');
   const btnProfileNav = document.getElementById('btn-profile-nav');
+  const notificationPreferenceStatus = document.getElementById('dash-notification-preferences-status');
+  const notificationVolume = document.getElementById('dash-notify-volume') as HTMLInputElement | null;
+  const notificationVolumeValue = document.getElementById('dash-notify-volume-value');
+  const notificationToggles: Array<[NotificationSoundCategory, HTMLInputElement | null]> = [
+    ['messages', document.getElementById('dash-notify-messages') as HTMLInputElement | null],
+    ['listings', document.getElementById('dash-notify-listings') as HTMLInputElement | null],
+    ['account', document.getElementById('dash-notify-account') as HTMLInputElement | null],
+  ];
+
+  function renderNotificationPreferences(): void {
+    const preferences = getNotificationSoundPreferences();
+    notificationToggles.forEach(([category, input]) => {
+      if (input) input.checked = preferences[category];
+    });
+    const percent = Math.round(getNotificationSoundVolume() * 100);
+    if (notificationVolume) notificationVolume.value = String(percent);
+    if (notificationVolumeValue) notificationVolumeValue.textContent = `${percent}%`;
+  }
+
+  renderNotificationPreferences();
+  notificationToggles.forEach(([category, input]) => {
+    input?.addEventListener('change', () => {
+      setNotificationSoundPreference(category, input.checked);
+      if (notificationPreferenceStatus) notificationPreferenceStatus.textContent = 'Saved on this device';
+    });
+  });
+  notificationVolume?.addEventListener('input', () => {
+    const percent = Number(notificationVolume.value);
+    setNotificationSoundVolume(percent / 100);
+    if (notificationVolumeValue) notificationVolumeValue.textContent = `${percent}%`;
+    if (notificationPreferenceStatus) notificationPreferenceStatus.textContent = 'Saved on this device';
+  });
 
   let myListingsCache: Listing[] = [];
   let dashboardRefreshVersion = 0;
