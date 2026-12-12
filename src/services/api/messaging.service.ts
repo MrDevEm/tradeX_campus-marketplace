@@ -29,6 +29,7 @@ interface BackendConversation {
     id?: string;
     fullName?: string;
     department?: string;
+    telegramUsername?: string | null;
   };
   item?: string;
   priceLabel?: string;
@@ -117,6 +118,8 @@ export function normalizeBackendConversation(raw: BackendConversation): Conversa
     unreadCount: Math.max(0, Number(raw.unreadCount) || 0),
     ...(raw.listing?.publicSellerName && raw.listing.sellerId !== getStoredAuthUser()?.id
       ? { publicSellerName: raw.listing.publicSellerName } : {}),
+    ...(raw.participant?.telegramUsername
+      ? { sellerTelegram: raw.participant.telegramUsername } : {}),
     item: title,
     priceLabel,
     img,

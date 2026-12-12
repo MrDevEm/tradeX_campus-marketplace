@@ -10,11 +10,11 @@ export const verificationController = {
         throw new AppError('Authentication required.', 401, 'UNAUTHORIZED');
       }
 
-      const { idDocument, idDocumentDataUrl, fullName, studentId, department, academicYear } = req.body;
+      const { idDocument, idDocumentDataUrl, fullName, studentId, department, academicYear, telegramUsername } = req.body;
       const documentUrl = idDocument || idDocumentDataUrl;
 
       // Update student profile if metadata provided
-      if (studentId || department || academicYear) {
+      if (studentId || department || academicYear || telegramUsername) {
         await prisma.studentProfile.upsert({
           where: { userId: req.user.id },
           create: {
@@ -22,11 +22,13 @@ export const verificationController = {
             studentId: studentId || `ID-${Date.now().toString().slice(-6)}`,
             department: department || 'General Studies',
             academicYear: academicYear || 'Current Student',
+            ...(telegramUsername ? { telegramUsername: telegramUsername.replace(/^@/, '').trim() } : {}),
           },
           update: {
             ...(studentId ? { studentId } : {}),
             ...(department ? { department } : {}),
             ...(academicYear ? { academicYear } : {}),
+            ...(telegramUsername ? { telegramUsername: telegramUsername.replace(/^@/, '').trim() } : {}),
           },
         });
       }

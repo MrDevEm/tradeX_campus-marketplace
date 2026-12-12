@@ -92,6 +92,7 @@ export interface ChatMessage {
 export interface Conversation {
   unreadCount?: number;
   publicSellerName?: string;
+  sellerTelegram?: string;
   id: string;
   listingId?: string;
   seller: string;
@@ -130,6 +131,7 @@ export interface UploadStudentIdPayload {
   studentId?: string;
   department?: string;
   academicYear?: string;
+  telegramUsername?: string;
 }
 
 export interface GoogleConfigResponse {
@@ -145,6 +147,7 @@ export interface AuthUser {
   studentId?: string;
   department?: string;
   academicYear?: string;
+  telegramUsername?: string;
   verified: boolean;
   status: UserStatus;
   role?: 'STUDENT' | 'ADMIN';

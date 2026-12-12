@@ -253,6 +253,7 @@ export const authService = {
       ...(payload.studentId ? { studentId: payload.studentId } : {}),
       ...(payload.department ? { department: payload.department } : {}),
       ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
+      ...(payload.telegramUsername ? { telegramUsername: payload.telegramUsername } : {}),
     };
     const status = await apiRequest<VerificationStatus>(API_ENDPOINTS.auth.uploadStudentId, {
       method: 'POST',
@@ -266,6 +267,7 @@ export const authService = {
         ...(payload.studentId ? { studentId: payload.studentId } : {}),
         ...(payload.department ? { department: payload.department } : {}),
         ...(payload.academicYear ? { academicYear: payload.academicYear } : {}),
+        ...(payload.telegramUsername ? { telegramUsername: payload.telegramUsername } : {}),
         status: status?.status || 'PENDING_APPROVAL',
         idDocumentUploaded: Boolean(payload.idDocumentDataUrl),
       };

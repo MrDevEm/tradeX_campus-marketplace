@@ -115,16 +115,17 @@ model User {
 }
 
 model StudentProfile {
-  id           String   @id @default(uuid())
-  userId       String   @unique
-  studentId    String   @unique // e.g., UGR/1402/14
-  university   String   @default("Addis Ababa University")
-  department   String // e.g., Software Engineering
-  academicYear String // e.g., 3rd Year / Class of 2026
-  avatarUrl    String?
-  trustScore   Int      @default(100)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  studentId        String   @unique // e.g., UGR/1402/14
+  university       String   @default("Addis Ababa University")
+  department       String // e.g., Software Engineering
+  academicYear     String // e.g., 3rd Year / Class of 2026
+  telegramUsername String? // e.g., sara_bekele (without the @)
+  avatarUrl        String?
+  trustScore       Int      @default(100)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
