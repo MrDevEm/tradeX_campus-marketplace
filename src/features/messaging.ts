@@ -32,7 +32,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   const chatThread = document.getElementById('chat-thread');
   const chatComposerWrap = document.getElementById('chat-composer-wrap');
   const formSendMessage = document.getElementById('form-send-message') as HTMLFormElement | null;
-  const chatMsgInput = document.getElementById('chat-msg-input') as HTMLInputElement | null;
+  const chatMsgInput = document.getElementById('chat-msg-input') as HTMLTextAreaElement | HTMLInputElement | null;
   const activeChatSeller = document.getElementById('active-chat-seller');
   const activeChatStatus = document.getElementById('active-chat-status');
   const activeChatAvatar = document.getElementById('active-chat-avatar');
@@ -1251,6 +1251,14 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
     return `msg-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   }
+
+  chatMsgInput?.addEventListener('keydown', (e) => {
+    const keyEvent = e as KeyboardEvent;
+    if (keyEvent.key === 'Enter' && !keyEvent.shiftKey && !keyEvent.isComposing) {
+      keyEvent.preventDefault();
+      formSendMessage?.requestSubmit();
+    }
+  });
 
   chatMsgInput?.addEventListener('input', () => {
     // Rotate idempotency key if user edits message text after a failed attempt
