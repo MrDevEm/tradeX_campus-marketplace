@@ -15,6 +15,7 @@ type AudioContextConstructor = typeof AudioContext;
 
 let sharedAudioCtx: AudioContext | null = null;
 let unlockBound = false;
+let soundUnlocked = false;
 
 function getAudioContextConstructor(): AudioContextConstructor | null {
   if (typeof window === 'undefined') return null;
@@ -47,6 +48,7 @@ export function initNotificationSoundUnlock(): void {
   unlockBound = true;
 
   const unlock = () => {
+    soundUnlocked = true;
     const ctx = getOrCreateAudioContext();
     if (ctx && ctx.state === 'suspended') {
       void ctx.resume().catch(() => {});
@@ -125,7 +127,7 @@ export function setNotificationSoundPreference(category: NotificationSoundCatego
  * Safe no-op when muted or when AudioContext is unavailable (e.g. JSDOM/SSR).
  */
 export function playNotificationSound(category: NotificationSoundCategory = 'account'): void {
-  if (isNotificationSoundMuted() || !getNotificationSoundPreferences()[category]) return;
+  if (!soundUnlocked || isNotificationSoundMuted() || !getNotificationSoundPreferences()[category]) return;
   const ctx = getOrCreateAudioContext();
   if (!ctx) return;
 
