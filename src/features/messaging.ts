@@ -862,6 +862,10 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   });
   btnChatToggleInfo?.addEventListener('click', () => {
     if (!currentConv) return;
+    if (window.innerWidth <= 767) {
+      openCurrentSellerTelegram();
+      return;
+    }
     const current = chatShell ? chatShell.getAttribute('data-mobile-view') : 'chat';
     setChatMobileView(current === 'info' ? 'chat' : 'info');
   });
@@ -925,6 +929,15 @@ export function initMessaging(options: MessagingOptions): MessagingController {
     }
   }
 
+  function openCurrentSellerTelegram(): void {
+    const telegram = currentConv?.sellerTelegram;
+    if (telegram) {
+      window.open(`https://t.me/${encodeURIComponent(telegram)}`, '_blank', 'noopener,noreferrer');
+    } else {
+      showChatToast('This seller has not linked a Telegram account yet.');
+    }
+  }
+
   const reportingConversations = new Set<string>();
   async function reportCurrentSeller(): Promise<void> {
     if (!requireAuthentication(openInboxModal)) return;
@@ -964,12 +977,7 @@ export function initMessaging(options: MessagingOptions): MessagingController {
   document.getElementById('btn-chat-flag')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-report-chat')?.addEventListener('click', reportCurrentSeller);
   document.getElementById('btn-chat-trust')?.addEventListener('click', () => {
-    const telegram = currentConv?.sellerTelegram;
-    if (telegram) {
-      window.open(`https://t.me/${encodeURIComponent(telegram)}`, '_blank', 'noopener,noreferrer');
-    } else {
-      showChatToast('This seller has not linked a Telegram account yet.');
-    }
+    openCurrentSellerTelegram();
   });
 
   document.getElementById('btn-chat-strip-view')?.addEventListener('click', (e) => {

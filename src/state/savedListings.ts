@@ -13,7 +13,10 @@ let started = false;
 const pending = new Set<string>();
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach(listener => listener());
-function currentOwner() { return authService.isAuthenticated() ? authService.getCurrentUser()?.id : undefined; }
+function currentOwner() {
+  const user = authService.getCurrentUser();
+  return user && authService.isAuthenticated() ? user.id : undefined;
+}
 function ensureOwner() {
   const next = currentOwner();
   if (next === owner) return;

@@ -23,6 +23,17 @@ import { API_ENDPOINTS } from './endpoints.ts';
 type AuthListener = (user: AuthUser | null) => void;
 const listeners = new Set<AuthListener>();
 
+function hasExpiredAccessToken(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const encodedPayload = token.split('.')[1] || '';
+    const payload = JSON.parse(atob(encodedPayload.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - encodedPayload.length % 4) % 4))) as { exp?: number };
+    return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
+  } catch {
+    return false;
+  }
+}
+
 function notifyAuthListeners(user: AuthUser | null): void {
   listeners.forEach((listener) => {
     try {
@@ -45,7 +56,7 @@ export const authService = {
 
   isAuthenticated(): boolean {
     return isApiConfigured()
-      ? Boolean(getStoredAuthToken())
+      ? Boolean(getStoredAuthUser() && !hasExpiredAccessToken(getStoredAuthToken()))
       : Boolean(getStoredAuthToken() || getStoredAuthUser());
   },
 
@@ -337,6 +348,12 @@ export const authService = {
     const token = getStoredAuthToken();
     const refreshToken = getStoredRefreshToken();
     if (!token && !refreshToken) {
+      return null;
+    }
+    if (hasExpiredAccessToken(token) && !refreshToken) {
+      setStoredAuthToken(null);
+      setStoredAuthUser(null);
+      notifyAuthListeners(null);
       return null;
     }
     try {
