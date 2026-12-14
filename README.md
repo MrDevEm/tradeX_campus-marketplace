@@ -1,170 +1,189 @@
-# tradeX
+# tradeX — Campus Marketplace
 
-**tradeX** is a full-stack peer-to-peer university campus marketplace where verified students can buy, sell, swap, and gift textbooks, electronics, clothing, accessories, and dorm essentials safely on campus.
+**tradeX** is a full-stack peer-to-peer university campus marketplace where verified students can buy, sell, swap, and give away textbooks, electronics, clothing, accessories, and dorm essentials safely on campus.
 
-The project pairs a responsive web client with a high-performance **Node.js/Express + Prisma ORM** backend powered by serverless **Neon PostgreSQL**.
-
----
-
-## Project Overview
-
-tradeX is built exclusively for university communities to make peer-to-peer student trading fast, transparent, and local:
-
-- **Zero commission fees**: Students arrange campus handovers in person at public campus spots (library lobbies, student unions, cafeterias).
-- **Multiple exchange modes**: Supports direct **Buy / Sell** listings (in ETB), **Swap** barter listings, and **Free Corner** student giveaways.
-- **Relational Integrity**: Powered by PostgreSQL with 13 canonical Prisma models, strict foreign key constraints, indexes, and soft-closure state machines.
-- **Dual-Mode Frontend Client**: Runs immediately with mock seed data when offline, and automatically connects to the live backend when `VITE_API_BASE_URL` is set.
+The repository includes the **public student marketplace** (`index.html` + `src/`), the **staff admin dashboard** (`admin/`), and a **Node.js / Express + WebSocket + Prisma ORM** backend (`server/`) backed by **Neon PostgreSQL**.
 
 ---
 
-## Main Features
+## Key Features
 
-### 🛒 Frontend & Marketplace UI
-- **Curved Product Showcase Carousel**: Interactive 12-item perspective arch carousel driven by `requestAnimationFrame` with drag inertia.
-- **Floating Glass Navigation**: Wave-arch indicator with responsive drawer for mobile devices.
-- **Category Explorer & Marketplace Feed**:
-  - Filter by category (`Electronics`, `Books & Study`, `Clothing & Shoes`, `Accessories`, `Free Corner`, `Other`).
-  - Full-text search, listing type filter (`Buy / Sell`, `Swap`, `Giveaway`), and sorting (`Newest`, `Price Low/High`).
-  - Listing details modal with bookmarking and verified campus meetup spot display.
-  - Create listing modal with image preview and validation.
-- **Obsidian Peer-to-Peer Chat Studio**:
-  - Split-pane layout with conversation pinning, listing context strips, quick campus replies, and safe meetup spot proposals.
-- **Student Authentication & Review Console**:
-  - Email OTP verification, Student ID upload, and reactive approval status badges.
-  - Admin review console for verification, directory suspension, and moderation.
+### Public Marketplace (`src/` & `index.html`)
+- **Showcase & Discovery:** Interactive perspective showcase carousel, category filtering (`Electronics`, `Books & Study`, `Clothing & Shoes`, `Accessories`, `Free Corner`, `Other`), full-text search, listing type filters (`Buy / Sell`, `Swap`, `Giveaway`), and sorting.
+- **Listing Management & Dynamic Availability:** Students can publish multi-photo listings, edit or delete their own items from **My Listings** / Student Profile, and mark items as **SOLD**, **SWAPPED**, or **GIVEN AWAY**—immediately updating badges and disabling new chat requests across the marketplace in real time.
+- **Image Optimization & Cropping:** Client-side image snapshotting, cropping (`cropperjs`), compression, upload progress tracking, and clean `object-fit: contain` card rendering across desktop and mobile.
+- **Real-Time Chat & Telegram Integration:** WebSocket-powered in-app messaging with photo attachments, read receipts, message deletion/undo, meetup spot suggestions, and direct Telegram contact integration.
+- **Real-Time Notifications:** Persistent read/unread state in PostgreSQL, synchronized unread badge counts, and Web Audio chime alerts with mute preferences.
+- **Authentication & Persistent Sessions:** Email/password registration and login, Google OAuth (`google-auth-library`), Argon2/bcrypt password hashing, JWT access + refresh token restoration, and unified in-app toast feedback.
 
-### ⚡ Backend & Database Architecture
-- **Marketplace REST APIs**: Complete CRUD for listings, multi-criteria filtering, live category item counts, and soft deletion (`/close`).
-- **Standard Response Envelope**: Consistent `{ "data": ..., "error": null, "meta": ... }` envelope across all endpoints.
-- **Server-Side Validation & Security**: Zod request schema validation, ownership guards, and student status checks (`APPROVED` required to post).
-- **Saved Listings (Bookmarks)**: Concurrent, race-condition-safe bookmarking via Prisma `upsert` and composite keys.
-- **Neon Serverless PostgreSQL**: Automatic branching, connection pooling, and migration history.
+### Staff Admin Console (`admin/` & `src/features/admin.ts`)
+- **Student Verification Queue:** Review pending student profiles, inspect uploaded verification details, and approve or reject accounts.
+- **Listing & User Moderation:** Manage marketplace listings, resolve or dismiss community reports in real time, and suspend or delete accounts from the student directory.
+- **Separate Production Bundle:** Built independently via `vite.admin.config.ts` into `dist-admin/`.
+
+### Backend & Real-Time Architecture (`server/` & `prisma/`)
+- **REST API (`/api/*`):** Express 5 routes for auth, categories, listings, saved listings, verification, notifications, chat/conversations, reports, dashboard, admin, and uploads, validated with Zod.
+- **WebSocket Gateway (`ws://localhost:3001/ws`):** Real-time updates for chat messages, read receipts, listing status changes, notifications, and admin reports.
+- **Database & Storage:** Prisma Client (`prisma/schema.prisma`) with Neon PostgreSQL, plus S3-compatible object storage (`@aws-sdk/client-s3`) and `sharp` image processing.
 
 ---
 
-## Technologies Used
+## Tech Stack
 
-- **Frontend**: Vite 8, TypeScript, Modular CSS, SVG clip-paths, Web Animations API
-- **Backend**: Node.js, Express, TypeScript (`tsx`)
-- **Database & ORM**: Neon PostgreSQL, Prisma Client v6.19.3
-- **Validation & Auth**: Zod, JSON Web Tokens (`jsonwebtoken`), `bcryptjs`
-- **Testing**: Node Native Test Runner, Supertest
+| Layer | Technologies |
+|---|---|
+| **Frontend** | TypeScript, Vite 8, Modular CSS, Cropper.js |
+| **Backend** | Node.js, Express 5, TypeScript (`tsx`), WebSockets (`ws`) |
+| **Database & ORM** | Neon PostgreSQL, Prisma Client (`prisma`) |
+| **Auth & Security** | JWT (`jsonwebtoken`), Argon2 (`@node-rs/argon2`), `bcryptjs`, Google Auth Library, Zod, Express rate limiting |
+| **Media & Storage** | Sharp (`sharp`), AWS SDK S3 (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) |
+| **Testing** | Vitest, JSDOM, Testing Library, Supertest, Testcontainers PostgreSQL, Node Native Test Runner, Playwright |
 
 ---
 
-## Project Folder Structure
+## Project Structure
 
 ```text
 .
-├── prisma/
-│   ├── schema.prisma           # 13 canonical database models, enums & relations
-│   ├── seed.ts                 # Database seed script (categories, spots, accounts)
-│   └── migrations/             # Incremental migration history
+├── admin/                  # Admin dashboard HTML/TS entry
+├── docs/                   # Architecture, API contracts, image pipeline & handoff docs
+├── prisma/                 # Prisma schema, migrations, and seed script
+├── public/                 # Static assets & brand icons
 ├── server/
-│   ├── app.ts                  # Express application setup, routes & CORS
-│   ├── index.ts                # Server entry point (port 3001)
-│   ├── config/env.ts           # Centralized environment variable validation
-│   ├── db/prisma.ts            # Prisma client singleton
-│   ├── controllers/            # Marketplace, category, auth & saved listing logic
-│   ├── routes/                 # Express API routes
-│   ├── middleware/             # Standard envelope, error handler, Zod validator, auth
-│   ├── validators/             # Server-side Zod request schemas
-│   └── tests/                  # Backend & marketplace integration tests
+│   ├── app.ts              # Express app, CORS, rate limiters, and /api route mounts
+│   ├── index.ts            # HTTP + WebSocket server entry point (port 3001)
+│   ├── config/             # Environment variable resolution
+│   ├── controllers/        # Route handlers
+│   ├── db/                 # Prisma client singleton
+│   ├── middleware/         # Auth, RBAC, validation, error handling
+│   ├── realtime/           # WebSocket gateway & broadcast helpers
+│   ├── routes/             # Express routers
+│   ├── services/           # Business logic, image & S3 storage services
+│   ├── tests/              # Node test runner backend, realtime & security suites
+│   └── validators/         # Zod schemas
 ├── src/
-│   ├── main.ts                 # Application bootstrap
-│   ├── features/               # Auth, carousel, dashboard, marketplace, chat
-│   ├── services/api/           # HTTP client, endpoints, and API service layer
-│   └── styles/                 # Modular CSS architecture
-├── docs/                       # API contracts, design system, and team handoff guides
-├── tests/                      # Frontend integration test suite
+│   ├── main.ts             # Public marketplace bootstrap
+│   ├── features/           # Auth, carousel, marketplace, messaging, dashboard, admin, navbar
+│   ├── services/api/       # HTTP client, endpoints, and typed API services
+│   ├── state/              # Client state helpers
+│   ├── styles/             # Modular CSS stylesheets
+│   ├── types/              # Shared frontend TypeScript types
+│   └── utils/              # Image upload/cropper, toast feedback, history, sound
+├── tests/
+│   ├── e2e/                # Playwright end-to-end specs
+│   ├── vitest/             # Vitest unit, JSDOM UI, and PostgreSQL/Supertest suites
+│   └── integration.test.ts # Core integration test
 ├── package.json
-└── vite.config.ts
+├── playwright.config.ts
+├── vite.config.ts
+├── vite.admin.config.ts
+└── vitest.config.ts
 ```
 
 ---
 
-## Installation & Setup
+## Getting Started
 
-1. Ensure **Node.js 20+** and `npm` are installed.
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Configure your local `.env` (copy from `.env.example`):
-   ```bash
-   cp .env.example .env
-   ```
+### 1. Prerequisites
+- **Node.js 20+** and **npm**
+- A **PostgreSQL** / **Neon** database connection string (`DATABASE_URL`)
 
----
-
-## Running the Project
-
-### Start the Backend Server (Port 3001)
+### 2. Install Dependencies
 ```bash
-npm run start:server
+npm install
 ```
 
-### Start the Frontend Client (Port 3000)
+### 3. Configure Environment Variables
+Copy `.env.example` to `.env` and fill in your values:
 ```bash
-npm run dev
+cp .env.example .env
 ```
-
----
-
-## Running Tests
-
-| Test Command | Description |
-|---|---|
-| `npm run test:backend` | Runs complete backend test suite (35 tests) |
-| `npm run test:marketplace` | Runs marketplace API tests (19 tests) |
-| `npm test` | Runs frontend client integration tests (16 tests) |
-| `npm run lint` | Type-checks all TypeScript files (`tsc --noEmit`) |
-| `npm run build` | Builds optimized client production bundle into `dist/` |
-
----
-
-## Environment Variables
 
 | Variable | Description | Default |
 |---|---|---|
-| `DATABASE_URL` | Neon PostgreSQL pooled connection string | Required in `.env` |
-| `JWT_SECRET` | Secret key for signing authentication tokens | Required in `.env` |
-| `PORT` | Backend server port | `3001` |
-| `VITE_API_BASE_URL` | Frontend API base URL | `http://localhost:3001/api` |
-| `APP_URL` | Public frontend URL for CORS | `http://localhost:3000` |
+| `DATABASE_URL` | PostgreSQL / Neon connection string | Required in `.env` |
+| `JWT_SECRET` | Secret for signing JWT tokens (required in production) | Dev fallback in non-production |
+| `JWT_EXPIRES_IN` | Access token lifetime | `15m` |
+| `BACKEND_PORT` / `PORT` | Backend API & WebSocket port | `3001` |
+| `VITE_API_BASE_URL` | Frontend API base URL (empty = local seed fallback) | `""` |
+| `APP_URL` | Public frontend URL added to CORS allowlist | — |
+| `CORS_ORIGINS` | Comma-separated extra allowed CORS origins | — |
+| `GOOGLE_CLIENT_ID` | Google OAuth 2.0 Client ID (backend verification) | `""` |
+| `VITE_GOOGLE_CLIENT_ID` | Google OAuth 2.0 Client ID (frontend button) | `""` |
+
+### 4. Push Database Schema (when setting up a fresh DB)
+```bash
+npm run db:migrate
+```
+
+### 5. Run Locally
+Start the backend API + WebSocket server (port `3001`):
+```bash
+npm run start:server
+```
+In a second terminal, start the Vite frontend dev server (port `3000`):
+```bash
+npm run dev
+```
+- **Public Marketplace:** `http://localhost:3000`
+- **Backend Health Check:** `http://localhost:3001/api/health`
+- **WebSocket Gateway:** `ws://localhost:3001/ws`
 
 ---
 
-## Documentation Links
+## Building for Production
 
-- [Backend Extensions & Feature Handoff (Developer 1)](docs/DEVELOPER_1_PHASE_2_NEW_CHANGES_HANDOFF.md) — Specifications for Student Dashboard, S3 Uploads, Listing Deletion, and Security Rate Limiting.
-- [Security, Real-Time & Admin Handoff](docs/SECURITY_REALTIME_ADMIN_HANDOFF.md) — Comprehensive technical handoff for teammates.
-- [Backend & Database Integration Guide](docs/BACKEND_DATABASE_INTEGRATION_GUIDE.md) — Quick start and integration guide for teammates.
-- [Canonical Backend Contract](docs/BACKEND_API_CONTRACT.md) — Technical database and API contract.
-- [Auth, Real-Time & Moderation Module](docs/AUTH_CHAT_MODERATION_MODULE.md) — Security, chat, and admin architecture specifications.
-- [Design System Guide](docs/DESIGN_SYSTEM.md) — UI tokens and design specifications.
-
-
-Never commit `.env` or real API credentials to version control.
+```bash
+npm run build         # Builds public marketplace into dist/
+npm run build:admin   # Builds admin dashboard into dist-admin/
+```
 
 ---
 
-## Backend Integration Information
+## API Overview
 
-All HTTP communication is centralized under `src/services/api/`:
+All backend routes are mounted in `server/app.ts`:
 
-- **HTTP Client (`src/services/api/client.ts`)**: Handles JSON requests, `12s` request timeouts, `ApiError` normalization, and automatic `Authorization: Bearer <token>` injection from `localStorage` (`tradex_auth_token`).
-- **Configured Endpoints (`src/services/api/endpoints.ts`)**:
-  - Auth: `POST /auth/login`, `POST /auth/register`, `POST /auth/logout`, `GET /auth/verification-status`
-  - Listings: `GET /listings`, `GET /listings/:id`, `POST /listings`, `PATCH /listings/:id/save`
-  - Messaging: `GET /conversations`, `DELETE /conversations/:id`, `POST /conversations/:id/messages`, `DELETE /conversations/:id/messages`, `DELETE /conversations/:id/messages/:messageId`, `PATCH /conversations/:id/pin`, `POST /conversations/:id/report`
-  - Dashboard: `GET /dashboard/summary`, `GET /dashboard/listings`
-- **Fallback Behavior**: Because this repository contains only the frontend client, calls are gated by `isApiConfigured()`. When `VITE_API_BASE_URL` is empty, the application operates offline using the typed seed data in `src/data/marketplaceSeed.ts`.
+- `GET /api/health` — Server and database health check
+- `/api/auth` — Registration, login, Google OAuth, token refresh, logout, profile completion
+- `/api/categories` — Marketplace categories and active counts
+- `/api/listings` — Listing CRUD, search/filtering, and status updates (`SOLD`, `SWAPPED`, `GIVEN_AWAY`)
+- `/api/saved-listings` — Bookmarking / saved items
+- `/api/verification` — Student verification submission and status
+- `/api/notifications` — Persistent user notifications and read-state updates
+- `/api/chat` & `/api/conversations` — Conversations, messages, read receipts, pinning, and deletion/undo
+- `/api/reports` — User and listing moderation reports
+- `/api/dashboard` — Authenticated student dashboard summary and listings
+- `/api/admin` — Staff verification approvals, listing moderation, and user directory management
+- `/api/upload` — Image upload and optimization pipeline
 
 ---
 
-## Notes for Future Developers
+## Running Tests & Checks
 
-- Align backend route prefixes or payload DTOs inside `src/services/api/endpoints.ts` and `src/types/marketplace.ts` if your backend routes differ from the defaults above.
-- Ensure your backend enables CORS for the frontend origin (`http://localhost:3000` during local development) and allows the `Authorization` and `Content-Type` headers.
-- File uploads (`createListing` and photo attachments in chat) currently send base64 `imageDataUrl` / `img` payloads; switch `client.ts` calls to `FormData` if your backend prefers `multipart/form-data` uploads (`client.ts` already skips setting `Content-Type` automatically when `FormData` is passed).
+| Command | Description |
+|---|---|
+| `npm run lint` | TypeScript type-check (`tsc --noEmit`) |
+| `npm run lint:eslint` | ESLint code-quality check (`eslint .`) |
+| `npm run test:vitest` | Vitest unit, JSDOM UI, and PostgreSQL/Supertest suites (`tests/vitest/`) |
+| `npm run test:backend` | Node backend route & service tests (`server/tests/`) |
+| `npm run test:realtime` | WebSocket real-time delivery tests (`server/tests/realtime.test.ts`) |
+| `npm run test:security` | Security checklist verification (`server/tests/securityChecklist.test.ts`) |
+| `npm test` | Core integration test (`tests/integration.test.ts`) |
+| `npm run test:all` | Runs `lint`, `lint:eslint`, `test:vitest`, `test`, `test:backend`, `test:realtime`, and `test:security` |
+| `npx playwright test` | Playwright E2E browser tests (`tests/e2e/`; run `npm run build && npm run build:admin` first) |
+
+---
+
+## Documentation
+
+- [Backend API Contract](docs/BACKEND_API_CONTRACT.md)
+- [Backend & Database Integration Guide](docs/BACKEND_DATABASE_INTEGRATION_GUIDE.md)
+- [Auth, Real-Time & Moderation Module](docs/AUTH_CHAT_MODERATION_MODULE.md)
+- [Security, Real-Time & Admin Handoff](docs/SECURITY_REALTIME_ADMIN_HANDOFF.md)
+- [Developer 1 Phase 2 Handoff](docs/DEVELOPER_1_PHASE_2_NEW_CHANGES_HANDOFF.md)
+- [Design System Guide](docs/DESIGN_SYSTEM.md)
+- [Image Handling Audit](docs/IMAGE_HANDLING_AUDIT.md)
+- [Image Handling Implementation](docs/IMAGE_HANDLING_IMPLEMENTATION.md)
+
+> Never commit `.env` or real credentials to version control.
